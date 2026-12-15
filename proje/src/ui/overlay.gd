@@ -1,0 +1,106 @@
+extends Control
+## 3D dünyanın üstüne çizilen yazılar: isimler, can şeritleri, uçan sayılar, kenar okları.
+
+var view: GameView
+var sim: Sim
+var texts: Array = []      # {p: Vector3, t, c, big, age, life, vx}
+var font: Font
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	font = get_theme_default_font()
+
+func add_text(d: Dictionary) -> void:
+	var lift = 2.6
+	if sim.P != null and absf(d.x - sim.P.x) < 1 and absf(d.y - sim.P.y) < 1:
+		lift = 3.0
+	texts.append({"p": view.p3(d.x, d.y, lift), "t": d.t, "c": Color(d.c), "big": d.big, "age": 0.0, "life": 1.3 if d.big else .9, "vx": randf_range(-20, 20)})
+	if texts.size() > 60:
+		texts.pop_front()
+
+func step(dt: float) -> void:
+	var keep = []
+	for t in texts:
+		t.age += dt
+		if t.age < t.life:
+			keep.append(t)
+	texts = keep
+	queue_redraw()
+
+func _str(pos: Vector2, s: String, col: Color, size: int, outline := 4) -> void:
+	var w = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var p = pos - Vector2(w / 2.0, 0)
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(.06, .03, .1, .85))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+func _draw() -> void:
+	if view == null or sim == null:
+		return
+	var vp = get_viewport_rect().size
+	for l in view.labels:
+		if not view.visible_pt(l.p):
+			continue
+		var s = view.screen(l.p)
+		if s.x < -100 or s.y < -50 or s.x > vp.x + 100 or s.y > vp.y + 50:
+			continue
+		var big: bool = l.get("boss", false)
+		_str(s, l.t, Color(l.c), 15 if big else (13 if not l.get("npc", false) else 14))
+		if l.has("hp"):
+			var w = 64.0 if big else 46.0
+			var r = Rect2(s.x - w / 2, s.y + 5, w, 6)
+			draw_rect(r.grow(1), Color(0, 0, 0, .7))
+			var col = Color("#ff4a3a") if not l.get("raid", false) else Color("#ffb35c")
+			if l.t.begins_with("Mühür"):
+				col = Color("#c07bff")
+			draw_rect(Rect2(r.position, Vector2(w * clampf(l.hp, 0, 1), 6)), col)
+	for t in texts:
+		if not view.visible_pt(t.p):
+			continue
+		var f: float = t.age / t.life
+		var s = view.screen(t.p) + Vector2(t.vx * f, -46 * f - 10)
+		var col: Color = t.c
+		col.a = 1.0 - maxf(0, f - .6) / .4
+		_str(s, t.t, col, 24 if t.big else 17, 5)
+	_arrows(vp)
+
+func _arrows(vp: Vector2) -> void:
+	var P = sim.P
+	if P == null or not sim.started or sim.dg != null:
+		return
+	var tg = []
+	for s in sim.stones:
+		if s.fall <= 0:
+			tg.append([s, Color("#d6a6ff")])
+	if sim.boss != null:
+		tg.append([sim.boss, Color("#ff4a3a")])
+	for c in sim.chests:
+		tg.append([c, Color("#f2c94c")])
+	if sim.war != null:
+		tg.append([sim.world.warp, Color("#ffb35c")])
+	var center = vp / 2
+	var m = 34.0
+	for e in tg:
+		var o: Dictionary = e[0]
+		var d = U.dist(o, P)
+		if d > 2600 or d < 200:
+			continue
+		var p3: Vector3 = view.p3(o.x, o.y, 1.0)
+		var s = view.screen(p3)
+		var behind = not view.visible_pt(p3)
+		if not behind and s.x > m and s.y > m and s.x < vp.x - m and s.y < vp.y - m:
+			continue
+		var dir = (s - center)
+		if behind:
+			dir = -dir
+		if dir.length() < 1:
+			continue
+		dir = dir.normalized()
+		var tx: float = (vp.x / 2 - m) / maxf(absf(dir.x), .001)
+		var ty: float = (vp.y / 2 - m) / maxf(absf(dir.y), .001)
+		var pos = center + dir * minf(tx, ty)
+		var a = dir.angle()
+		var pts = PackedVector2Array([pos + Vector2(14, 0).rotated(a), pos + Vector2(-9, -10).rotated(a), pos + Vector2(-9, 10).rotated(a)])
+		draw_colored_polygon(pts, e[1])
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0, 0, 0, .6), 2)
+		_str(pos - dir * 26 + Vector2(0, 5), str(int(d / 26)) + " m", Color.WHITE, 12, 3)

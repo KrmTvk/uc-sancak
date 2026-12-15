@@ -1,0 +1,354 @@
+extends Node
+## Ana düğüm: mantığı (Sim), 3D görüntüyü (GameView), arayüzü (Hud) ve sesi (Synth) bağlar.
+## Klavye ve dokunmatik girdiyi komutlara çevirir; kayıt ve ayarları saklar.
+
+const SAVE_PATH := "user://ucsancak.save"
+const CFG_PATH := "user://ucsancak.cfg"
+
+var sim: Sim
+var view: GameView
+var hud: Hud
+var audio: Synth
+var cfg = {"music": true, "sfx": true, "q": "high", "snd": true}
+var panel_k = ""
+var npc_k = ""
+var sel_id = ""
+var mk_tab = 0
+var m_tab = "durum"
+var hud_t = 0.0
+var _last_move = Vector2(99, 99)
+var _fps_n = 0
+var _fps_t = 0.0
+var _auto_q = false
+
+func _ready() -> void:
+	_load_cfg()
+	sim = Sim.new()
+	sim.set_meta("cfg", cfg)
+	view = GameView.new()
+	add_child(view)
+	view.setup(sim)
+	hud = Hud.new()
+	add_child(hud)
+	hud.build(sim, view)
+	audio = Synth.new()
+	add_child(audio)
+	hud.cmd.connect(_on_cmd)
+	hud.ui_act.connect(_on_ui)
+	hud.start_new.connect(_on_start_new)
+	hud.start_continue.connect(_on_continue)
+	view.set_quality(cfg.q == "low")
+	_apply_sound()
+	sim.warm_up()
+	hud.set_playing(false)
+	hud.setup_start(_save_info())
+
+# ---------- kayıt ----------
+func _load_save():
+	if not FileAccess.file_exists(SAVE_PATH):
+		return null
+	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if f == null:
+		return null
+	var s = f.get_var()
+	return s if Sim.valid_save(s) else null
+
+func save() -> void:
+	if sim.P == null:
+		return
+	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_var(sim.save_dict())
+
+func _save_info() -> String:
+	var s = _load_save()
+	if s == null:
+		return ""
+	return "Devam et: %s, Lv.%d %s" % [s.p.name, int(s.p.lv), DB.CLASSES[int(s.p.cls)].name]
+
+func _load_cfg() -> void:
+	if FileAccess.file_exists(CFG_PATH):
+		var f = FileAccess.open(CFG_PATH, FileAccess.READ)
+		var c = f.get_var() if f else null
+		if c is Dictionary:
+			cfg.merge(c, true)
+
+func _save_cfg() -> void:
+	var f = FileAccess.open(CFG_PATH, FileAccess.WRITE)
+	if f:
+		f.store_var(cfg)
+
+func _apply_sound() -> void:
+	audio.sfx_on = cfg.sfx and cfg.snd
+	audio.music_on = cfg.music and cfg.snd
+	hud.b_snd.icon = hud.icons["snd" if cfg.snd else "mute"]
+
+# ---------- başlat ----------
+func _on_start_new(nm: String, ban: int, cls: int) -> void:
+	sim.start_game(sim.new_player(nm, ban, cls))
+	_begin()
+
+func _on_continue() -> void:
+	var s = _load_save()
+	if s == null:
+		return
+	sim.start_game(s.p, s)
+	_begin()
+
+func _begin() -> void:
+	hud.set_playing(true)
+	hud.set_accent(Color(DB.BANNERS[sim.P.ban].col))
+	hud.pad.reset()
+	panel_k = ""
+	save()
+
+func _to_start() -> void:
+	save()
+	hud.close_panel()
+	sim.to_start()
+	hud.set_playing(false)
+	hud.setup_start(_save_info())
+
+# ---------- döngü ----------
+func _process(delta: float) -> void:
+	var dt = minf(.05, delta)
+	if sim.started and sim.P != null:
+		var mv = Vector2.ZERO
+		if not hud.panel_open():
+			if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+				mv.x -= 1
+			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+				mv.x += 1
+			if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+				mv.y -= 1
+			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+				mv.y += 1
+			mv += hud.pad.joy_v
+		if mv != _last_move:
+			_last_move = mv
+			sim.apply_cmd({"c": "move", "x": mv.x, "y": mv.y})
+		_auto_quality(dt)
+	sim.paused = hud.panel_open()
+	if not sim.paused:
+		sim.update(dt)
+	_drain()
+	view.sync(dt)
+	view.clear_tele()
+	hud.step(dt)
+	hud_t -= dt
+	if hud_t <= 0 and sim.P != null:
+		hud_t = .1
+		hud.update_hud()
+	audio.music_active = sim.started
+	audio.night = sim.is_night()
+
+func _auto_quality(dt: float) -> void:
+	if _auto_q or cfg.get("auto", false) or hud.panel_open():
+		return
+	_fps_n += 1
+	_fps_t += dt
+	if _fps_t > 6:
+		_auto_q = true
+		cfg["auto"] = true
+		if _fps_n / _fps_t < 30 and cfg.q != "low":
+			cfg.q = "low"
+			view.set_quality(true)
+			hud.on_event("log", {"t": "Oyun akıcı olsun diye grafik kalitesi Düşük yapıldı (Menü > Ayar)."})
+		_save_cfg()
+
+func _drain() -> void:
+	var evs = sim.events
+	sim.events = []
+	for e in evs:
+		var kind: String = e[0]
+		var d: Dictionary = e[1]
+		match kind:
+			"snd":
+				audio.beep(d)
+			"save":
+				save()
+			"ending":
+				panel_k = "ending"
+				hud.open_panel(Panels.ending(sim))
+			"started":
+				pass
+			_:
+				view.on_event(kind, d)
+				hud.on_event(kind, d)
+
+# ---------- girdi ----------
+func _input(e: InputEvent) -> void:
+	if sim.started and not hud.panel_open() and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
+		if hud.pad.handle(e):
+			get_viewport().set_input_as_handled()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if not (e is InputEventKey) or not sim.started:
+		return
+	var k: int = e.keycode
+	if e.echo:
+		return
+	if not e.pressed:
+		if k == KEY_SPACE or k == KEY_J:
+			_on_cmd({"c": "atk", "on": false})
+		return
+	if hud.panel_open():
+		if k == KEY_ESCAPE or k in [KEY_C, KEY_I, KEY_B, KEY_M]:
+			_close()
+		return
+	match k:
+		KEY_SPACE, KEY_J:
+			_on_cmd({"c": "atk", "on": true})
+		KEY_1:
+			_on_cmd({"c": "skill", "i": 0})
+		KEY_2:
+			_on_cmd({"c": "skill", "i": 1})
+		KEY_3:
+			_on_cmd({"c": "skill", "i": 2})
+		KEY_Q:
+			_on_cmd({"c": "pot", "k": "hp"})
+		KEY_E:
+			_on_cmd({"c": "pot", "k": "mp"})
+		KEY_F:
+			_on_cmd({"c": "action"})
+		KEY_I, KEY_B:
+			_on_ui("open:bag")
+		KEY_R:
+			_on_cmd({"c": "mount"})
+		KEY_M:
+			_on_ui("open:harita")
+		KEY_C:
+			_on_ui("open:durum")
+
+# ---------- komutlar ----------
+func _on_cmd(c: Dictionary) -> void:
+	if sim.P == null:
+		return
+	var r = sim.apply_cmd(c)
+	if r.has("open"):
+		_open_npc(r.open)
+
+func _open_npc(id: String) -> void:
+	panel_k = "npc"
+	npc_k = id
+	_render()
+
+func _render(m := {}, keep := true) -> void:
+	var parts: Array
+	match panel_k:
+		"bag":
+			parts = Panels.bag(sim, sel_id, m)
+		"menu":
+			parts = Panels.menu(sim, m_tab, m, m.get("conf", false))
+		"npc":
+			match npc_k:
+				"demirci": parts = Panels.smith(sim, m)
+				"aktar": parts = Panels.shop(sim)
+				"pazar": parts = Panels.market(sim, mk_tab, m)
+				"aga": parts = Panels.merc(sim, m)
+				"kule": parts = Panels.dungeon(sim, m)
+		"ending":
+			parts = Panels.ending(sim)
+		_:
+			return
+	hud.open_panel(parts, keep)
+
+func _close() -> void:
+	hud.close_panel()
+	panel_k = ""
+	sim.set_meta("code", "")
+	save()
+
+func _on_ui(a: String) -> void:
+	if not sim.started or sim.P == null:
+		return
+	var p = a.split(":")
+	match p[0]:
+		"close":
+			_close()
+			return
+		"snd":
+			cfg.snd = not cfg.snd
+			_apply_sound()
+			_save_cfg()
+			return
+		"open":
+			if sim.P.dead > 0:
+				return
+			var tgt: String = p[1]
+			if hud.panel_open() and ((tgt == "bag" and panel_k == "bag") or (tgt != "bag" and panel_k == "menu" and tgt == "menu")):
+				_close()
+				return
+			if tgt == "bag":
+				panel_k = "bag"
+				sel_id = ""
+				hud.bag_new = false
+			else:
+				panel_k = "menu"
+				if tgt != "menu":
+					m_tab = tgt
+			_render({}, false)
+			return
+		"sel":
+			sel_id = p[1]
+			_render()
+			return
+		"mtab":
+			mk_tab = int(p[1])
+			_render({}, false)
+			return
+		"mt":
+			m_tab = p[1]
+			_render({}, false)
+			return
+		"cfg":
+			var conf = false
+			match p[1]:
+				"q":
+					cfg.q = "high" if cfg.q == "low" else "low"
+					view.set_quality(cfg.q == "low")
+				"reset":
+					conf = true
+				"reset2":
+					DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+					sim.P = null
+					hud.close_panel()
+					sim.to_start()
+					hud.set_playing(false)
+					hud.setup_start("")
+					return
+				_:
+					cfg[p[1]] = not cfg.get(p[1], true)
+					_apply_sound()
+			_save_cfg()
+			_render({"conf": conf})
+			return
+		"exp":
+			save()
+			var code = Marshalls.variant_to_base64(sim.save_dict())
+			DisplayServer.clipboard_set(code)
+			sim.set_meta("code", code)
+			_render({"msg": "Kod kopyalandı. Kopyalanmadıysa aşağıdaki kutudan elle kopyala.", "ok": true})
+			return
+		"imp":
+			var txt = hud.edit_text("imp").strip_edges()
+			var s = Marshalls.base64_to_variant(txt) if txt != "" else null
+			if Sim.valid_save(s):
+				var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+				f.store_var(s)
+				f = null
+				hud.close_panel()
+				sim.to_start()
+				hud.set_playing(false)
+				hud.setup_start(_save_info())
+				return
+			_render({"msg": "Kod geçersiz", "ok": false})
+			return
+		"home":
+			_to_start()
+			return
+	var r = sim.apply_cmd({"c": "act", "a": a})
+	if r.get("close", false):
+		_close()
+		return
+	_render(r)

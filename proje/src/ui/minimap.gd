@@ -1,0 +1,136 @@
+extends Control
+## Küçük harita (oyuncunun çevresi) ve büyük harita (bütün dünya).
+
+static var tex: ImageTexture
+var sim: Sim
+var big = false
+var font: Font
+const N := 160
+
+func _ready() -> void:
+	font = get_theme_default_font()
+	if tex == null and sim != null:
+		build_tex(sim.world)
+
+static func build_tex(w: World) -> void:
+	var img = Image.create(N, N, false, Image.FORMAT_RGB8)
+	var k = DB.W / N
+	var c0 = Color8(92, 140, 62)
+	var c1 = Color8(164, 146, 86)
+	var c2 = Color8(78, 70, 94)
+	var c3 = Color8(78, 58, 62)
+	for j in N:
+		for i in N:
+			var x = (i + .5) * k
+			var y = (j + .5) * k
+			var r = U.hyp(x - DB.CX, y - DB.CY) + U.nz(x, y) * 110
+			var col = c0.lerp(c1, U.sstep(760, 940, r)).lerp(c2, U.sstep(1260, 1440, r)).lerp(c3, U.sstep(1860, 2040, r))
+			var h = w.h_at(x, y)
+			col = col.lerp(Color(.42, .38, .36), U.sstep(160, 340, h))
+			if w.road_dist(x, y) < 30:
+				col = Color8(176, 146, 98)
+			if U.hyp(x - DB.CX, y - DB.CY) < DB.TOWN_R:
+				col = Color8(189, 177, 155)
+			img.set_pixel(i, j, col)
+	for l in w.lakes:
+		_disc(img, l.x / k, l.y / k, l.r / k, Color8(47, 111, 122))
+	for l in w.lava:
+		_disc(img, l.x / k, l.y / k, l.r / k, Color8(255, 106, 31))
+	tex = ImageTexture.create_from_image(img)
+
+static func _disc(img: Image, cx: float, cy: float, r: float, col: Color) -> void:
+	for j in range(int(cy - r) - 1, int(cy + r) + 2):
+		for i in range(int(cx - r) - 1, int(cx + r) + 2):
+			if i >= 0 and j >= 0 and i < N and j < N and Vector2(i + .5 - cx, j + .5 - cy).length() < r:
+				img.set_pixel(i, j, col)
+
+func _process(_dt: float) -> void:
+	if visible:
+		queue_redraw()
+
+func _draw() -> void:
+	if sim == null or tex == null:
+		return
+	var sz = size
+	var P = sim.P
+	if big:
+		var s = minf(sz.x, sz.y)
+		var o = Vector2((sz.x - s) / 2, 0)
+		draw_texture_rect(tex, Rect2(o, Vector2(s, s)), false)
+		var k = s / DB.W
+		var tp = func(x, y): return o + Vector2(x, y) * k
+		draw_arc(tp.call(DB.CX, DB.CY), DB.TOWN_R * k, 0, TAU, 32, Color.WHITE, 2)
+		var labs = [[600, 0], [1100, 1], [1650, 2], [2250, 3]]
+		for e in labs:
+			var a = -PI / 2 - .5
+			var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])
+			_txt(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), Color(DB.TIER_COL[e[1]]), 13)
+		_txt(tp.call(DB.CX, DB.CY) + Vector2(0, 5), "Köy", Color.WHITE, 13)
+		_marks(tp, 6.0)
+		if P != null:
+			_arrow(tp.call(P.x, P.y), P.face, 11)
+		return
+	# küçük harita: oyuncu merkezli daire
+	var R = minf(sz.x, sz.y) / 2
+	var c = sz / 2
+	var view = 1400.0
+	var cx: float = sim.cam.x if P == null else P.x
+	var cy: float = sim.cam.y if P == null else P.y
+	if sim.dg != null:
+		draw_circle(c, R, Color("#1a1424"))
+		_txt(c + Vector2(0, 5), "Kule", Color("#d6a6ff"), 14)
+		draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, .5), 2, true)
+		return
+	var k = (2 * R) / view
+	var src = Rect2((cx - view / 2) / DB.W * N, (cy - view / 2) / DB.W * N, view / DB.W * N, view / DB.W * N)
+	draw_circle(c, R + 2, Color(0, 0, 0, .5))
+	# dairesel kırpma: üçgen yelpazesi ile doku çiz
+	var pts = PackedVector2Array()
+	var uvs = PackedVector2Array()
+	for i in 40:
+		var a = i * TAU / 40
+		var d = Vector2(cos(a), sin(a))
+		pts.append(c + d * R)
+		uvs.append((src.position + src.size / 2 + d * src.size / 2) / N)
+	draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
+	var tp = func(x, y): return c + Vector2(x - cx, y - cy) * k
+	_marks(tp, 4.0, c, R)
+	if P != null:
+		_arrow(c, P.face, 7)
+	draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, .55), 2, true)
+
+func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> void:
+	var ok = func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
+	for st in sim.stones:
+		var p: Vector2 = tp.call(st.x, st.y)
+		if ok.call(p):
+			draw_circle(p, s, Color("#d6a6ff"))
+	for c in sim.chests:
+		var p: Vector2 = tp.call(c.x, c.y)
+		if ok.call(p):
+			draw_circle(p, s, Color("#f2c94c"))
+	if sim.war != null:
+		var p: Vector2 = tp.call(sim.world.warp.x, sim.world.warp.y)
+		if ok.call(p):
+			draw_circle(p, s + 1, Color("#ffb35c"))
+	if sim.boss != null:
+		var p: Vector2 = tp.call(sim.boss.x, sim.boss.y)
+		if ok.call(p):
+			draw_circle(p, s + 2, Color("#ff3b2f"))
+			draw_arc(p, s + 2, 0, TAU, 16, Color.WHITE, 1.5)
+	if clip_r == 0.0:
+		var p: Vector2 = tp.call(sim.world.npcs[4].x, sim.world.npcs[4].y)
+		draw_circle(p, s, Color("#b48cff"))
+		_txt(p + Vector2(0, -8), "Kule", Color("#d6a6ff"), 12)
+		var w: Vector2 = tp.call(sim.world.warp.x, sim.world.warp.y)
+		_txt(w + Vector2(0, -8), "Savaş Meydanı", Color("#ffb35c"), 12)
+
+func _arrow(p: Vector2, a: float, s: float) -> void:
+	var pts = PackedVector2Array([p + Vector2(s, 0).rotated(a), p + Vector2(-s * .7, -s * .7).rotated(a), p + Vector2(-s * .7, s * .7).rotated(a)])
+	draw_colored_polygon(pts, Color.WHITE)
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color.BLACK, 1.5)
+
+func _txt(p: Vector2, s: String, col: Color, size: int) -> void:
+	var w = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	draw_string_outline(font, p - Vector2(w / 2, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 4, Color(0, 0, 0, .8))
+	draw_string(font, p - Vector2(w / 2, 0), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

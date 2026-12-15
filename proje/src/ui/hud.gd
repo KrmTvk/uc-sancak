@@ -1,0 +1,777 @@
+class_name Hud
+extends CanvasLayer
+## Bütün ekran arayüzü: göstergeler, küçük harita, dokunmatik kontroller,
+## mesajlar, menü pencereleri ve başlangıç ekranı.
+
+signal cmd(c: Dictionary)
+signal ui_act(a: String)
+signal start_new(nm: String, ban: int, cls: int)
+signal start_continue
+
+const OverlayScript := preload("res://src/ui/overlay.gd")
+const PadScript := preload("res://src/ui/pad.gd")
+const MiniScript := preload("res://src/ui/minimap.gd")
+
+var sim: Sim
+var view: GameView
+var th: Theme
+var accent = Color("#ff7a3d")
+var root: Control
+var overlay
+var pad
+var mini
+var bigmap
+var status: Control
+var quest_box: PanelContainer
+var quest_lbl: RichTextLabel
+var zone_lbl: Label
+var top_btns: VBoxContainer
+var b_bag: Button
+var b_menu: Button
+var b_horse: Button
+var b_exit: Button
+var b_snd: Button
+var boss_box: VBoxContainer
+var boss_lbl: Label
+var boss_bar: ProgressBar
+var toast_lbl: Label
+var toast_t = 0.0
+var log_box: VBoxContainer
+var logs: Array = []
+var tip_box: PanelContainer
+var tip_lbl: Label
+var tip_t = 0.0
+var dim: ColorRect
+var pbox: PanelContainer
+var pscroll: ScrollContainer
+var pvbox: VBoxContainer
+var start_screen: Control
+var name_in: LineEdit
+var ban_row: HBoxContainer
+var cls_row: HBoxContainer
+var go_btn: Button
+var cont_btn: Button
+var sel_ban = 0
+var sel_cls = 0
+var confirm_new = false
+var icons = {}
+var edit_nodes = {}
+var bag_new = false
+
+func build(s: Sim, v: GameView) -> void:
+	sim = s
+	view = v
+	for k in ["sil", "zir", "kas", "tak", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya"]:
+		icons[k] = load("res://assets/ui/%s.svg" % k)
+	_theme()
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = th
+	add_child(root)
+	overlay = OverlayScript.new()
+	overlay.view = v
+	overlay.sim = s
+	root.add_child(overlay)
+	_build_hud()
+	pad = PadScript.new()
+	pad.sim = s
+	root.add_child(pad)
+	pad.cmd.connect(func(c): cmd.emit(c))
+	_build_panel()
+	_build_start()
+
+# ---------- tema ----------
+func _sb(bg: Color, border := Color(0, 0, 0, 0), r := 10, bw := 0, pad_ := 10) -> StyleBoxFlat:
+	var s = StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(bw)
+	s.set_corner_radius_all(r)
+	s.content_margin_left = pad_
+	s.content_margin_right = pad_
+	s.content_margin_top = pad_ * .6
+	s.content_margin_bottom = pad_ * .6
+	s.anti_aliasing = true
+	return s
+
+func _theme() -> void:
+	th = Theme.new()
+	th.default_font_size = 16
+	th.set_color("font_color", "Label", Color("#f3eee6"))
+	th.set_color("default_color", "RichTextLabel", Color("#f3eee6"))
+	th.set_constant("outline_size", "Label", 0)
+	th.set_stylebox("normal", "Button", _sb(Color("#2a2233e8"), Color("#4a3f58"), 10, 1))
+	th.set_stylebox("hover", "Button", _sb(Color("#362c44f0"), Color("#6a5a80"), 10, 1))
+	th.set_stylebox("pressed", "Button", _sb(Color("#1d1726"), Color("#6a5a80"), 10, 1))
+	th.set_stylebox("disabled", "Button", _sb(Color("#221c2a99"), Color("#3a3046"), 10, 1))
+	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	th.set_color("font_color", "Button", Color("#f3eee6"))
+	th.set_color("font_disabled_color", "Button", Color("#8a8296"))
+	th.set_color("font_hover_color", "Button", Color.WHITE)
+	th.set_color("font_pressed_color", "Button", Color.WHITE)
+	th.set_stylebox("panel", "PanelContainer", _sb(Color("#17121ef4"), Color("#3a2f48"), 14, 1, 14))
+	th.set_stylebox("normal", "LineEdit", _sb(Color("#0f0b14"), Color("#4a3f58"), 8, 1))
+	th.set_stylebox("focus", "LineEdit", _sb(Color("#0f0b14"), Color("#8a7aa0"), 8, 1))
+	th.set_stylebox("normal", "TextEdit", _sb(Color("#0f0b14"), Color("#4a3f58"), 8, 1))
+	th.set_stylebox("background", "ProgressBar", _sb(Color("#0008"), Color(0, 0, 0, 0), 4, 0, 0))
+	th.set_stylebox("fill", "ProgressBar", _sb(Color("#ff4a3a"), Color(0, 0, 0, 0), 4, 0, 0))
+	th.set_constant("separation", "VBoxContainer", 8)
+	th.set_constant("separation", "HBoxContainer", 8)
+
+func set_accent(c: Color) -> void:
+	accent = c
+	if pad:
+		pad.accent = c
+	var p = _sb(c, Color(1, 1, 1, .4), 10, 1)
+	th.set_stylebox("normal", "BtnP", p)
+	th.set_stylebox("hover", "BtnP", _sb(c.lightened(.12), Color(1, 1, 1, .6), 10, 1))
+	th.set_stylebox("pressed", "BtnP", _sb(c.darkened(.15), Color(1, 1, 1, .6), 10, 1))
+	th.set_stylebox("disabled", "BtnP", _sb(Color(c, .35), Color(1, 1, 1, .15), 10, 1))
+	th.set_type_variation("BtnP", "Button")
+	th.set_color("font_color", "BtnP", Color("#1a0f08"))
+	th.set_color("font_hover_color", "BtnP", Color("#1a0f08"))
+	th.set_color("font_pressed_color", "BtnP", Color("#1a0f08"))
+	th.set_color("font_disabled_color", "BtnP", Color("#3a2a2a"))
+
+# ---------- oyun göstergeleri ----------
+class Status extends Control:
+	var sim: Sim
+	var accent = Color("#ff7a3d")
+	func _process(_d): queue_redraw()
+	func _bar(r: Rect2, f: float, col: Color, txt: String, font: Font) -> void:
+		draw_style_box(_box(Color(0, 0, 0, .55)), r)
+		if f > 0:
+			draw_style_box(_box(col), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * clampf(f, 0, 1)), r.size.y)))
+		if txt != "":
+			var w = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+			var p = r.position + Vector2((r.size.x - w) / 2, r.size.y - 3)
+			draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, .7))
+			draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+	func _box(c: Color) -> StyleBoxFlat:
+		var s = StyleBoxFlat.new()
+		s.bg_color = c
+		s.set_corner_radius_all(5)
+		return s
+	func _draw() -> void:
+		if sim == null or sim.P == null:
+			return
+		var P = sim.P
+		var st: Dictionary = P.st
+		var font = get_theme_default_font()
+		var c = Vector2(30, 30)
+		draw_circle(c, 29, Color(0, 0, 0, .55))
+		draw_arc(c, 27, 0, TAU, 40, accent, 3, true)
+		var ls = str(P.lv)
+		var w = font.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		draw_string(font, c + Vector2(-w / 2, 8), ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
+		var xf: float = float(P.xp) / U.xp_need(P.lv)
+		var nm: String = P.name + " · " + DB.CLASSES[P.cls].name + " · " + ("%.1f" % (xf * 100)) + "%"
+		draw_string_outline(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, .7))
+		draw_string(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+		var bw = size.x - 70
+		_bar(Rect2(68, 20, bw, 15), P.hp / st.maxHp, Color("#e0453a"), str(ceili(P.hp)) + " / " + str(st.maxHp), font)
+		_bar(Rect2(68, 38, bw, 12), P.mp / st.maxMp, Color("#4a7ae8"), str(int(P.mp)) + " / " + str(st.maxMp), font)
+		_bar(Rect2(4, 62, size.x - 4, 5), xf, Color("#f2c94c"), "", font)
+		var g: String = U.fmt(P.gold) + " altın"
+		draw_string_outline(font, Vector2(6, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
+		draw_string(font, Vector2(6, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2c94c"))
+		var gw = font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var sh: String = str(P.shards) + " parça"
+		draw_string_outline(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
+		draw_string(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#d6a6ff"))
+
+func _icon_btn(icon: String, text := "") -> Button:
+	var b = Button.new()
+	if icon != "":
+		b.icon = icons[icon]
+		b.expand_icon = true
+	b.text = text
+	b.custom_minimum_size = Vector2(48, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_constant_override("icon_max_width", 26)
+	return b
+
+func _build_hud() -> void:
+	status = Status.new()
+	status.sim = sim
+	status.position = Vector2(10, 10)
+	status.size = Vector2(250, 92)
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(status)
+	quest_box = PanelContainer.new()
+	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b16b8"), Color(0, 0, 0, 0), 10, 0, 9))
+	quest_box.position = Vector2(10, 108)
+	quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_lbl = RichTextLabel.new()
+	quest_lbl.bbcode_enabled = true
+	quest_lbl.fit_content = true
+	quest_lbl.scroll_active = false
+	quest_lbl.custom_minimum_size = Vector2(250, 0)
+	quest_lbl.add_theme_font_size_override("normal_font_size", 13)
+	quest_lbl.add_theme_font_size_override("bold_font_size", 14)
+	quest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_box.add_child(quest_lbl)
+	root.add_child(quest_box)
+	mini = MiniScript.new()
+	mini.sim = sim
+	mini.size = Vector2(118, 118)
+	mini.mouse_filter = Control.MOUSE_FILTER_STOP
+	mini.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed:
+			ui_act.emit("open:harita"))
+	root.add_child(mini)
+	zone_lbl = Label.new()
+	zone_lbl.add_theme_font_size_override("font_size", 13)
+	zone_lbl.add_theme_constant_override("outline_size", 4)
+	zone_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
+	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	zone_lbl.size = Vector2(240, 20)
+	root.add_child(zone_lbl)
+	top_btns = VBoxContainer.new()
+	top_btns.add_theme_constant_override("separation", 6)
+	root.add_child(top_btns)
+	b_bag = _icon_btn("bag")
+	b_bag.pressed.connect(func(): ui_act.emit("open:bag"))
+	b_menu = _icon_btn("menu")
+	b_menu.pressed.connect(func(): ui_act.emit("open:menu"))
+	b_horse = _icon_btn("", "Bin")
+	b_horse.pressed.connect(func(): cmd.emit({"c": "mount"}))
+	b_exit = _icon_btn("", "Çık")
+	b_exit.pressed.connect(func(): cmd.emit({"c": "leave_dg"}))
+	b_snd = _icon_btn("snd")
+	b_snd.pressed.connect(func(): ui_act.emit("snd"))
+	for b in [b_bag, b_menu, b_horse, b_exit, b_snd]:
+		top_btns.add_child(b)
+	boss_box = VBoxContainer.new()
+	boss_box.add_theme_constant_override("separation", 2)
+	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_lbl = Label.new()
+	boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_lbl.add_theme_font_size_override("font_size", 15)
+	boss_lbl.add_theme_constant_override("outline_size", 5)
+	boss_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
+	boss_bar = ProgressBar.new()
+	boss_bar.show_percentage = false
+	boss_bar.custom_minimum_size = Vector2(0, 10)
+	boss_box.add_child(boss_lbl)
+	boss_box.add_child(boss_bar)
+	root.add_child(boss_box)
+	toast_lbl = Label.new()
+	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_lbl.add_theme_font_size_override("font_size", 26)
+	toast_lbl.add_theme_constant_override("outline_size", 8)
+	toast_lbl.add_theme_color_override("font_outline_color", Color(.05, .02, .08, .9))
+	toast_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	root.add_child(toast_lbl)
+	log_box = VBoxContainer.new()
+	log_box.add_theme_constant_override("separation", 1)
+	log_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(log_box)
+	tip_box = PanelContainer.new()
+	tip_box.add_theme_stylebox_override("panel", _sb(Color("#241a30f0"), Color("#8a6ab0"), 12, 1, 12))
+	var th_ = HBoxContainer.new()
+	tip_lbl = Label.new()
+	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tip_lbl.add_theme_font_size_override("font_size", 14)
+	var tx = Button.new()
+	tx.text = "×"
+	tx.focus_mode = Control.FOCUS_NONE
+	tx.custom_minimum_size = Vector2(36, 36)
+	tx.pressed.connect(func(): tip_box.visible = false)
+	th_.add_child(tip_lbl)
+	th_.add_child(tx)
+	tip_box.add_child(th_)
+	tip_box.visible = false
+	root.add_child(tip_box)
+	set_accent(accent)
+
+func _layout() -> void:
+	var s: Vector2 = root.get_viewport_rect().size
+	var portrait = s.x < s.y
+	mini.position = Vector2(s.x - 128, 10)
+	zone_lbl.position = Vector2(s.x - 250, 130)
+	top_btns.position = Vector2(s.x - 186, 10)
+	var qw = minf(280, s.x - 210) if portrait else 280.0
+	quest_lbl.custom_minimum_size.x = qw
+	quest_box.size.x = qw + 18
+	var by = quest_box.position.y + quest_box.size.y + 8 if portrait else 12.0
+	var bw = minf(420, s.x - 40) if portrait else minf(420, s.x - 640)
+	boss_box.position = Vector2((s.x - bw) / 2, by)
+	boss_box.size.x = bw
+	toast_lbl.position = Vector2(20, s.y * .3)
+	toast_lbl.size = Vector2(s.x - 40, 40)
+	log_box.position = Vector2(12, s.y * (.56 if portrait else .5))
+	log_box.size = Vector2(minf(340, s.x * .6), 100)
+	var tw = minf(440, s.x - 40)
+	tip_box.position = Vector2((s.x - tw) / 2, by + (44 if boss_box.visible else 0))
+	tip_lbl.custom_minimum_size.x = tw - 76
+	tip_box.custom_minimum_size.x = tw
+	tip_box.size = Vector2(tw, 0)
+
+func set_playing(on: bool) -> void:
+	for n in [status, quest_box, mini, zone_lbl, top_btns, log_box, pad]:
+		n.visible = on
+	if not on:
+		boss_box.visible = false
+		tip_box.visible = false
+		toast_lbl.text = ""
+	start_screen.visible = not on
+
+func update_hud() -> void:
+	if sim.P == null:
+		return
+	_layout()
+	var P = sim.P
+	var zn: String = "Mühür Kulesi" if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else "Köy")
+	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
+	zone_lbl.add_theme_color_override("font_color", Color(DB.TIER_COL[P.zone]) if P.zone >= 0 else Color.WHITE)
+	b_horse.visible = P.horse and sim.dg == null
+	b_horse.text = "İn" if P.mount else "Bin"
+	b_exit.visible = sim.dg != null
+	b_menu.modulate = Color("#ffd34d") if (P.sp > 0 or P.kp > 0) else Color.WHITE
+	b_bag.modulate = Color("#ffd34d") if bag_new else Color.WHITE
+	# boss / savaş / zindan şeridi
+	var fill: StyleBoxFlat = boss_bar.get_theme_stylebox("fill").duplicate()
+	if sim.boss != null:
+		boss_box.visible = true
+		boss_lbl.text = DB.MOBS[sim.boss.type].name + " Lv." + str(sim.boss.lv)
+		boss_bar.value = 100.0 * sim.boss.hp / sim.boss.maxHp
+		fill.bg_color = Color("#ff4a3a")
+	elif sim.war != null:
+		boss_box.visible = true
+		var tt = maxi(0, ceili(sim.war.t))
+		boss_lbl.text = "Sancak Savaşı · %d:%02d · bayrak %%%d" % [tt / 60, tt % 60, int(sim.war.cap)]
+		boss_bar.value = sim.war.cap
+		fill.bg_color = accent
+	elif sim.dg != null:
+		boss_box.visible = true
+		boss_lbl.text = "Mühür Kulesi · Kat " + str(sim.dg.f) + "/5" + (" · kapı açık" if sim.dg.st == "portal" else "")
+		boss_bar.value = 100.0 * (sim.dg.f - 1 + (sim.dg.w / 3.0 if sim.dg.st == "fight" else 1.0)) / 5.0
+		fill.bg_color = Color("#b48cff")
+	else:
+		boss_box.visible = false
+	boss_bar.add_theme_stylebox_override("fill", fill)
+	# görev kutusu
+	var q = sim.quest
+	var txt = ""
+	if sim.mq.i < DB.MQ.size():
+		txt += "[color=#f2c94c]Ana görev: " + Panels.esc(sim.mq_text()) + "[/color]\n"
+	if q != null:
+		var r = sim.q_rew()
+		txt += "[b]" + sim.quest_text(q) + " " + str(q.p) + "/" + str(q.n) + "[/b]\n[color=#c8c0d4]Ödül " + str(r.x) + " XP, " + str(r.g) + " altın · Hakimiyet %" + str(int(sim.control)) + "[/color]"
+	if quest_lbl.text != txt:
+		quest_lbl.text = txt
+		quest_box.reset_size()
+
+func step(dt: float) -> void:
+	overlay.step(dt)
+	if toast_t > 0:
+		toast_t -= dt
+		toast_lbl.modulate.a = clampf(toast_t / .5, 0, 1)
+	if tip_t > 0:
+		tip_t -= dt
+		if tip_t <= 0:
+			tip_box.visible = false
+
+func on_event(kind: String, d: Dictionary) -> void:
+	match kind:
+		"toast":
+			toast_lbl.text = d.t
+			toast_lbl.add_theme_color_override("font_color", Color(d.c))
+			toast_lbl.modulate.a = 1
+			toast_t = 2.6
+		"log":
+			logs.append(d.t)
+			if logs.size() > 4:
+				logs.pop_front()
+			for c in log_box.get_children():
+				c.queue_free()
+			for i in logs.size():
+				var l = Label.new()
+				l.text = logs[i]
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.add_theme_font_size_override("font_size", 13)
+				l.add_theme_constant_override("outline_size", 4)
+				l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
+				l.modulate.a = .55 + .45 * float(i + 1) / logs.size()
+				l.custom_minimum_size.x = log_box.size.x
+				log_box.add_child(l)
+		"txt":
+			overlay.add_text(d)
+		"tip":
+			var k: String = d.k
+			if k == "start":
+				k = "start_touch" if DisplayServer.is_touchscreen_available() else "start_key"
+			if DB.TIPS.has(k):
+				tip_lbl.text = DB.TIPS[k]
+				tip_box.visible = true
+				tip_t = 10.0
+		"bag_new":
+			bag_new = true
+
+# ---------- pencereler ----------
+func _build_panel() -> void:
+	dim = ColorRect.new()
+	dim.color = Color(0, 0, 0, .45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.visible = false
+	dim.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			ui_act.emit("close"))
+	root.add_child(dim)
+	pbox = PanelContainer.new()
+	dim.add_child(pbox)
+	var v = VBoxContainer.new()
+	pbox.add_child(v)
+	var hdr = HBoxContainer.new()
+	hdr.alignment = BoxContainer.ALIGNMENT_END
+	var x = Button.new()
+	x.text = "×"
+	x.focus_mode = Control.FOCUS_NONE
+	x.custom_minimum_size = Vector2(44, 44)
+	x.add_theme_font_size_override("font_size", 24)
+	x.pressed.connect(func(): ui_act.emit("close"))
+	hdr.add_child(x)
+	v.add_child(hdr)
+	pscroll = ScrollContainer.new()
+	pscroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(pscroll)
+	pvbox = VBoxContainer.new()
+	pvbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pscroll.add_child(pvbox)
+
+func panel_open() -> bool:
+	return dim.visible
+
+func close_panel() -> void:
+	dim.visible = false
+
+func _rich(s: String, size := 15) -> RichTextLabel:
+	var r = RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.text = s
+	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_font_size_override("bold_font_size", size)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.mouse_filter = Control.MOUSE_FILTER_PASS
+	return r
+
+func _btn(e: Array) -> Button:
+	var b = Button.new()
+	b.text = e[0]
+	b.disabled = not e[2]
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 40)
+	if e[3]:
+		b.theme_type_variation = "BtnP"
+	var a: String = e[1]
+	b.pressed.connect(func(): ui_act.emit(a))
+	return b
+
+func _tile(it, a: String, sel: bool, slot := "") -> Button:
+	var b = Button.new()
+	b.custom_minimum_size = Vector2(50, 50)
+	b.focus_mode = Control.FOCUS_NONE
+	var col = Color(DB.RAR[it.r].c) if it != null else Color("#3a3046")
+	var s = _sb(Color("#1d1726") if it != null else Color("#15101b"), Color.WHITE if sel else col, 8, 3 if sel else 2, 4)
+	for k in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(k, s)
+	if it != null:
+		b.icon = icons[it.slot]
+		b.expand_icon = true
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.add_theme_color_override("icon_normal_color", col)
+		b.add_theme_color_override("icon_hover_color", col.lightened(.2))
+		b.add_theme_color_override("icon_pressed_color", col)
+		var l = Label.new()
+		l.text = str(it.il)
+		l.add_theme_font_size_override("font_size", 11)
+		l.add_theme_constant_override("outline_size", 3)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.position = Vector2(30, 32)
+		b.add_child(l)
+		b.pressed.connect(func(): ui_act.emit(a))
+	elif slot != "":
+		b.icon = icons[slot]
+		b.expand_icon = true
+		b.modulate = Color(1, 1, 1, .25)
+		b.disabled = true
+	else:
+		b.disabled = true
+	return b
+
+func open_panel(parts: Array, keep_scroll := false) -> void:
+	var sc = pscroll.scroll_vertical
+	for c in pvbox.get_children():
+		c.queue_free()
+	edit_nodes.clear()
+	var s: Vector2 = root.get_viewport_rect().size
+	var w = minf(580, s.x - 16)
+	pbox.position = Vector2((s.x - w) / 2, 10)
+	pbox.size = Vector2(w, s.y - 20)
+	for p in parts:
+		pvbox.add_child(_part(p, w - 40))
+	dim.visible = true
+	if keep_scroll:
+		await get_tree().process_frame
+		pscroll.scroll_vertical = sc
+	else:
+		pscroll.scroll_vertical = 0
+
+func _part(p: Dictionary, w: float) -> Control:
+	if p.has("h"):
+		var l = Label.new()
+		l.text = p.h
+		l.add_theme_font_size_override("font_size", 24)
+		return l
+	if p.has("h3"):
+		var l = Label.new()
+		l.text = p.h3
+		l.add_theme_font_size_override("font_size", 18)
+		l.add_theme_color_override("font_color", Color("#e8d8b8"))
+		return l
+	if p.has("p"):
+		var r = _rich(p.p, 14)
+		if p.has("box"):
+			var pc = PanelContainer.new()
+			pc.add_theme_stylebox_override("panel", _sb(Color("#0f0b14"), Color(p.box), 10, 2, 12))
+			pc.add_child(r)
+			return pc
+		return r
+	if p.has("row") or p.has("irow"):
+		var h = HBoxContainer.new()
+		if p.has("irow"):
+			h.add_child(_tile(p.irow, "", false))
+			h.add_child(_rich(p.l, 14))
+		else:
+			h.add_child(_rich(p.row[0], 15))
+			if p.row[1] != "":
+				var r = _rich(p.row[1], 15)
+				r.size_flags_horizontal = Control.SIZE_SHRINK_END
+				r.custom_minimum_size.x = 140
+				r.text = "[right]" + p.row[1] + "[/right]"
+				h.add_child(r)
+		for e in p.get("btns", []):
+			var b = _btn(e)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(b)
+		if p.get("dim", false):
+			h.modulate.a = .55
+		var pc = PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _sb(Color("#ffffff08"), Color(0, 0, 0, 0), 8, 0, 8))
+		pc.add_child(h)
+		return pc
+	if p.has("acts") or p.has("tabs"):
+		var f = HFlowContainer.new()
+		f.add_theme_constant_override("h_separation", 6)
+		f.add_theme_constant_override("v_separation", 6)
+		if p.has("acts"):
+			for e in p.acts:
+				f.add_child(_btn(e))
+		else:
+			for e in p.tabs:
+				f.add_child(_btn([e[0], e[1], true, e[2]]))
+		return f
+	if p.has("grid"):
+		var g = GridContainer.new()
+		g.columns = maxi(4, int((w + 6) / 56))
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
+		for e in p.grid:
+			g.add_child(_tile(e.it, e.a, e.sel))
+		return g
+	if p.has("eqrow"):
+		var h = HBoxContainer.new()
+		for e in p.eqrow:
+			var v = VBoxContainer.new()
+			v.add_theme_constant_override("separation", 2)
+			var l = Label.new()
+			l.text = e.lbl
+			l.add_theme_font_size_override("font_size", 12)
+			v.add_child(l)
+			v.add_child(_tile(e.it, e.a, e.sel, e.slot))
+			h.add_child(v)
+		return h
+	if p.has("bar"):
+		var pb = ProgressBar.new()
+		pb.show_percentage = false
+		pb.custom_minimum_size = Vector2(0, 10)
+		pb.value = p.bar * 100
+		var fs = _sb(Color(p.c), Color(0, 0, 0, 0), 4, 0, 0)
+		pb.add_theme_stylebox_override("fill", fs)
+		return pb
+	if p.has("map"):
+		bigmap = MiniScript.new()
+		bigmap.sim = sim
+		bigmap.big = true
+		bigmap.custom_minimum_size = Vector2(w, w)
+		return bigmap
+	if p.has("edit"):
+		var t = TextEdit.new()
+		t.custom_minimum_size = Vector2(0, 70)
+		t.placeholder_text = "Kayıt kodunu buraya yapıştır"
+		t.text = p.text
+		t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+		edit_nodes[p.edit] = t
+		return t
+	return Control.new()
+
+func edit_text(id: String) -> String:
+	return edit_nodes[id].text if edit_nodes.has(id) else ""
+
+# ---------- başlangıç ekranı ----------
+func _build_start() -> void:
+	start_screen = Control.new()
+	start_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(start_screen)
+	var bg = ColorRect.new()
+	bg.color = Color(.05, .03, .08, .55)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	start_screen.add_child(bg)
+	var sc = ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	start_screen.add_child(sc)
+	var cc = CenterContainer.new()
+	cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.add_child(cc)
+	var card = PanelContainer.new()
+	cc.add_child(card)
+	var v = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	v.custom_minimum_size.x = 520
+	card.add_child(v)
+	var t = Label.new()
+	t.text = "Üç Sancak"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 46)
+	t.add_theme_color_override("font_color", Color("#ffd8a8"))
+	v.add_child(t)
+	var st = Label.new()
+	st.text = "Gökten mühür taşları düşüyor. Sancağını seç, taşları kır, Kül Ejderi'ni yen."
+	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_font_size_override("font_size", 15)
+	v.add_child(st)
+	var nl = Label.new()
+	nl.text = "Adın"
+	v.add_child(nl)
+	name_in = LineEdit.new()
+	name_in.max_length = 12
+	name_in.text = DB.NAMES.pick_random()
+	name_in.custom_minimum_size.y = 42
+	v.add_child(name_in)
+	var bl = Label.new()
+	bl.text = "Sancağın"
+	v.add_child(bl)
+	ban_row = HBoxContainer.new()
+	v.add_child(ban_row)
+	var cl = Label.new()
+	cl.text = "Sınıfın"
+	v.add_child(cl)
+	cls_row = HBoxContainer.new()
+	v.add_child(cls_row)
+	cont_btn = Button.new()
+	cont_btn.custom_minimum_size.y = 50
+	cont_btn.theme_type_variation = "BtnP"
+	cont_btn.pressed.connect(func(): start_continue.emit())
+	v.add_child(cont_btn)
+	go_btn = Button.new()
+	go_btn.custom_minimum_size.y = 50
+	go_btn.pressed.connect(_on_go)
+	v.add_child(go_btn)
+	var f = Label.new()
+	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · KayKit modelleri (CC0)"
+	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	f.add_theme_font_size_override("font_size", 12)
+	f.modulate.a = .7
+	v.add_child(f)
+	_render_opts()
+
+func _opt(title: String, sub: String, on: bool, col: Color, icon: String) -> Button:
+	var b = Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 92)
+	var s = _sb(Color("#241c2e") if on else Color("#18121f"), col if on else Color("#3a3046"), 12, 3 if on else 1, 8)
+	for k in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(k, s)
+	var v = VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 2)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon != "":
+		var tr = TextureRect.new()
+		tr.texture = icons[icon]
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(0, 26)
+		tr.modulate = col
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(tr)
+	else:
+		var sw = ColorRect.new()
+		sw.color = col
+		sw.custom_minimum_size = Vector2(0, 18)
+		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(sw)
+	for e in [[title, 16], [sub, 12]]:
+		var l = Label.new()
+		l.text = e[0]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", e[1])
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(l)
+	b.add_child(v)
+	return b
+
+func _render_opts() -> void:
+	for c in ban_row.get_children():
+		c.queue_free()
+	for c in cls_row.get_children():
+		c.queue_free()
+	var acc = Color(DB.BANNERS[sel_ban].col)
+	set_accent(acc)
+	for i in 3:
+		var bn: Dictionary = DB.BANNERS[i]
+		var b = _opt(bn.name.split(" ")[0], bn.bonus, i == sel_ban, Color(bn.col), "")
+		b.pressed.connect(func():
+			sel_ban = i
+			_render_opts())
+		ban_row.add_child(b)
+	for i in 3:
+		var c: Dictionary = DB.CLASSES[i]
+		var b = _opt(c.name, c.desc, i == sel_cls, acc if i == sel_cls else Color("#cfc8d8"), c.id)
+		b.pressed.connect(func():
+			sel_cls = i
+			_render_opts())
+		cls_row.add_child(b)
+
+func setup_start(save_info: String, loading := false) -> void:
+	confirm_new = false
+	cont_btn.visible = save_info != "" and not loading
+	cont_btn.text = save_info
+	go_btn.disabled = loading
+	go_btn.text = "Modeller yükleniyor…" if loading else ("Yeni karakterle başla" if save_info != "" else "Oyuna başla")
+	go_btn.theme_type_variation = "" if save_info != "" else "BtnP"
+	_render_opts()
+
+func _on_go() -> void:
+	if cont_btn.visible and not confirm_new:
+		confirm_new = true
+		go_btn.text = "Eski kayıt silinecek. Yine de başla"
+		go_btn.theme_type_variation = "BtnP"
+		return
+	var nm = name_in.text.strip_edges().substr(0, 12)
+	if nm == "":
+		nm = DB.NAMES.pick_random()
+	start_new.emit(nm, sel_ban, sel_cls)

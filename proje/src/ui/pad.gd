@@ -1,0 +1,188 @@
+extends Control
+## Dokunmatik kontroller: sol yarıda sürüklenen yön çubuğu, sağ altta saldırı,
+## beceri, iksir ve bağlam düğmeleri. Çoklu dokunuşu kendisi yönetir.
+
+signal cmd(c: Dictionary)
+
+var sim: Sim
+var font: Font
+var buttons: Array = []
+var joy_id = -1
+var joy_o = Vector2.ZERO
+var joy_v = Vector2.ZERO
+var held = {}
+var mouse_joy = false
+var accent = Color("#ff7a3d")
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	font = get_theme_default_font()
+
+func _layout() -> void:
+	var s = get_viewport_rect().size
+	var ax = s.x - 74.0
+	var ay = s.y - 86.0
+	buttons = [{"id": "atk", "c": Vector2(ax, ay), "r": 48.0}]
+	var ang = [PI, PI * 1.25, PI * 1.5]
+	for i in 3:
+		buttons.append({"id": "s" + str(i), "c": Vector2(ax, ay) + Vector2(cos(ang[i]), sin(ang[i])) * 104, "r": 31.0})
+	buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
+	buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
+	var ca = sim.cur_action() if sim != null else null
+	if ca != null:
+		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 260)
+		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - 16, ay - 186), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
+
+func _hit(p: Vector2):
+	for b in buttons:
+		if b.has("w"):
+			if Rect2(b.c - Vector2(b.w / 2, 24), Vector2(b.w, 48)).has_point(p):
+				return b.id
+		elif p.distance_to(b.c) < b.r + 8:
+			return b.id
+	return null
+
+func _press(id: String) -> void:
+	match id:
+		"atk":
+			cmd.emit({"c": "atk", "on": true})
+		"s0", "s1", "s2":
+			cmd.emit({"c": "skill", "i": int(id.substr(1))})
+		"hp":
+			cmd.emit({"c": "pot", "k": "hp"})
+		"mp":
+			cmd.emit({"c": "pot", "k": "mp"})
+		"act":
+			cmd.emit({"c": "action"})
+
+func _release(id: String) -> void:
+	if id == "atk":
+		cmd.emit({"c": "atk", "on": false})
+
+func reset() -> void:
+	joy_id = -1
+	joy_v = Vector2.ZERO
+	mouse_joy = false
+	for k in held:
+		_release(held[k])
+	held.clear()
+
+## Dönüş: olay tüketildiyse true.
+func handle(e: InputEvent) -> bool:
+	if not visible:
+		return false
+	_layout()
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			var id = _hit(e.position)
+			if id != null:
+				held[e.index] = id
+				_press(id)
+				return true
+			if e.position.x < get_viewport_rect().size.x * .55 and joy_id == -1:
+				joy_id = e.index
+				joy_o = e.position
+				joy_v = Vector2.ZERO
+				return true
+		else:
+			if e.index == joy_id:
+				joy_id = -1
+				joy_v = Vector2.ZERO
+				return true
+			if held.has(e.index):
+				_release(held[e.index])
+				held.erase(e.index)
+				return true
+	elif e is InputEventScreenDrag:
+		if e.index == joy_id:
+			var d: Vector2 = e.position - joy_o
+			joy_v = d.limit_length(50) / 50.0
+			return true
+	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			var id = _hit(e.position)
+			if id != null:
+				held[-1] = id
+				_press(id)
+				return true
+			if e.position.x < get_viewport_rect().size.x * .55:
+				mouse_joy = true
+				joy_o = e.position
+				joy_v = Vector2.ZERO
+				return true
+		else:
+			if mouse_joy:
+				mouse_joy = false
+				joy_v = Vector2.ZERO
+				return true
+			if held.has(-1):
+				_release(held[-1])
+				held.erase(-1)
+				return true
+	elif e is InputEventMouseMotion and mouse_joy and e.device != InputEvent.DEVICE_ID_EMULATION:
+		joy_v = (e.position - joy_o).limit_length(50) / 50.0
+		return true
+	return false
+
+func joy_active() -> bool:
+	return joy_id != -1 or mouse_joy
+
+func _circle(c: Vector2, r: float, fill: Color, line: Color, w := 2.0) -> void:
+	draw_circle(c, r, fill)
+	draw_arc(c, r, 0, TAU, 48, line, w, true)
+
+func _label(c: Vector2, s: String, size: int, col := Color.WHITE) -> void:
+	var lines = s.split("\n")
+	var y0 = c.y - (lines.size() - 1) * size * .55 + size * .35
+	for i in lines.size():
+		var w = font.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var p = Vector2(c.x - w / 2, y0 + i * size * 1.1)
+		draw_string_outline(font, p, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, .6))
+		draw_string(font, p, lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+func _process(_dt: float) -> void:
+	queue_redraw()
+
+func _draw() -> void:
+	if sim == null or sim.P == null:
+		return
+	_layout()
+	var P = sim.P
+	var cl: Dictionary = DB.CLASSES[P.cls]
+	if joy_active():
+		_circle(joy_o, 56, Color(1, 1, 1, .08), Color(1, 1, 1, .35))
+		_circle(joy_o + joy_v * 50, 24, Color(1, 1, 1, .35), Color(1, 1, 1, .6))
+	for b in buttons:
+		var pressed = b.id in held.values()
+		match b.id:
+			"atk":
+				_circle(b.c, b.r, Color(accent, .85 if pressed else .7), Color(1, 1, 1, .5), 3)
+				_label(b.c, "Saldır", 17)
+			"s0", "s1", "s2":
+				var i = int(String(b.id).substr(1))
+				var sk: Dictionary = cl.sk[i]
+				var lock: bool = P.lv < sk.lv
+				var lowmp: bool = not lock and P.mp < sk.mp
+				_circle(b.c, b.r, Color(.12, .09, .16, .78), Color(.55, .75, 1, .55) if not lock else Color(.5, .5, .5, .4))
+				var cd: float = P.skCd[i] / sk.cd if sk.cd > 0 else 0.0
+				if cd > 0:
+					draw_arc(b.c, b.r - 4, -PI / 2, -PI / 2 + TAU * cd, 32, Color(0, 0, 0, .55), 8)
+				var col = Color(.6, .6, .6) if lock else (Color("#8ab8ff") if lowmp else Color.WHITE)
+				_label(b.c, (sk.n + "\nLv." + str(sk.lv)) if lock else sk.n.replace(" ", "\n"), 12, col)
+			"hp":
+				_circle(b.c, b.r, Color(.5, .1, .1, .75), Color(1, .5, .5, .6))
+				_label(b.c, "Can\n" + str(P.hpPot), 12)
+			"mp":
+				_circle(b.c, b.r, Color(.1, .2, .5, .75), Color(.5, .7, 1, .6))
+				_label(b.c, "Mana\n" + str(P.mpPot), 12)
+			"act":
+				var r = Rect2(b.c - Vector2(b.w / 2, 24), Vector2(b.w, 48))
+				var hot: bool = b.hot and fmod(sim.t, .5) < .25
+				var sb = StyleBoxFlat.new()
+				sb.bg_color = Color("#ffd34d") if hot else Color("#ff8a3d")
+				sb.set_corner_radius_all(24)
+				sb.border_color = Color(1, 1, 1, .7)
+				sb.set_border_width_all(2)
+				draw_style_box(sb, r)
+				_label(b.c, b.l, 17, Color("#2a1408"))

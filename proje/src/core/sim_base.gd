@@ -1,0 +1,579 @@
+extends RefCounted
+## Oyun mantığının çekirdeği: durum, olaylar, varlıklar, savaş.
+## Görüntüye hiç dokunmaz. Görüntü, "events" kuyruğundaki olayları okuyarak çizer.
+## İleride çok oyunculu sürümde bu sınıf sunucuda çalışacak.
+
+const W := DB.W
+const CX := DB.CX
+const CY := DB.CY
+const TOWN_R := DB.TOWN_R
+
+var world: World
+var events: Array = []          # [[tür, veri], ...] görüntü ve arayüz için
+var P = null                    # oyuncu sözlüğü (kaydedilen veri + anlık durum)
+var inp = {"x": 0.0, "y": 0.0, "atk": false}
+
+# ---------- dünya durumu ----------
+var t = 0.0
+var day = 30.0
+var mobs: Array = []
+var stones: Array = []
+var proj: Array = []
+var drops: Array = []
+var zones: Array = []           # ok yağmuru gibi süreli alan hasarları
+var boss = null
+var next_stone = 20.0
+var next_raid = 110.0
+var control = 0.0
+var bless_t = 0.0
+var quest = null
+var paused = false
+var started = false
+var pop_t = 0.0
+var save_t = 10.0
+var pet = null
+var mk: Array = []
+var cash = 0
+var stock = null
+var mk_t = 0.0
+var mk_tick = 4.0
+var full_t = 0.0
+var mq = {"i": 0, "p": 0}
+var bc = [0, 0, 0, 0]
+var chests: Array = []
+var chest_t = 200.0
+var mercs: Array = []
+var war = null
+var war_t = 300.0
+var dg = null
+var fish = null
+var mine = null
+var cam = {"x": CX, "y": CY}
+var _uid = 1
+var _iid = 0
+
+func _init() -> void:
+	world = World.new()
+	_iid = int(Time.get_unix_time_from_system()) % 10000000
+
+func uid() -> int:
+	_uid += 1
+	return _uid
+
+# ---------- olaylar ----------
+func ev(kind: String, d := {}) -> void:
+	events.append([kind, d])
+
+func toast(s: String, c := "#ffffff") -> void:
+	ev("toast", {"t": s, "c": c})
+
+func log_(s: String) -> void:
+	ev("log", {"t": s})
+
+func txt(x: float, y: float, s, c := "#ffffff", big := false) -> void:
+	ev("txt", {"x": x, "y": y, "t": str(s), "c": c, "big": big})
+
+func burst(x: float, y: float, c: String, n := 10, sp := 160.0, sz := 3.0) -> void:
+	ev("burst", {"x": x, "y": y, "c": c, "n": n, "sp": sp, "sz": sz})
+
+func fx(kind: String, x: float, y: float, o := {}) -> void:
+	var d = {"type": kind, "x": x, "y": y, "life": .35}
+	d.merge(o, true)
+	ev("fx", d)
+
+func beep(f: float, d := .08, type := "square", v := .05, slide := 0.0) -> void:
+	ev("snd", {"f": f, "d": d, "w": type, "v": v, "s": slide})
+
+func shake(v: float) -> void:
+	ev("shake", {"v": v})
+
+func tip(k: String) -> void:
+	if P == null or P.tips.has(k):
+		return
+	P.tips[k] = 1
+	ev("tip", {"k": k})
+
+# ---------- zaman ----------
+func light() -> float:
+	var d = day
+	return 1.0 if d < 140 else (1.0 - (d - 140) / 20.0 if d < 160 else (0.0 if d < 225 else (d - 225) / 15.0))
+
+func is_night() -> bool:
+	return light() < .5
+
+func in_town(o = null) -> bool:
+	if o == null:
+		o = P
+	return U.hyp(o.x - CX, o.y - CY) < TOWN_R
+
+# ---------- oyuncu ----------
+func new_player(nm: String, ban: int, cls: int) -> Dictionary:
+	return {"name": nm, "ban": ban, "cls": cls, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
+		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
+		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
+		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
+
+func init_player(p: Dictionary) -> Dictionary:
+	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)))
+	for k in defs:
+		if not p.has(k) or p[k] == null and k != "daily":
+			p[k] = defs[k]
+	for k in ["ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "sp", "kp", "kills", "nk", "msold", "fishN", "mineN", "dgWin", "warWin"]:
+		p[k] = int(p[k])
+	if not p.eq.has("sil") or p.eq.sil == null:
+		p.eq["sil"] = mk_item("sil", 1, 0, p.cls)
+	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": CX, "y": CY + 90, "face": PI / 2, "atkT": 0.0, "swing": 0.0,
+		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0}, true)
+	P = p
+	p["st"] = stats()
+	p.hp = p.st.maxHp
+	p.mp = p.st.maxMp
+	return p
+
+func gear(p: Dictionary) -> Dictionary:
+	var g = {"atk": 0.0, "hp": 0.0, "def": 0.0, "crit": 0.0, "aspd": 0.0, "spd": 0.0, "hpP": 0.0, "atkP": 0.0, "ls": 0.0, "mp": 0.0, "xp": 0.0, "gold": 0.0, "skp": 0.0}
+	for k in p.eq:
+		var it = p.eq[k]
+		if it == null:
+			continue
+		if it.slot == "sil":
+			g.atk += it.base
+		elif it.has("base"):
+			g.hp += it.base
+			g.def += it.get("def", 0)
+		for b in it.bon:
+			var key: String = "hpP" if b[0] == "hp" else ("atkP" if b[0] == "atk" else b[0])
+			g[key] += b[1]
+		for c in it.get("sock", []):
+			if c != null and DB.CRY.has(c):
+				g[DB.CRY[c][0]] += DB.CRY[c][1]
+	return g
+
+func stats(p = null) -> Dictionary:
+	if p == null:
+		p = P
+	var c: Dictionary = DB.CLASSES[p.cls]
+	var b: Dictionary = DB.BANNERS[p.ban]
+	var L: int = p.lv
+	var buffs: Dictionary = p.get("buffs", {})
+	var wind: bool = buffs.get("wind", 0.0) > 0
+	var g = gear(p)
+	var A: Dictionary = p.at
+	return {
+		"maxHp": int(round(((c.hp + c.hpL * (L - 1)) * b.def + g.hp) * (1 + .06 * p.a) * (1 + g.hpP / 100.0) * (1 + .025 * A.day))),
+		"maxMp": int(round((c.mp + c.mpL * (L - 1)) * (1 + g.mp / 100.0) * (1 + .02 * A.zek))),
+		"skm": (1 + .02 * A.zek) * (1 + g.skp / 100.0),
+		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + .14 * p.w) * (1 + g.atkP / 100.0) * (1 + .015 * A.guc),
+		"dr": 1.0 / (1 + .1 * p.a) * 100.0 / (100.0 + g.def),
+		"spd": c.speed * b.spd * (1.35 if wind else 1.0) * (1 + g.spd / 100.0),
+		"crit": .08 + (.3 if wind else 0.0) + g.crit / 100.0 + .003 * A.cev,
+		"cd": c.cd * (.7 if wind else 1.0) / (1 + g.aspd / 100.0 + .005 * A.cev),
+		"ls": g.ls / 100.0, "xpB": g.xp / 100.0, "goldB": g.gold / 100.0, "g": g}
+
+func lv_mul(l: int) -> float:
+	var d: int = l - P.lv
+	return .2 if d <= -10 else (.5 if d <= -6 else (1.0 if d < 0 else 1.0 + minf(.5, d * .05)))
+
+# ---------- varlıklar ----------
+func mk_mob(type: String, x: float, y: float, lv: int, o := {}) -> Dictionary:
+	var b: Dictionary = DB.MOBS[type]
+	var n = 1.3 if is_night() else 1.0
+	var s = 1 + .34 * (lv - 1)
+	var m = {"id": uid(), "type": type, "x": x, "y": y, "lv": lv, "hx": x, "hy": y, "r": b.r, "maxHp": int(round(b.hp * s * n)),
+		"atk": b.atk * (1 + .24 * (lv - 1)) * n, "spd": b.spd, "xp": int(round(b.xp * (1 + .32 * (lv - 1)) * (1.5 if is_night() else 1.0))),
+		"acd": U.rnd(.3, 1), "state": "idle", "wt": U.rnd(0, 2), "wa": null, "vx": 0.0, "vy": 0.0, "hit": 0.0, "slow": 0.0, "face": U.rnd(0, TAU),
+		"swing": 0.0, "moving": 0, "ranged": b.get("ranged", false), "dead": false, "boss": false, "raid": false, "war": 0, "dg": 0,
+		"ban": 0, "cls": 0, "name": b.name, "charge": null, "blink": null, "swv": null, "fb": 0.0, "ch": 0.0, "sp": 0.0}
+	m.merge(o, true)
+	m.hp = m.maxHp
+	mobs.append(m)
+	return m
+
+func foes() -> Array:
+	var a = []
+	for m in mobs:
+		if m.hp > 0 and not m.dead:
+			a.append(m)
+	for s in stones:
+		if s.fall <= 0 and s.hp > 0:
+			a.append(s)
+	return a
+
+func nearest(x: float, y: float, max_d: float, list = null):
+	var best = null
+	var bd = max_d
+	for e in (list if list != null else foes()):
+		var d: float = U.hyp(e.x - x, e.y - y) - e.r
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+func populate() -> void:
+	var f = P if started and P != null else cam
+	var want = 18 if is_night() else 13
+	var near = 0
+	for m in mobs:
+		var d = U.dist(m, f)
+		if d > 1600 and not m.boss:
+			m.dead = true
+		elif d < 1000:
+			near += 1
+	mobs = mobs.filter(func(m): return not m.dead)
+	if near >= want or mobs.size() > 60:
+		return
+	for k in 8:
+		var a = U.rnd(0, TAU)
+		var d = U.rnd(560, 950)
+		var x: float = f.x + cos(a) * d
+		var y: float = f.y + sin(a) * d
+		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or U.hyp(x - CX, y - CY) < TOWN_R + 160 or world.in_lake(x, y, 30):
+			continue
+		var tr = world.tier_at(x, y)
+		var type: String = U.pick(DB.TIER_MOBS[tr])
+		var L: Array = DB.TIER_LV[tr]
+		var n = U.ri(2, 3) if type == "kurt" else U.ri(1, 2)
+		for i in n:
+			mk_mob(type, x + U.rnd(-40, 40), y + U.rnd(-40, 40), U.ri(L[0], L[1]) + (1 if is_night() else 0))
+		break
+
+func spawn_stone(ann: bool):
+	for k in 30:
+		var x: float
+		var y: float
+		if P != null and started and randf() < .55:
+			var a = U.rnd(0, TAU)
+			var d = U.rnd(450, 850)
+			x = P.x + cos(a) * d
+			y = P.y + sin(a) * d
+		else:
+			var a = U.rnd(0, TAU)
+			var d = U.rnd(TOWN_R + 260, 2400)
+			x = CX + cos(a) * d
+			y = CY + sin(a) * d
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or U.hyp(x - CX, y - CY) < TOWN_R + 220 or world.in_lake(x, y, 50):
+			continue
+		var tr = world.tier_at(x, y)
+		var L: Array = DB.TIER_LV[tr]
+		var lv = U.ri(L[0], L[1])
+		var s = {"id": uid(), "isStone": true, "x": x, "y": y, "lv": lv, "t": tr, "r": 30, "maxHp": int(round(270 * (1 + .35 * (lv - 1)))),
+			"fall": 1.1 if ann else 0.0, "wave": 0, "pulse": 6.0, "hit": 0.0, "dead": false}
+		s.hp = s.maxHp
+		stones.append(s)
+		if ann:
+			toast("Gökten bir mühür taşı düştü!", "#d6a6ff")
+			beep(140, .5, "sawtooth", .04, -80)
+		return s
+	return null
+
+func stone_hit(s: Dictionary) -> void:
+	var f: float = float(s.hp) / s.maxHp
+	var want = 3 if f < .25 else (2 if f < .5 else (1 if f < .75 else 0))
+	while s.wave < want:
+		s.wave += 1
+		for i in (3 if s.t > 0 else 2):
+			var a = U.rnd(0, TAU)
+			var m = mk_mob(U.pick(DB.TIER_MOBS[s.t]), s.x + cos(a) * 80, s.y + sin(a) * 60, maxi(1, s.lv - 1))
+			m.state = "chase"
+		burst(s.x, s.y - 50, "#c07bff", 16, 220, 3)
+		log_("Taştan canavarlar çıktı!")
+
+func spawn_boss(tr := 3, sx = null, sy = null) -> void:
+	var type: String = DB.BOSS_T[tr]
+	var x = CX
+	var y = CY + 900
+	if sx != null:
+		var a = atan2(sy - P.y, sx - P.x)
+		x = clampf(sx + cos(a) * 180, 120, W - 120)
+		y = clampf(sy + sin(a) * 180, 120, W - 120)
+	else:
+		for k in 40:
+			var a = U.rnd(0, TAU)
+			var d = U.rnd(550, 800)
+			var tx: float = P.x + cos(a) * d
+			var ty: float = P.y + sin(a) * d
+			if tx > 200 and ty > 200 and tx < W - 200 and ty < W - 200 and U.hyp(tx - CX, ty - CY) > TOWN_R + 320:
+				x = tx
+				y = ty
+				break
+	var lv: int = DB.BOSS_LV[tr]
+	var m = mk_mob(type, x, y, lv, {"boss": true, "fb": 3.0, "ch": 6.0, "sp": 8.0, "state": "chase"})
+	var b: Dictionary = DB.MOBS[type]
+	m.maxHp = int(round(b.hp * (1 + .22 * (lv - 1))))
+	m.hp = m.maxHp
+	m.atk = b.atk * (1 + .24 * (lv - 1))
+	boss = m
+	toast(b.name + " uyandı!", "#ff6b4a")
+	log_("Haritadaki kırmızı işaret: " + b.name)
+	shake(.4)
+	beep(80, 1, "sawtooth", .07, -30)
+	tip("boss")
+
+func spawn_raid() -> void:
+	if P == null or P.lv < 3 or in_town() or P.dead > 0:
+		return
+	var others = [0, 1, 2].filter(func(i): return i != P.ban)
+	var bi: int = U.pick(others)
+	var bn: Dictionary = DB.BANNERS[bi]
+	var a = U.rnd(0, TAU)
+	var x = clampf(P.x + cos(a) * 600, 150, W - 150)
+	var y = clampf(P.y + sin(a) * 600, 150, W - 150)
+	for i in 3:
+		var cl = 1 if i == 2 else U.ri(0, 2)
+		mk_mob("asker", x + U.rnd(-50, 50), y + U.rnd(-50, 50), maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "ban": bi, "cls": cl, "ranged": cl != 0, "state": "chase",
+			"name": bn.name.split(" ")[0] + " " + DB.CLASSES[cl].poss})
+	toast(bn.name + " baskını!", bn.col)
+	log_("Rakip sancak askerleri geliyor")
+	beep(220, .4, "square", .05, 120)
+
+func spawn_pet() -> void:
+	pet = {"x": P.x - 30, "y": P.y + 12, "face": 0.0, "walk": 0.0, "bite": 0.0, "moving": 0}
+
+# ---------- savaş ----------
+func hurt(e: Dictionary, mult: float, o := {}) -> void:
+	if P == null or e.hp <= 0 or e.dead:
+		return
+	var st: Dictionary = P.st
+	var crit = randf() < st.crit
+	var d: float = st.atk * mult * U.rnd(.85, 1.15) * (1.8 if crit else 1.0)
+	e.hp -= d
+	e.hit = .12
+	if st.ls > 0:
+		P.hp = minf(st.maxHp, P.hp + d * st.ls)
+	var is_stone: bool = e.get("isStone", false)
+	if not is_stone:
+		if o.has("kb") and not e.boss:
+			var a = atan2(e.y - P.y, e.x - P.x)
+			e.vx += cos(a) * o.kb
+			e.vy += sin(a) * o.kb
+		if o.has("slow"):
+			e.slow = o.slow
+		e.state = "chase"
+	txt(e.x + U.rnd(-8, 8), e.y, int(round(d)), "#ffd34d" if crit else "#ffffff", crit)
+	burst(e.x, e.y, "#c07bff" if is_stone else "#fff4e0", 8 if crit else 4, 140, 2.5)
+	beep(520 if crit else 300, .05, "square", .025, -120)
+	ev("hit", {"id": e.id})
+	if e.hp <= 0:
+		if is_stone:
+			break_stone(e)
+		else:
+			kill_mob(e)
+	elif is_stone:
+		stone_hit(e)
+
+func aoe(x: float, y: float, R: float, mult: float, o := {}) -> void:
+	for e in foes():
+		if U.hyp(e.x - x, e.y - y) < R + e.r:
+			hurt(e, mult, o)
+
+func hurt_p(amount: float) -> void:
+	if P == null or P.dead > 0 or P.ivt > 0 or P.dash != null or in_town():
+		return
+	var d: float = amount * P.st.dr * (.5 if P.buffs.get("iron", 0.0) > 0 else 1.0) * U.rnd(.9, 1.1)
+	P.hp -= d
+	P.hurt = .15
+	if P.hp > 0 and P.hp < P.st.maxHp * .35:
+		tip("lowhp")
+	txt(P.x, P.y, int(round(d)), "#ff6b6b")
+	beep(140, .08, "square", .03, -40)
+	ev("phit", {})
+	if P.hp <= 0:
+		P.hp = 0
+		P.dead = 3.0
+		P.mount = false
+		fish = null
+		mine = null
+		inp.atk = false
+		toast("Yenildin… köyde dirileceksin", "#ff8a8a")
+		var loss = int(floor(U.xp_need(P.lv) * .05))
+		P.xp = maxi(0, P.xp - loss)
+		if loss > 0:
+			log_(str(loss) + " XP kaybettin")
+		for m in mobs:
+			if m.state == "chase" and not m.boss:
+				m.state = "return"
+
+func gain_xp(v: float) -> void:
+	var g = int(round(v * (1.5 if bless_t > 0 else 1.0) * (1 + P.st.xpB)))
+	P.xp += g
+	while P.lv < DB.MAX_LV and P.xp >= U.xp_need(P.lv):
+		P.xp -= U.xp_need(P.lv)
+		P.lv += 1
+		P.sp += 3
+		P.kp += 1
+		tip("stat")
+		P.st = stats()
+		P.hp = P.st.maxHp
+		P.mp = P.st.maxMp
+		toast("Seviye " + str(P.lv) + "!", "#f2c94c")
+		fx("lvl", P.x, P.y, {"life": 1.2})
+		beep(660, .3, "triangle", .06, 400)
+		for s in DB.CLASSES[P.cls].sk:
+			if s.lv == P.lv:
+				log_("Yeni beceri açıldı: " + s.n)
+		if P.lv == 4 and not P.pet:
+			P.pet = true
+			spawn_pet()
+			log_("Tilki yoldaş sana katıldı, ganimeti o toplar.")
+		ev("save", {})
+	if P.lv >= DB.MAX_LV:
+		while P.xp >= U.xp_need(DB.MAX_LV):
+			P.xp -= U.xp_need(DB.MAX_LV)
+			P.sp += 1
+			toast("Ustalık! +1 durum puanı", "#f2c94c")
+
+func drop(x: float, y: float, type: String, v) -> void:
+	var a = U.rnd(0, TAU)
+	var s = U.rnd(40, 110)
+	drops.append({"id": uid(), "x": x, "y": y, "type": type, "v": v, "vx": cos(a) * s, "vy": sin(a) * s, "z": 0.0, "vz": U.rnd(160, 240), "age": 0.0, "dead": false})
+
+func pickup(d: Dictionary) -> void:
+	if d.dead:
+		return
+	d.dead = true
+	match d.type:
+		"gold":
+			var g = int(round(d.v * (1 + P.st.goldB)))
+			P.gold += g
+			txt(d.x, d.y, "+" + str(g), "#f2c94c")
+		"item":
+			if P.inv.size() >= DB.BAG:
+				d.dead = false
+				if full_t <= 0:
+					full_t = 2.5
+					txt(P.x, P.y, "Çanta dolu", "#ff8a8a")
+					log_("Çanta dolu: sat ya da pazara koy")
+				return
+			P.inv.append(d.v)
+			tip("item")
+			if d.v.r >= 1:
+				q_prog("item")
+			txt(d.x, d.y, d.v.name, DB.RAR[d.v.r].c, d.v.r >= 2)
+			log_(DB.RAR[d.v.r].n + " eşya: " + d.v.name)
+			ev("bag_new", {})
+			if d.v.r == 3:
+				toast("Efsanevi eşya!", DB.RAR[3].c)
+				beep(988, .5, "triangle", .06, 600)
+		"hp":
+			P.hpPot += d.v
+			txt(d.x, d.y, "+Kırmızı iksir", "#ff8a8a")
+		"mp":
+			P.mpPot += d.v
+			txt(d.x, d.y, "+Mavi iksir", "#8ab8ff")
+		"mat":
+			add_mat(d.v)
+			txt(d.x, d.y, "+" + DB.MATS[d.v][0], DB.MATS[d.v][1], d.v == "efsun" or d.v == "kitap")
+		_:
+			P.shards += d.v
+			txt(d.x, d.y, "+Mühür parçası", "#d6a6ff", true)
+			log_("Mühür parçası buldun")
+	beep(880 if d.type == "gold" else 1200, .05, "triangle", .03, 200)
+
+func check_control() -> void:
+	if control >= 100:
+		control = 0
+		bless_t = 120
+		toast("Sancak Bereketi! 2 dk +%50 XP", DB.BANNERS[P.ban].col)
+		log_("Bölge senin sancağının oldu")
+		beep(523, .5, "triangle", .06, 520)
+
+func kill_mob(m: Dictionary) -> void:
+	m.dead = true
+	var b: Dictionary = DB.MOBS[m.type]
+	var n = 1.5 if is_night() else 1.0
+	gain_xp(m.xp * lv_mul(m.lv))
+	P.kills += 1
+	if is_night():
+		P.nk += 1
+	if m.boss and m.type in DB.BOSS_T:
+		P.bk[m.type] = 1
+	d_prog("kill")
+	m.charge = null
+	m.blink = null
+	m.slow = 0
+	ev("die", {"id": m.id})
+	drop(m.x, m.y, "gold", maxi(1, int(round(U.ri(b.gold[0], b.gold[1]) * (1 + .2 * (m.lv - 1)) * n))))
+	if randf() < .08:
+		drop(m.x, m.y, "hp", 1)
+	if randf() < .05:
+		drop(m.x, m.y, "mp", 1)
+	if not m.boss and randf() < (.3 if m.raid else .07):
+		drop(m.x, m.y, "item", roll_item(m.lv, 1 if m.raid or world.tier_at(m.x, m.y) == 3 else 0))
+	if m.raid:
+		control = minf(100, control + 5)
+		P.raids += 1
+		q_prog("raid")
+		if randf() < .4:
+			drop(m.x, m.y, "shard", 1)
+		check_control()
+	if m.boss:
+		boss = null
+		P.bosses += 1
+		var T: int = DB.BOSS_T.find(m.type)
+		for i in 6:
+			drop(m.x, m.y, "gold", int(round(U.ri(b.gold[0], b.gold[1]) * (1 + .1 * (m.lv - 1)) / 6.0)))
+		for i in T + 1:
+			drop(m.x, m.y, "shard", 1)
+		drop(m.x, m.y, "hp", 3)
+		drop(m.x, m.y, "mp", 2)
+		drop(m.x, m.y, "item", roll_item(m.lv, mini(3, T + 2)))
+		if T >= 1:
+			drop(m.x, m.y, "item", roll_item(m.lv, T + 1))
+		drop(m.x, m.y, "mat", "kitap")
+		drop(m.x, m.y, "mat", "efsun")
+		toast(b.name + " yenildi!", "#ffb35c")
+		shake(.8)
+		q_prog("boss")
+		mq_prog("boss", m.type)
+		ev("save", {})
+	burst(m.x, m.y, "#ff7a3d" if m.boss else b.body, 60 if m.boss else 14, 360 if m.boss else 200, 5 if m.boss else 3.5)
+	q_prog("kill", m.type)
+	if not m.boss:
+		mq_prog("killany")
+		if is_night():
+			q_prog("night")
+
+func break_stone(s: Dictionary) -> void:
+	s.dead = true
+	var n = 1.5 if is_night() else 1.0
+	gain_xp(80 * (1 + .45 * (s.lv - 1)) * n)
+	for i in 5:
+		drop(s.x, s.y, "gold", int(round(U.ri(8, 16) * (1 + .25 * (s.lv - 1)) * n)))
+	if randf() < [.4, .7, 1.0, 1.0][s.t]:
+		drop(s.x, s.y, "shard", 1)
+	if s.t >= 2 and randf() < .5:
+		drop(s.x, s.y, "shard", 1)
+	if s.t == 3:
+		drop(s.x, s.y, "shard", 1)
+	drop(s.x, s.y, "item", roll_item(s.lv, 2 if s.t >= 2 else 1))
+	if randf() < .25:
+		drop(s.x, s.y, "mat", rnd_cry())
+	if randf() < .08:
+		drop(s.x, s.y, "mat", "efsun")
+	d_prog("stone")
+	drop(s.x, s.y, "hp" if randf() < .5 else "mp", 1)
+	P.stones += 1
+	control = minf(100, control + 10)
+	q_prog("stone")
+	burst(s.x, s.y, "#c07bff", 40, 320, 4)
+	burst(s.x, s.y, "#2a2233", 20, 240, 5)
+	shake(.5)
+	fx("ring", s.x, s.y, {"life": .6, "R": 180, "col": "#c07bff"})
+	ev("stone_break", {"id": s.id})
+	toast("Mühür taşı kırıldı!", "#d6a6ff")
+	beep(90, .6, "sawtooth", .06, -40)
+	bc[s.t] += 1
+	if bc[s.t] >= 4 and boss == null:
+		bc[s.t] = 0
+		spawn_boss(s.t, s.x, s.y)
+	mq_prog("stone")
+	check_control()
+
+# Alt sınıfta tanımlananlar (burada boş gövde):
+func q_prog(_k: String, _m := "") -> void: pass
+func mq_prog(_k: String, _v := "") -> void: pass
+func d_prog(_k: String, _n := 1) -> void: pass
+func add_mat(_k: String, _n := 1) -> void: pass
+func rnd_cry() -> String: return "kr_k"
+func roll_item(_lv: int, _boost := 0) -> Dictionary: return {}
+func mk_item(_slot: String, _il: int, _r: int, _cls: int) -> Dictionary: return {}

@@ -1,0 +1,167 @@
+class_name DB
+## Oyunun bütün sabit verileri. Sunucu ve istemci aynı tabloyu kullanır.
+
+const W := 5200.0
+const CX := W / 2.0
+const CY := W / 2.0
+const TOWN_R := 300.0
+const BAG := 24
+const HORSE := 2500
+const MAX_LV := 40
+
+const BANNERS := [
+	{"name": "Kor Sancağı", "col": "#ff7a3d", "dark": "#8a3210", "bonus": "+%10 saldırı", "atk": 1.1, "def": 1.0, "spd": 1.0},
+	{"name": "Ayaz Sancağı", "col": "#46c8e8", "dark": "#145a6e", "bonus": "+%12 can", "atk": 1.0, "def": 1.12, "spd": 1.0},
+	{"name": "Yel Sancağı", "col": "#b892ff", "dark": "#4d2f8a", "bonus": "+%10 hız", "atk": 1.0, "def": 1.0, "spd": 1.1},
+]
+
+const CLASSES := [
+	{"id": "akinci", "name": "Akıncı", "poss": "Akıncısı", "desc": "Kılıç, yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
+		"sk": [{"n": "Hücum", "mp": 10, "cd": 4.0, "lv": 1}, {"n": "Kasırga", "mp": 22, "cd": 7.0, "lv": 3}, {"n": "Demir Deri", "mp": 30, "cd": 18.0, "lv": 6}]},
+	{"id": "yayci", "name": "Yayçı", "poss": "Yayçısı", "desc": "Arbalet, uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
+		"sk": [{"n": "Üçlü Ok", "mp": 10, "cd": 3.0, "lv": 1}, {"n": "Ok Yağmuru", "mp": 24, "cd": 8.0, "lv": 3}, {"n": "Rüzgâr Adımı", "mp": 28, "cd": 16.0, "lv": 6}]},
+	{"id": "simya", "name": "Simyager", "poss": "Simyageri", "desc": "İksir ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 200,
+		"sk": [{"n": "Ateş Şişesi", "mp": 12, "cd": 3.5, "lv": 1}, {"n": "Buz Çemberi", "mp": 24, "cd": 9.0, "lv": 3}, {"n": "Şifa Buharı", "mp": 30, "cd": 15.0, "lv": 6}]},
+]
+
+const SKD := {
+	"akinci": ["İleri atılır, yolundakilere vurur", "Kılıçla döner, etrafı savurur", "Hasarı yarıya indirir, can yeniler"],
+	"yayci": ["Üç delici ok fırlatır", "Seçilen alana ok yağdırır", "Hız, saldırı hızı ve kritik verir"],
+	"simya": ["Patlayan ateş şişesi atar", "Etrafı dondurup yavaşlatır", "Zamanla can yenileyen buhar"],
+}
+
+const MOBS := {
+	"kurt": {"name": "Boz Kurt", "hp": 42, "atk": 5, "spd": 150, "xp": 12, "gold": [2, 6], "r": 16, "range": 34, "acd": 1.1, "body": "#8d8f99"},
+	"domuz": {"name": "Çakal", "hp": 65, "atk": 7, "spd": 120, "xp": 16, "gold": [3, 8], "r": 19, "range": 36, "acd": 1.3, "body": "#6b4a35"},
+	"haydut": {"name": "Dağ Haydudu", "hp": 90, "atk": 11, "spd": 135, "xp": 24, "gold": [6, 14], "r": 17, "range": 38, "acd": 1.2, "body": "#9b2f2f"},
+	"golem": {"name": "İskelet Savaşçı", "hp": 160, "atk": 15, "spd": 85, "xp": 34, "gold": [8, 16], "r": 22, "range": 44, "acd": 1.7, "body": "#7d7a86"},
+	"golge": {"name": "Gölge İskelet", "hp": 120, "atk": 18, "spd": 165, "xp": 40, "gold": [10, 20], "r": 17, "range": 36, "acd": 1.0, "body": "#2b2140"},
+	"ayi": {"name": "Kemik Dev", "hp": 260, "atk": 24, "spd": 110, "xp": 60, "gold": [14, 30], "r": 26, "range": 46, "acd": 1.6, "body": "#3a2a22"},
+	"kertenkele": {"name": "Kül Uşağı", "hp": 230, "atk": 22, "spd": 190, "xp": 70, "gold": [18, 34], "r": 18, "range": 34, "acd": .9, "body": "#b8401f"},
+	"kordev": {"name": "Kor Muhafızı", "hp": 520, "atk": 34, "spd": 80, "xp": 110, "gold": [26, 50], "r": 30, "range": 54, "acd": 1.9, "body": "#3a2c2e"},
+	"cadi": {"name": "Kül Cadısı", "hp": 260, "atk": 26, "spd": 120, "xp": 90, "gold": [22, 40], "r": 16, "range": 36, "acd": 1.6, "body": "#4a3550", "ranged": true},
+	"asker": {"name": "Asker", "hp": 150, "atk": 14, "spd": 170, "xp": 50, "gold": [20, 40], "r": 17, "range": 40, "acd": 1.0, "body": "#555555"},
+	"akboru": {"name": "Ak Börü", "hp": 900, "atk": 12, "spd": 175, "xp": 150, "gold": [120, 200], "r": 34, "range": 52, "acd": 1.2, "body": "#e9edf2"},
+	"karabas": {"name": "Karabaş", "hp": 1800, "atk": 18, "spd": 140, "xp": 280, "gold": [250, 400], "r": 26, "range": 56, "acd": 1.3, "body": "#2a2228"},
+	"golgekam": {"name": "Gölge Kam", "hp": 2600, "atk": 24, "spd": 130, "xp": 400, "gold": [400, 650], "r": 26, "range": 46, "acd": 1.2, "body": "#1e1530"},
+	"kuleb": {"name": "Kule Efendisi", "hp": 2600, "atk": 22, "spd": 115, "xp": 450, "gold": [500, 800], "r": 34, "range": 62, "acd": 1.3, "body": "#3a2c4a"},
+	"ejder": {"name": "Kül Ejderi", "hp": 3000, "atk": 30, "spd": 120, "xp": 500, "gold": [600, 900], "r": 58, "range": 90, "acd": 1.4, "body": "#4a2c2c"},
+}
+
+const TIER_MOBS := [["kurt", "domuz"], ["haydut", "golem", "kurt"], ["golge", "ayi", "golem"], ["kertenkele", "kordev", "cadi"]]
+const TIER_LV := [[1, 4], [5, 11], [12, 22], [22, 34]]
+const TIER_NAMES := ["Yeşil Ovalar", "Kurak Bozkır", "Kül Toprakları", "Kor Vadisi"]
+const TIER_COL := ["#a8e88a", "#ecd488", "#cdb0ff", "#ff8a4a"]
+const BOSS_T := ["akboru", "karabas", "golgekam", "ejder"]
+const BOSS_LV := [6, 13, 23, 36]
+
+# ---------- eşyalar ----------
+const RAR := [
+	{"n": "Sıradan", "c": "#cfc8d8", "m": 1.0, "b": 0},
+	{"n": "Nadir", "c": "#58a6ff", "m": 1.22, "b": 1},
+	{"n": "Destansı", "c": "#c07bff", "m": 1.48, "b": 2},
+	{"n": "Efsanevi", "c": "#ff9a3d", "m": 1.85, "b": 3},
+]
+const SLOTS := [{"k": "sil", "n": "Silah"}, {"k": "zir", "n": "Zırh"}, {"k": "kas", "n": "Kask"}, {"k": "tak", "n": "Takı"}]
+const BON := {
+	"atk": ["saldırı", 3, 10], "hp": ["can", 4, 12], "crit": ["kritik", 2, 7], "aspd": ["saldırı hızı", 3, 10],
+	"spd": ["hareket hızı", 3, 8], "ls": ["can çalma", 1, 4], "mp": ["mana", 5, 15], "xp": ["XP", 5, 15], "gold": ["altın", 10, 30],
+}
+const INAME := {
+	"sil": [["Kılıç", "Pala", "Yatağan"], ["Yay", "Kısa Yay", "Bozkır Yayı"], ["Asa", "Kristal Asa", "Simya Kemeri"]],
+	"zir": ["Deri Zırh", "Pullu Zırh", "Zincir Zırh", "Kaftan"],
+	"kas": ["Börk", "Miğfer", "Tolga", "Başlık"],
+	"tak": ["Muska", "Yüzük", "Kolye", "Tılsım"],
+}
+const IPRE := [[""], ["Sağlam", "Keskin", "Kurt"], ["Gökbörü", "Ayaz", "Kor"], ["Ejder", "Kadim", "Mühür"]]
+const ILBL := {"atkF": "saldırı", "hpF": "can", "def": "savunma"}
+
+# ---------- malzemeler ----------
+const MATS := {
+	"efsun": ["Efsun Taşı", "#7dffb0", 300], "kitap": ["Beceri Kitabı", "#f2c94c", 500],
+	"kr_k": ["Kızıl Kristal", "#ff6b6b", 120], "kr_m": ["Mavi Kristal", "#58a6ff", 120], "kr_y": ["Yeşil Kristal", "#7dffb0", 120], "kr_p": ["Mor Kristal", "#c07bff", 120],
+	"demir": ["Demir Cevheri", "#9aa3ad", 20], "gumus": ["Gümüş Cevheri", "#d0d6de", 50], "altin": ["Altın Cevheri", "#f2c94c", 120],
+	"f_sazan": ["Sazan", "#c9b48a", 15], "f_alabalik": ["Alabalık", "#e08a8a", 35], "f_yayin": ["Yayın Balığı", "#8a9a7a", 80], "f_altin": ["Altın Sazan", "#ffd34d", 350],
+}
+const CRY := {"kr_k": ["atkP", 6, "saldırı"], "kr_m": ["hpP", 8, "can"], "kr_y": ["crit", 2, "kritik"], "kr_p": ["skp", 6, "beceri gücü"]}
+const SELLM := ["demir", "gumus", "altin", "f_sazan", "f_alabalik", "f_yayin", "f_altin"]
+
+# ---------- pazar ve demirci ----------
+const MULT := [[.9, "Ucuz", .12], [1.3, "Normal", .05], [1.8, "Pahalı", .018]]
+const RATE := [100, 95, 90, 80, 70, 60, 50, 40, 32, 25, 20, 15]
+
+# ---------- görevler ----------
+const DPOOL := [["kill", 30, "30 canavar yen"], ["stone", 3, "3 mühür taşı kır"], ["fish", 3, "3 balık tut"], ["mine", 3, "3 cevher kaz"],
+	["dungeon", 1, "Mühür Kulesi'nde bir kat geç"], ["war", 1, "Bir sancak savaşına katıl"], ["chest", 1, "Bir hazine sandığı aç"], ["efsun", 1, "Bir eşyayı efsunla"]]
+
+const MQ := [
+	{"t": "Köyün dışında canavar avla", "k": "killany", "n": 5},
+	{"t": "İlk mühür taşını kır", "k": "stone", "n": 1},
+	{"t": "Demircide silah yuvasını +2 yap", "k": "wlvl", "n": 2},
+	{"t": "Yeşil Ovalar'da Ak Börü'yü (Lv.6) uyandır ve yen", "k": "boss", "b": "akboru"},
+	{"t": "Seviye 10 ol", "k": "lv", "n": 10},
+	{"t": "Kurak Bozkır'da Karabaş'ı (Lv.13) uyandır ve yen", "k": "boss", "b": "karabas"},
+	{"t": "Pazarda bir eşya sat", "k": "msell", "n": 1},
+	{"t": "Seviye 19 ol", "k": "lv", "n": 19},
+	{"t": "Kül Toprakları'nda Gölge Kam'ı (Lv.23) uyandır ve yen", "k": "boss", "b": "golgekam"},
+	{"t": "Kor Vadisi'ne ayak bas", "k": "zone", "n": 3},
+	{"t": "Seviye 32 ol", "k": "lv", "n": 32},
+	{"t": "Kül Ejderi'ni (Lv.36) uyandır ve yen", "k": "boss", "b": "ejder"},
+]
+const MQR := [{"g": 100}, {"g": 150, "sh": 1}, {"g": 200}, {"g": 400, "it": 2}, {"g": 500}, {"g": 900, "it": 2, "sh": 2}, {"g": 800}, {"g": 1500},
+	{"g": 2500, "it": 3, "sh": 3}, {"g": 2000}, {"g": 3000, "sh": 2}, {"g": 5000, "it": 3, "sh": 5, "title": "Ejderavcı"}]
+
+## Başarımlar: [kimlik, ad, açıklama, ölçüt, eşik, ödül]
+const ACH := [
+	["ilk", "İlk Kan", "Bir canavar yen", "kills", 1, {"g": 50}],
+	["avci", "Avcı", "100 canavar yen", "kills", 100, {"g": 500}],
+	["kasap", "Kasap", "1.000 canavar yen", "kills", 1000, {"g": 3000, "sh": 3}],
+	["gece", "Gece Kuşu", "Gece 100 canavar yen", "nk", 100, {"g": 1000}],
+	["tas", "Taş Kıran", "Bir mühür taşı kır", "stones", 1, {"g": 100}],
+	["tas50", "Mühür Bekçisi", "50 mühür taşı kır", "stones", 50, {"g": 2000, "sh": 3}],
+	["boss", "Boss Avcısı", "Bir boss yen", "bosses", 1, {"g": 500}],
+	["boss4", "Dört Efendi", "Dört farklı boss yen", "bk", 4, {"g": 3000, "sh": 5}],
+	["lv10", "Usta Çırak", "Seviye 10 ol", "lv", 10, {"g": 300}],
+	["lv25", "Bozkır Kurdu", "Seviye 25 ol", "lv", 25, {"g": 2000}],
+	["lv40", "Efsane", "Seviye 40 ol", "lv", 40, {"g": 10000, "sh": 10}],
+	["up9", "Artı Dokuz", "Bir yuvayı +9 yap", "up", 9, {"g": 2000}],
+	["up12", "Kusursuz", "Bir yuvayı +12 yap", "up", 12, {"g": 10000, "sh": 5}],
+	["leg", "Efsanevi", "Efsanevi bir eşya tak", "leg", 1, {"g": 1000}],
+	["set", "Tam Takım", "Dört yuvaya Destansı ya da üstü eşya tak", "set", 1, {"g": 3000}],
+	["raid", "Sancak Muhafızı", "10 rakip sancak askeri yen", "raids", 10, {"g": 800}],
+	["tuccar", "Tüccar", "Pazarda 10 eşya sat", "msold", 10, {"g": 1500}],
+	["at", "Kurt Binicisi", "Bir binek kurt satın al", "horse", 1, {"g": 200}],
+	["balik", "Balıkçı", "10 balık tut", "fishN", 10, {"g": 600}],
+	["maden", "Madenci", "10 kez cevher kaz", "mineN", 10, {"g": 600}],
+	["kule", "Kule Fatihi", "Mühür Kulesi'ni fethet", "dgWin", 1, {"g": 3000, "sh": 3}],
+	["savas", "Sancak Kahramanı", "Bir sancak savaşı kazan", "warWin", 1, {"g": 1500}],
+	["destan", "Destan", "Ana hikâyeyi bitir", "mq", 12, {"g": 5000, "sh": 5}],
+]
+
+const ATS := [["guc", "Güç", "+%1,5 saldırı"], ["day", "Dayanıklılık", "+%2,5 can"], ["cev", "Çeviklik", "+%0,3 kritik, +%0,5 saldırı hızı"], ["zek", "Zekâ", "+%2 mana, +%2 beceri gücü"]]
+
+const MERC := [
+	{"k": "kalkan", "n": "Kalkancı", "d": "Yakın dövüşür, öne atılır", "cls": 0, "range": 70, "cd": 1.0},
+	{"k": "okcu", "n": "Okçu", "d": "Uzaktan ok atar", "cls": 1, "range": 300, "cd": 1.3},
+	{"k": "sifaci", "n": "Şifacı", "d": "Canını yeniler, büyüyle vurur", "cls": 2, "range": 240, "cd": 1.8},
+]
+
+const TIPS := {
+	"stone": "Mor ışıklı mühür taşı! Kırınca XP, altın ve eşya verir. Hasar alınca nabız atar: yerdeki mor halka parlayınca kenara çekil.",
+	"item": "Eşya düştü! Sağ üstteki çanta düğmesiyle çantanı aç, eşyaya dokunup taktığınla karşılaştır.",
+	"stat": "Seviye atladın: 3 durum puanı ve 1 beceri puanı kazandın. Menüden Durum ve Beceri sekmelerinde harca.",
+	"lowhp": "Canın azaldı! Can düğmesiyle kırmızı iksir iç ya da köye dön; köyde can hızla dolar.",
+	"night": "Gece oldu: canavarlar daha güçlü ama %50 fazla XP ve altın veriyor.",
+	"boss": "Boss uyandı! Kırmızı şerit hücum, mor halka patlama demek: uyarıyı görünce yer değiştir.",
+	"start_touch": "Ekranın sol yarısında parmağını sürükleyerek yürü, Saldır tuşunu basılı tut. Sol üstteki ana görev seni yönlendirir.",
+	"start_key": "WASD ile yürü, Boşluk tuşunu basılı tutarak saldır. Sol üstteki ana görev seni yönlendirir.",
+}
+
+const NAMES := ["Alpay", "Börü", "Tolga", "Kaya", "Sungur", "Toygar", "Aybike", "Bilge", "Doğan", "Ilgın", "Tuna", "Yağmur"]
+
+const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı dene", "raid": "Rakip sancak askeri yen", "boss": "Bir bölge boss'unu yen",
+	"night": "Gece canavar avla", "item": "Nadir ya da üstü eşya bul", "msell": "Pazarda eşya sat"}
+
+const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["ayar", "Ayar"]]
+
+const VERSION := "3.0 (Godot)"
