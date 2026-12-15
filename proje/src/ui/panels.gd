@@ -233,7 +233,7 @@ static func _stats(sim: Sim) -> Array:
 	out.append({"bar": sim.control / 100.0, "c": bn.col})
 	out.append({"p": "Bölgeler: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 · Kor Vadisi Lv.22-34. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
 	out.append({"p": "Canavar adının rengi seviye farkını gösterir: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli. Gece canavarlar %30 güçlü ama %50 fazla XP ve altın verir. Kor Vadisi lav gölleriyle dolu; lavın üstünde durma."})
-	out.append({"p": "[font_size=13]Klavye: WASD yürü · Boşluk saldırı · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc kapat[/font_size]"})
+	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Telefonda sol yarıda yürü, sağ yarıda parmağını kaydırarak bak.[/font_size]"})
 	return out
 
 static func _skills(sim: Sim) -> Array:
@@ -287,6 +287,7 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	var out: Array = []
 	for e in [["music", "Müzik"], ["sfx", "Ses efektleri"]]:
 		out.append({"row": [e[1], ""], "btns": [btn("Açık" if cfg.get(e[0], true) else "Kapalı", "cfg:" + e[0], true, cfg.get(e[0], true))]})
+	out.append({"row": ["Görüş\n[font_size=13]Birinci şahıs: karakterin gözünden. Üstten: eski kamera.[/font_size]", ""], "btns": [btn("Birinci şahıs" if cfg.get("view", "fp") == "fp" else "Üstten", "cfg:view", true, true)]})
 	out.append({"row": ["Grafik kalitesi\n[font_size=13]Telefonda takılma olursa Düşük seç[/font_size]", ""], "btns": [btn("Düşük" if cfg.get("q", "high") == "low" else "Yüksek", "cfg:q", true, true)]})
 	out.append({"h3": "Kayıt"})
 	out.append({"p": "Oyun bu cihazda otomatik kaydedilir. Başka cihaza taşımak için kodu kopyala, orada bu alana yapıştırıp yükle."})

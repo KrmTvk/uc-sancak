@@ -26,23 +26,26 @@ func attack() -> void:
 	var c: Dictionary = DB.CLASSES[P.cls]
 	P.atkT = P.st.cd
 	P.swing = .25
-	var tg = nearest(P.x, P.y, c.range + (60 if c.id == "akinci" else 40))
+	var tg = aim_target(c.range + (60 if c.id == "akinci" else 40))
+	var aim: float = P.face
 	if tg != null:
-		P.face = atan2(tg.y - P.y, tg.x - P.x)
+		aim = atan2(tg.y - P.y, tg.x - P.x)
+		if not inp.get("fp", false):
+			P.face = aim
 	if c.id == "akinci":
-		fx("slash", P.x, P.y, {"a": P.face, "life": .2, "R": c.range})
+		fx("slash", P.x, P.y, {"a": aim, "life": .2, "R": c.range})
 		for e in foes():
 			var d = U.hyp(e.x - P.x, e.y - P.y)
 			if d > c.range + e.r:
 				continue
-			if U.ang_diff(atan2(e.y - P.y, e.x - P.x), P.face) < 1.25 or d < e.r + 12:
+			if U.ang_diff(atan2(e.y - P.y, e.x - P.x), aim) < 1.25 or d < e.r + 12:
 				hurt(e, 1.0, {"kb": 120})
 		beep(200, .06, "sawtooth", .025, -60)
 	elif c.id == "yayci":
-		shoot(P.face, 1.0, 0)
+		shoot(aim, 1.0, 0)
 		beep(700, .05, "triangle", .025, -300)
 	else:
-		orb(P.face)
+		orb(aim)
 		beep(500, .08, "sine", .03, 200)
 
 func use_skill(i: int) -> void:
@@ -66,11 +69,14 @@ func use_skill(i: int) -> void:
 	P.skCd[i] = sk.cd * (1 - .03 * (mini(sl, 20) - 1))
 	P.swing = .25
 	P.mount = false
-	var tg = nearest(P.x, P.y, 360)
+	var tg = aim_target(360)
+	var aim: float = P.face
 	if tg != null:
-		P.face = atan2(tg.y - P.y, tg.x - P.x)
-	var fxx = cos(P.face)
-	var fyy = sin(P.face)
+		aim = atan2(tg.y - P.y, tg.x - P.x)
+		if not inp.get("fp", false):
+			P.face = aim
+	var fxx = cos(aim)
+	var fyy = sin(aim)
 	var id: String = c.id + str(i)
 	P.fa = SKILL_ANIM[id]
 	P.faS = t
@@ -91,7 +97,7 @@ func use_skill(i: int) -> void:
 			beep(330, .3, "triangle", .05, -100)
 		"yayci0":
 			for da in [-.2, 0.0, .2]:
-				shoot(P.face + da, 1.3 * pw, 1)
+				shoot(aim + da, 1.3 * pw, 1)
 			beep(760, .1, "triangle", .03, -300)
 		"yayci1":
 			var tx: float = P.x + fxx * 220
@@ -142,6 +148,19 @@ func use_pot(k: String) -> void:
 		P.mp = minf(st.maxMp, P.mp + st.maxMp * .5)
 		txt(P.x, P.y, "+mana", "#8ab8ff")
 	beep(600, .12, "sine", .04, 300)
+
+## Hedef seçimi: üstten görünümde en yakın düşman; birinci şahısta yalnızca baktığın yöndeki koni.
+func aim_target(rng: float):
+	if not inp.get("fp", false):
+		return nearest(P.x, P.y, rng)
+	var best = null
+	var bd := rng
+	for e in foes():
+		var d: float = U.hyp(e.x - P.x, e.y - P.y) - e.r
+		if d < bd and U.ang_diff(atan2(e.y - P.y, e.x - P.x), P.face) < .6:
+			bd = d
+			best = e
+	return best
 
 func near_npc():
 	if P == null:
@@ -265,10 +284,19 @@ func upd_player(dt: float) -> void:
 			P.dash = null
 	elif m > .12:
 		var sp: float = st.spd * (1.5 if P.mount else 1.0)
-		P.x += mx * sp * dt
-		P.y += my * sp * dt
-		if P.swing <= 0:
-			P.face = atan2(my, mx)
+		var dx: float = mx
+		var dy: float = my
+		if inp.get("fp", false):
+			# birinci şahıs: çubuk yukarı = ileri, sağ = sağa kay
+			var f: float = P.face
+			var fwd: float = -my
+			var rt: float = mx
+			dx = cos(f) * fwd - sin(f) * rt
+			dy = sin(f) * fwd + cos(f) * rt
+		P.x += dx * sp * dt
+		P.y += dy * sp * dt
+		if P.swing <= 0 and not inp.get("fp", false):
+			P.face = atan2(dy, dx)
 		P.walk += dt * 11 * minf(1, m * 1.4)
 	P["moving"] = 1 if m > .12 and P.dash == null else 0
 	collide_p()

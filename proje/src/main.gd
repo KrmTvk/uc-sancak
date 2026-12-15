@@ -9,7 +9,7 @@ var sim: Sim
 var view: GameView
 var hud: Hud
 var audio: Synth
-var cfg = {"music": true, "sfx": true, "q": "high", "snd": true}
+var cfg := {"music": true, "sfx": true, "q": "high", "snd": true, "view": "fp"}
 var panel_k = ""
 var npc_k = ""
 var sel_id = ""
@@ -23,6 +23,8 @@ var _auto_q = false
 
 func _ready() -> void:
 	_load_cfg()
+	if _is_mobile() and not cfg.get("q_set", false):
+		cfg.q = "low"
 	sim = Sim.new()
 	sim.set_meta("cfg", cfg)
 	view = GameView.new()
@@ -37,6 +39,7 @@ func _ready() -> void:
 	hud.ui_act.connect(_on_ui)
 	hud.start_new.connect(_on_start_new)
 	hud.start_continue.connect(_on_continue)
+	hud.pad.look.connect(_on_look)
 	view.set_quality(cfg.q == "low")
 	_apply_sound()
 	sim.warm_up()
@@ -95,7 +98,29 @@ func _on_continue() -> void:
 	sim.start_game(s.p, s)
 	_begin()
 
+func _is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
+
+func _fp() -> bool:
+	return cfg.get("view", "fp") == "fp"
+
+func _apply_view() -> void:
+	view.fp = _fp()
+	hud.pad.fp = _fp()
+	if sim.P != null:
+		sim.apply_cmd({"c": "fp", "on": _fp()})
+	if not _fp():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+## Sağ yarıda parmak kaydırma ya da fare: etrafa bak.
+func _on_look(d: Vector2, k := .0065) -> void:
+	if sim.P == null or not _fp() or hud.panel_open():
+		return
+	sim.apply_cmd({"c": "face", "a": sim.P.face + d.x * k})
+	view.pitch = clampf(view.pitch - d.y * k, -1.0, .7)
+
 func _begin() -> void:
+	_apply_view()
 	hud.set_playing(true)
 	hud.set_accent(Color(DB.BANNERS[sim.P.ban].col))
 	hud.pad.reset()
@@ -115,10 +140,19 @@ func _process(delta: float) -> void:
 	if sim.started and sim.P != null:
 		var mv = Vector2.ZERO
 		if not hud.panel_open():
-			if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+			var fpm := _fp()
+			if Input.is_key_pressed(KEY_A) or (Input.is_key_pressed(KEY_LEFT) and not fpm):
 				mv.x -= 1
-			if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+			if Input.is_key_pressed(KEY_D) or (Input.is_key_pressed(KEY_RIGHT) and not fpm):
 				mv.x += 1
+			if fpm and sim.P.dead <= 0:
+				var turn := 0.0
+				if Input.is_key_pressed(KEY_LEFT):
+					turn -= 1
+				if Input.is_key_pressed(KEY_RIGHT):
+					turn += 1
+				if turn != 0:
+					sim.apply_cmd({"c": "face", "a": sim.P.face + turn * 2.4 * dt})
 			if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 				mv.y -= 1
 			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
@@ -178,11 +212,22 @@ func _drain() -> void:
 
 # ---------- girdi ----------
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_on_look(e.relative, .0032)
+		get_viewport().set_input_as_handled()
+		return
 	if sim.started and not hud.panel_open() and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
 		if hud.pad.handle(e):
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and sim.started and _fp() and not hud.panel_open() and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			_on_cmd({"c": "atk", "on": true})
+		else:
+			_on_cmd({"c": "atk", "on": false})
+		return
 	if not (e is InputEventKey) or not sim.started:
 		return
 	var k: int = e.keycode
@@ -191,6 +236,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not e.pressed:
 		if k == KEY_SPACE or k == KEY_J:
 			_on_cmd({"c": "atk", "on": false})
+		return
+	if k == KEY_ESCAPE and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	if hud.panel_open():
 		if k == KEY_ESCAPE or k in [KEY_C, KEY_I, KEY_B, KEY_M]:
@@ -251,6 +299,9 @@ func _render(m := {}, keep := true) -> void:
 			parts = Panels.ending(sim)
 		_:
 			return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.pad.reset()
+	sim.apply_cmd({"c": "atk", "on": false})
 	hud.open_panel(parts, keep)
 
 func _close() -> void:
@@ -306,7 +357,11 @@ func _on_ui(a: String) -> void:
 			match p[1]:
 				"q":
 					cfg.q = "high" if cfg.q == "low" else "low"
+					cfg["q_set"] = true
 					view.set_quality(cfg.q == "low")
+				"view":
+					cfg["view"] = "top" if _fp() else "fp"
+					_apply_view()
 				"reset":
 					conf = true
 				"reset2":

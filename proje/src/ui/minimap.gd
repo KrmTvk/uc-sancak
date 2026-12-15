@@ -44,8 +44,11 @@ static func _disc(img: Image, cx: float, cy: float, r: float, col: Color) -> voi
 			if i >= 0 and j >= 0 and i < N and j < N and Vector2(i + .5 - cx, j + .5 - cy).length() < r:
 				img.set_pixel(i, j, col)
 
-func _process(_dt: float) -> void:
-	if visible:
+var _rt := 0.0
+func _process(dt: float) -> void:
+	_rt -= dt
+	if visible and (_rt <= 0 or big):
+		_rt = .15
 		queue_redraw()
 
 func _draw() -> void:

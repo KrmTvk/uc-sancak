@@ -44,15 +44,16 @@ void fragment() {
 	}
 	col = mix(col, vec3(80.0, 62.0, 40.0) / 255.0, smoothstep(34.0, 30.0, rd) * 0.45);
 	col = mix(col, vec3(176.0, 146.0, 98.0) / 255.0 * (0.95 + hash(floor(wp / 9.0)) * 0.1), smoothstep(26.0, 22.0, rd) * 0.92);
-	// göl kıyısı
-	for (int i = 0; i < 7; i++) {
+	float tr0 = length(d);
+	// göl kıyısı (yalnızca iç bölgelerde)
+	if (tr0 < 1750.0) for (int i = 0; i < 7; i++) {
 		float ld = length(wp - lakes[i].xy);
 		col = mix(col, vec3(0.78, 0.72, 0.54), smoothstep(lakes[i].z + 26.0, lakes[i].z + 14.0, ld));
 		col = mix(col, vec3(0.16, 0.36, 0.4), smoothstep(lakes[i].z - 4.0, lakes[i].z - 16.0, ld));
 	}
-	// lav
+	// lav (yalnızca Kor Vadisi'nde)
 	vec3 em = vec3(0.0);
-	for (int i = 0; i < 32; i++) {
+	if (tr0 > 1650.0) for (int i = 0; i < 32; i++) {
 		vec2 q = wp - lavas[i].xy;
 		float ld = length(q);
 		float R = lavas[i].z;

@@ -15,7 +15,7 @@ func add_text(d: Dictionary) -> void:
 	var lift = 2.6
 	if sim.P != null and absf(d.x - sim.P.x) < 1 and absf(d.y - sim.P.y) < 1:
 		lift = 3.0
-	texts.append({"p": view.p3(d.x, d.y, lift), "t": d.t, "c": Color(d.c), "big": d.big, "age": 0.0, "life": 1.3 if d.big else .9, "vx": randf_range(-20, 20)})
+	texts.append({"p": view.p3(d.x, d.y, lift), "t": d.t, "c": Color(d.c), "big": d.big, "age": 0.0, "life": 1.3 if d.big else .9, "vx": randf_range(-20, 20), "self": lift > 2.9})
 	if texts.size() > 60:
 		texts.pop_front()
 
@@ -54,15 +54,37 @@ func _draw() -> void:
 			if l.t.begins_with("Mühür"):
 				col = Color("#c07bff")
 			draw_rect(Rect2(r.position, Vector2(w * clampf(l.hp, 0, 1), 6)), col)
+	var fpv: bool = view.fp_on()
 	for t in texts:
-		if not view.visible_pt(t.p):
-			continue
 		var f: float = t.age / t.life
-		var s = view.screen(t.p) + Vector2(t.vx * f, -46 * f - 10)
+		var s: Vector2
+		if fpv and t.self:
+			s = Vector2(vp.x / 2, vp.y * .64) + Vector2(t.vx * f * 2, -46 * f)
+		else:
+			if not view.visible_pt(t.p):
+				continue
+			s = view.screen(t.p) + Vector2(t.vx * f, -46 * f - 10)
 		var col: Color = t.c
 		col.a = 1.0 - maxf(0, f - .6) / .4
 		_str(s, t.t, col, 24 if t.big else 17, 5)
 	_arrows(vp)
+	if fpv and sim.P != null and sim.P.dead <= 0:
+		var c: Vector2 = vp / 2
+		draw_circle(c, 3, Color(1, 1, 1, .85))
+		draw_arc(c, 9, 0, TAU, 24, Color(1, 1, 1, .35), 1.5, true)
+		if sim.P.hurt > 0:
+			var a: float = clampf(sim.P.hurt / .15, 0, 1) * .35
+			for i in 6:
+				var w: float = 18.0 + i * 10
+				var col := Color(.8, 0, 0, a * (1.0 - i / 6.0))
+				draw_rect(Rect2(0, 0, vp.x, w), col)
+				draw_rect(Rect2(0, vp.y - w, vp.x, w), col)
+				draw_rect(Rect2(0, 0, w, vp.y), col)
+				draw_rect(Rect2(vp.x - w, 0, w, vp.y), col)
+		var hpf: float = sim.P.hp / sim.P.st.maxHp
+		if hpf < .3:
+			var pulse: float = (.5 + .5 * sin(sim.t * 6)) * (.3 - hpf) * 1.2
+			draw_rect(Rect2(Vector2.ZERO, vp), Color(.6, 0, 0, pulse * .35))
 
 func _arrows(vp: Vector2) -> void:
 	var P = sim.P

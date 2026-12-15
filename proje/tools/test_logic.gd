@@ -40,6 +40,23 @@ func _init() -> void:
 		run(4)
 		sim.apply_cmd({"c": "atk", "on": false})
 		check("kill kurt", m.dead or m.hp <= 0, m.hp)
+	# birinci şahıs: ileri yürüme bakılan yöne gider
+	var P0 = sim.P
+	sim.apply_cmd({"c": "fp", "on": true})
+	sim.apply_cmd({"c": "face", "a": 0.0})
+	var x0: float = P0.x
+	var y0: float = P0.y
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": -1.0})
+	run(1)
+	check("fp forward east", P0.x - x0 > 100 and absf(P0.y - y0) < 30, [P0.x - x0, P0.y - y0])
+	sim.apply_cmd({"c": "move", "x": 1.0, "y": 0.0})
+	x0 = P0.x
+	y0 = P0.y
+	run(1)
+	check("fp strafe right = south", P0.y - y0 > 100 and absf(P0.x - x0) < 5, [P0.x - x0, P0.y - y0])
+	check("fp face kept", absf(P0.face) < .01, P0.face)
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
+	sim.apply_cmd({"c": "fp", "on": false})
 	# taş, boss
 	var P = sim.P
 	P.ivt = 9999.0

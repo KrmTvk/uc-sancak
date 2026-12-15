@@ -3,6 +3,7 @@ extends Control
 ## beceri, iksir ve bağlam düğmeleri. Çoklu dokunuşu kendisi yönetir.
 
 signal cmd(c: Dictionary)
+signal look(d: Vector2)
 
 var sim: Sim
 var font: Font
@@ -11,7 +12,10 @@ var joy_id = -1
 var joy_o = Vector2.ZERO
 var joy_v = Vector2.ZERO
 var held = {}
-var mouse_joy = false
+var mouse_joy := false
+var fp := false
+var look_id := -1
+var look_last := Vector2.ZERO
 var accent = Color("#ff7a3d")
 
 func _ready() -> void:
@@ -64,6 +68,7 @@ func reset() -> void:
 	joy_id = -1
 	joy_v = Vector2.ZERO
 	mouse_joy = false
+	look_id = -1
 	for k in held:
 		_release(held[k])
 	held.clear()
@@ -80,12 +85,20 @@ func handle(e: InputEvent) -> bool:
 				held[e.index] = id
 				_press(id)
 				return true
-			if e.position.x < get_viewport_rect().size.x * .55 and joy_id == -1:
+			var split: float = .45 if fp else .55
+			if e.position.x < get_viewport_rect().size.x * split and joy_id == -1:
 				joy_id = e.index
 				joy_o = e.position
 				joy_v = Vector2.ZERO
 				return true
+			if fp and look_id == -1:
+				look_id = e.index
+				look_last = e.position
+				return true
 		else:
+			if e.index == look_id:
+				look_id = -1
+				return true
 			if e.index == joy_id:
 				joy_id = -1
 				joy_v = Vector2.ZERO
@@ -99,6 +112,10 @@ func handle(e: InputEvent) -> bool:
 			var d: Vector2 = e.position - joy_o
 			joy_v = d.limit_length(50) / 50.0
 			return true
+		if e.index == look_id:
+			look.emit(e.position - look_last)
+			look_last = e.position
+			return true
 	elif e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed:
 			var id = _hit(e.position)
@@ -106,6 +123,8 @@ func handle(e: InputEvent) -> bool:
 				held[-1] = id
 				_press(id)
 				return true
+			if fp:
+				return false
 			if e.position.x < get_viewport_rect().size.x * .55:
 				mouse_joy = true
 				joy_o = e.position

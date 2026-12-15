@@ -39,6 +39,18 @@ var labels: Array = []     # HUD için: [{p: Vector3, t, c, hp, big}]
 var flash_mat: StandardMaterial3D
 var _cam_pos = Vector3.ZERO
 var _last_dg = false
+var fp := true                 # birinci şahıs görünüm
+var pitch := -0.06
+var vm: Node3D                 # elde tutulan silah
+var vm_cls := -1
+var vm_t := 0.0
+var vm_kind := ""
+var _vm_sw := 0.0
+var scenery_mm: Array = []
+var far_vis := 95.0
+
+func fp_on() -> bool:
+	return fp and sim.started and sim.P != null
 
 func setup(s: Sim) -> void:
 	sim = s
@@ -68,8 +80,14 @@ func p3(x: float, y: float, lift := 0.0) -> Vector3:
 func set_quality(lo: bool) -> void:
 	low = lo
 	sun.shadow_enabled = not lo
+	far_vis = 60.0 if lo else 95.0
+	get_viewport().scaling_3d_scale = .6 if lo else 1.0
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if lo else Viewport.MSAA_2X
 	for l in torch_lights:
 		l.shadow_enabled = false
+		l.visible = not lo
+	for mi in scenery_mm:
+		mi.visibility_range_end = far_vis
 
 # ---------- ortam ----------
 func _build_env() -> void:
@@ -180,6 +198,8 @@ const DECO_SET := [
 ]
 
 func _mm(name: String, xf: Array) -> void:
+	if "|" in name:
+		name = name.split("|")[0]
 	var mesh = Models.prop_mesh(name)
 	if mesh == null or xf.is_empty():
 		return
@@ -191,6 +211,10 @@ func _mm(name: String, xf: Array) -> void:
 		m.set_instance_transform(i, xf[i])
 	var mi = MultiMeshInstance3D.new()
 	mi.multimesh = m
+	if not name.begins_with("mountain"):
+		mi.visibility_range_end = far_vis
+		mi.visibility_range_end_margin = 8
+		scenery_mm.append(mi)
 	scenery.add_child(mi)
 
 func _xf(x: float, y: float, s: float, rot := -1.0, sink := 0.0) -> Transform3D:
@@ -200,17 +224,21 @@ func _xf(x: float, y: float, s: float, rot := -1.0, sink := 0.0) -> Transform3D:
 func _build_scenery() -> void:
 	seed(4242)
 	var groups = {}
+	var ck = func(nm: String, x: float, y: float) -> String:
+		return nm + "|" + str(int(x / 1040.0)) + "," + str(int(y / 1040.0))
 	for tr in world.trees:
 		var set_: Array = TREE_SET[tr.t]
 		var e: Array = set_[int(tr.v * set_.size()) % set_.size()]
-		if not groups.has(e[0]):
-			groups[e[0]] = []
-		groups[e[0]].append(_xf(tr.x, tr.y, e[1] * tr.s, -1, .1))
+		var key: String = ck.call(e[0], tr.x, tr.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(_xf(tr.x, tr.y, e[1] * tr.s, -1, .1))
 	for rk in world.rocks:
 		var nm: String = ["rock_single_A", "rock_single_B", "rock_single_C", "rock_single_D", "rock_single_E"][int(rk.v * 5) % 5]
-		if not groups.has(nm):
-			groups[nm] = []
-		groups[nm].append(_xf(rk.x, rk.y, 4.5 * rk.s, -1, .05))
+		var key: String = ck.call(nm, rk.x, rk.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(_xf(rk.x, rk.y, 4.5 * rk.s, -1, .05))
 	var i = 0
 	for d in world.deco:
 		i += 1
@@ -218,9 +246,10 @@ func _build_scenery() -> void:
 			continue
 		var set_: Array = DECO_SET[d.t]
 		var e: Array = set_[int(d.v * set_.size()) % set_.size()]
-		if not groups.has(e[0]):
-			groups[e[0]] = []
-		groups[e[0]].append(_xf(d.x, d.y, e[1] * (.7 + d.k * .6)))
+		var key: String = ck.call(e[0], d.x, d.y)
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(_xf(d.x, d.y, e[1] * (.7 + d.k * .6)))
 	# kenar dağları
 	var mts = ["mountain_A_grass_trees", "mountain_B_grass", "mountain_C"]
 	var pos = 0.0
@@ -588,6 +617,9 @@ func sync(dt: float) -> void:
 			player_node.set_meta("sw", rec.swing)
 		_flash(player_node, P.hurt > 0)
 		player_node.get_meta("inner").visible = not (P.ivt > 0 and P.dead <= 0 and fmod(sim.t, .2) < .1 and P.ivt < 1.9)
+		player_node.visible = not fp_on()
+		if mount_node:
+			mount_node.visible = P.mount and not fp_on()
 	elif player_node:
 		player_node.visible = false
 		if mount_node:
@@ -597,7 +629,7 @@ func sync(dt: float) -> void:
 		if pet_node == null:
 			pet_node = Models.make_char("fox")
 			actors.add_child(pet_node)
-		pet_node.visible = true
+		pet_node.visible = not (fp_on() and U.dist(sim.pet, sim.P) < 60)
 		pet_node.position = p3(sim.pet.x, sim.pet.y)
 		_face(pet_node, sim.pet.face, dt)
 		Models.play(pet_node, "run" if sim.pet.moving else "idle")
@@ -611,6 +643,8 @@ func sync(dt: float) -> void:
 		var rec: Dictionary = nodes[m.id]
 		rec.seen = true
 		n.position = p3(m.x, m.y)
+		if P != null:
+			n.visible = U.dist(m, P) < far_vis * 26.0 + 200
 		_face(n, m.face, dt, 10)
 		if m.type == "ejder":
 			var root: Node3D = n.get_node("root")
@@ -688,6 +722,7 @@ func sync(dt: float) -> void:
 		var rec: Dictionary = nodes[m.id]
 		rec.seen = true
 		n.position = p3(m.x, m.y)
+		n.visible = not (fp_on() and U.dist(m, P) < 70)
 		_face(n, m.face, dt)
 		_anim(n, m, rec, 240)
 		labels.append({"p": n.position + Vector3(0, 3.2, 0), "t": m.d.n + " · " + str(ceili(m.t / 60.0)) + " dk", "c": "#bfe6ff"})
@@ -881,6 +916,12 @@ func _update_light() -> void:
 func _update_cam(dt: float) -> void:
 	var vp = get_viewport().get_visible_rect().size
 	var asp: float = vp.x / maxf(vp.y, 1)
+	if fp_on():
+		_fp_cam(dt, asp)
+		return
+	cam.near = .5
+	if vm:
+		vm.visible = false
 	cam.fov = 56.0 if asp < 1 else 42.0
 	cam_d = (400.0 if asp < 1 else 540.0) / (2.0 * tan(deg_to_rad(cam.fov) / 2.0) * minf(asp, 1.15))
 	var cx: float = sim.cam.x
@@ -900,6 +941,84 @@ func _update_cam(dt: float) -> void:
 	sun.directional_shadow_max_distance = cam_d * K * 1.6
 	var sp = Vector3(cx, gh, cy) * K
 	sun.position = sp
+
+# ---------- birinci şahıs ----------
+func _fp_cam(dt: float, asp: float) -> void:
+	var P = sim.P
+	var eye: float = 2.05 + (.75 if P.mount else 0.0)
+	if P.dead > 0:
+		eye = .55
+	var pos: Vector3 = p3(P.x, P.y, eye)
+	var f: float = P.face
+	var pt: float = pitch if P.dead <= 0 else -0.5
+	var dir = Vector3(cos(f) * cos(pt), sin(pt), sin(f) * cos(pt))
+	var sh = Vector3.ZERO
+	if shake_t > 0:
+		shake_t = maxf(0, shake_t - dt * 1.6)
+		sh = Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake_t * .25
+	if P.moving and P.dead <= 0:
+		pos.y += absf(sin(sim.t * 9.0)) * .06
+	cam.fov = 80.0 if asp < 1 else 70.0
+	cam.near = .08
+	cam.position = pos + sh
+	cam.look_at(pos + sh + dir)
+	if P.dead > 0:
+		cam.rotate_object_local(Vector3(0, 0, 1), .5)
+	env.fog_depth_begin = far_vis * .3
+	env.fog_depth_end = far_vis * .9
+	cam.far = far_vis + 10
+	sun.directional_shadow_max_distance = 32
+	sun.position = pos
+	_update_vm(dt)
+
+func _update_vm(dt: float) -> void:
+	var P = sim.P
+	if vm == null or vm_cls != P.cls:
+		if vm:
+			vm.queue_free()
+		vm = Node3D.new()
+		cam.add_child(vm)
+		vm_cls = P.cls
+		var cid: String = DB.CLASSES[P.cls].id
+		vm_kind = cid
+		var tmp = Models.make_char(cid)
+		var parts: Array = {"akinci": [["1H_Sword", Vector3(.42, -.44, -.8), Vector3(-1.15, .2, -.25), .42], ["Round_Shield", Vector3(-.6, -.52, -.9), Vector3(0, 1.25, 0), .36]],
+			"yayci": [["2H_Crossbow", Vector3(.26, -.36, -.72), Vector3(0, PI / 2, 0), .45]],
+			"simya": [["1H_Wand", Vector3(.36, -.4, -.7), Vector3(-1.3, .1, -.15), .5]]}[cid]
+		for e in parts:
+			var src: MeshInstance3D = tmp.find_child(e[0], true, false)
+			if src == null:
+				continue
+			var mi = MeshInstance3D.new()
+			mi.mesh = src.mesh
+			for k in src.mesh.get_surface_count():
+				var mat = src.get_surface_override_material(k)
+				mi.set_surface_override_material(k, mat if mat else src.mesh.surface_get_material(k))
+			mi.position = e[1]
+			mi.rotation = e[2]
+			mi.scale = Vector3.ONE * e[3]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("base", mi.transform)
+			vm.add_child(mi)
+		tmp.free()
+	vm.visible = P.dead <= 0
+	if P.swing > _vm_sw + .01:
+		vm_t = .28
+	_vm_sw = P.swing
+	vm_t = maxf(0, vm_t - dt)
+	var k: float = sin((1.0 - vm_t / .28) * PI) if vm_t > 0 else 0.0
+	var bob = Vector3(sin(sim.t * 9.0) * .012, -absf(cos(sim.t * 9.0)) * .018, 0) if P.moving else Vector3.ZERO
+	vm.position = bob
+	if vm.get_child_count() > 0:
+		var w: MeshInstance3D = vm.get_child(0)
+		var b: Transform3D = w.get_meta("base")
+		match vm_kind:
+			"akinci":
+				w.transform = b.rotated_local(Vector3(1, 0, 0), -k * 1.4).translated(Vector3(-k * .18, k * .05, -k * .1))
+			"yayci":
+				w.transform = b.translated(Vector3(0, k * .03, k * .12))
+			_:
+				w.transform = b.rotated_local(Vector3(1, 0, 0), -k * .7).translated(Vector3(0, 0, -k * .12))
 
 func screen(p: Vector3) -> Vector2:
 	return cam.unproject_position(p)

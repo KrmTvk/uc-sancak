@@ -19,6 +19,11 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 			inp.y = c.y
 		"atk":
 			inp.atk = c.on
+		"face":
+			if P.dead <= 0:
+				P.face = fposmod(float(c.a), TAU)
+		"fp":
+			inp["fp"] = bool(c.on)
 		"skill":
 			use_skill(c.i)
 		"pot":

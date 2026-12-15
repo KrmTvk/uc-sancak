@@ -153,8 +153,8 @@ const TIPS := {
 	"lowhp": "Canın azaldı! Can düğmesiyle kırmızı iksir iç ya da köye dön; köyde can hızla dolar.",
 	"night": "Gece oldu: canavarlar daha güçlü ama %50 fazla XP ve altın veriyor.",
 	"boss": "Boss uyandı! Kırmızı şerit hücum, mor halka patlama demek: uyarıyı görünce yer değiştir.",
-	"start_touch": "Ekranın sol yarısında parmağını sürükleyerek yürü, Saldır tuşunu basılı tut. Sol üstteki ana görev seni yönlendirir.",
-	"start_key": "WASD ile yürü, Boşluk tuşunu basılı tutarak saldır. Sol üstteki ana görev seni yönlendirir.",
+	"start_touch": "Sol yarıda parmağını sürükleyerek yürü, sağ yarıda kaydırarak etrafa bak, Saldır tuşunu basılı tut. Sol üstteki ana görev seni yönlendirir.",
+	"start_key": "WASD ile yürü, oyuna tıklayıp fareyle bak, sol tık ya da Boşluk ile saldır. Esc fareyi bırakır. Sol üstteki ana görev seni yönlendirir.",
 }
 
 const NAMES := ["Alpay", "Börü", "Tolga", "Kaya", "Sungur", "Toygar", "Aybike", "Bilge", "Doğan", "Ilgın", "Tuna", "Yağmur"]
@@ -164,4 +164,4 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["ayar", "Ayar"]]
 
-const VERSION := "3.0 (Godot)"
+const VERSION := "3.1 (Godot, birinci şahıs)"
