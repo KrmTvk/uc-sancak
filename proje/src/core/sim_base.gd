@@ -124,22 +124,46 @@ func in_town(o = null) -> bool:
 	return world.town_at(o.x, o.y) >= 0
 
 # ---------- oyuncu ----------
-func new_player(nm: String, ban: int, cls: int, race := 0) -> Dictionary:
-	return {"name": nm, "ban": ban, "cls": cls, "race": race, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
-		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
+func new_player(nm: String, ban: int, cls: int, race := 0, gen := 0) -> Dictionary:
+	return {"name": nm, "ban": ban, "cls": cls, "race": race, "gen": gen, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
+		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
 		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
 
 func init_player(p: Dictionary) -> Dictionary:
-	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)), int(p.get("race", 0)))
+	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)), int(p.get("race", 0)), int(p.get("gen", 0)))
 	for k in defs:
 		if not p.has(k) or p[k] == null and k != "daily":
 			p[k] = defs[k]
-	for k in ["race", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "sp", "kp", "kills", "nk", "msold", "fishN", "mineN", "dgWin", "warWin"]:
+	for k in ["race", "gen", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "sp", "kp", "kills", "nk", "msold", "fishN", "mineN", "dgWin", "warWin"]:
 		p[k] = int(p[k])
-	if not p.eq.has("sil") or p.eq.sil == null:
-		p.eq["sil"] = mk_item("sil", 1, 0, p.cls)
 	p.race = clampi(int(p.race), 0, 1)
+	p.gen = clampi(int(p.gen), 0, 1)
+	if not p.eq.has("sil") or p.eq.sil == null:
+		p.eq["sil"] = mk_item_for("sil", 1, 0, p.cls, p.race)
+	# eski kayıtlar: genel silah/zırh yuvası artık eşyanın kendi + seviyesi
+	for it in p.inv + p.eq.values():
+		if it != null:
+			fix_item(it, p)
+	if int(p.w) > 0 and p.eq.get("sil") != null:
+		p.eq.sil.p = maxi(int(p.eq.sil.p), mini(DB.MAX_PLUS, int(p.w)))
+	if int(p.a) > 0 and p.eq.get("zir") != null:
+		p.eq.zir.p = maxi(int(p.eq.zir.p), mini(DB.MAX_PLUS, int(p.a)))
+	p.w = 0
+	p.a = 0
+	# eski tilki yoldaş: ırkının ilk ganimetçi peti olarak gelir, oto toplaması açık
+	if bool(p.get("pet", false)) and p.pets.is_empty():
+		var op: Dictionary = mk_pet(4 if p.race == 0 else 8, 0, p.race)
+		op.food = DB.FEED_AUTO
+		p.pets.append(op)
+		p.pet_on = op.id
+	p.pet = false
+	for pp in p.pets:
+		pp.k = int(pp.k)
+		pp.r = int(pp.r)
+		pp.race = int(pp.race)
+		pp.food = int(pp.food)
+		pp.lv = int(pp.lv)
 	var hm: Dictionary = world.home(p.race)
 	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": hm.x, "y": hm.y, "face": -PI / 2, "atkT": 0.0, "swing": 0.0,
 		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0,
@@ -156,17 +180,21 @@ func gear(p: Dictionary) -> Dictionary:
 		var it = p.eq[k]
 		if it == null:
 			continue
+		var pm: float = DB.PLUS_M[clampi(int(it.get("p", 0)), 0, DB.MAX_PLUS)]
 		if it.slot == "sil":
-			g.atk += it.base
+			g.atk += it.base * pm
 		elif it.has("base"):
-			g.hp += it.base
-			g.def += it.get("def", 0)
+			g.hp += it.base * pm
+			g.def += it.get("def", 0) * pm
 		for b in it.bon:
 			var key: String = "hpP" if b[0] == "hp" else ("atkP" if b[0] == "atk" else b[0])
 			g[key] += b[1]
 		for c in it.get("sock", []):
 			if c != null and DB.CRY.has(c):
 				g[DB.CRY[c][0]] += DB.CRY[c][1]
+	for pp in p.get("pets", []):
+		if pp.id == p.get("pet_on", ""):
+			g[pet_def(pp)[2]] += pet_bonus(pp)
 	return g
 
 func stats(p = null) -> Dictionary:
@@ -180,11 +208,11 @@ func stats(p = null) -> Dictionary:
 	var g = gear(p)
 	var A: Dictionary = p.at
 	return {
-		"maxHp": int(round(((c.hp + c.hpL * (L - 1)) * b.def + g.hp) * (1 + .06 * p.a) * (1 + g.hpP / 100.0) * (1 + .025 * A.day))),
+		"maxHp": int(round(((c.hp + c.hpL * (L - 1)) * b.def + g.hp) * (1 + g.hpP / 100.0) * (1 + .025 * A.day))),
 		"maxMp": int(round((c.mp + c.mpL * (L - 1)) * (1 + g.mp / 100.0) * (1 + .02 * A.zek))),
 		"skm": (1 + .02 * A.zek) * (1 + g.skp / 100.0),
-		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + .14 * p.w) * (1 + g.atkP / 100.0) * (1 + .015 * A.guc),
-		"dr": 1.0 / (1 + .1 * p.a) * 100.0 / (100.0 + g.def),
+		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + g.atkP / 100.0) * (1 + .015 * A.guc),
+		"dr": 100.0 / (100.0 + g.def),
 		"spd": c.speed * b.spd * (1.35 if wind else 1.0) * (1 + g.spd / 100.0),
 		"crit": .08 + (.3 if wind else 0.0) + g.crit / 100.0 + .003 * A.cev,
 		"cd": c.cd * (.7 if wind else 1.0) / (1 + g.aspd / 100.0 + .005 * A.cev),
@@ -347,7 +375,60 @@ func spawn_raid() -> void:
 	beep(220, .4, "square", .05, 120)
 
 func spawn_pet() -> void:
-	pet = {"x": P.x - 30, "y": P.y + 12, "face": 0.0, "walk": 0.0, "bite": 0.0, "moving": 0}
+	var ap = active_pet()
+	if ap == null:
+		pet = null
+		return
+	pet = {"x": P.x - 30, "y": P.y + 12, "face": 0.0, "walk": 0.0, "bite": 0.0, "moving": 0, "k": ap.k, "race": ap.race, "r": ap.r, "id": ap.id}
+
+# ---------- petler ----------
+func mk_pet(k: int, r: int, race: int) -> Dictionary:
+	_iid += 1
+	return {"id": "p" + String.num_int64(_iid, 36), "k": k, "r": r, "race": race, "food": 0, "lv": 1,
+		"f": {"gold": true, "pot": true, "0": true, "1": true, "2": true, "3": true, "mat": true}}
+
+static func pet_def(p: Dictionary) -> Array:
+	return DB.PETS[int(p.race)][int(p.k)]
+
+static func pet_name(p: Dictionary) -> String:
+	return DB.PET_R[int(p.r)].n + " " + pet_def(p)[1]
+
+## Pet bonusu: taban × nadirlik × seviye (her seviye +%10)
+static func pet_bonus(p: Dictionary) -> float:
+	var d: Array = pet_def(p)
+	return snappedf(float(d[3]) * DB.PET_R[int(p.r)].m * (1.0 + .1 * (int(p.lv) - 1)), .1)
+
+func active_pet():
+	if P == null:
+		return null
+	for p in P.pets:
+		if p.id == P.pet_on:
+			return p
+	return null
+
+func roll_pet(boost := 0) -> Dictionary:
+	var w = [[86, 12.5, 1.5], [70, 25, 5], [50, 38, 12]][mini(2, boost)]
+	var x = U.rnd(0, 100)
+	var r := 0
+	if x >= w[0]:
+		r = 1 if x < w[0] + w[1] else 2
+	return mk_pet(randi() % 10, r, P.race)
+
+func give_pet(p: Dictionary) -> bool:
+	if P.pets.size() >= DB.MAX_PETS:
+		var g: int = DB.PET_R[int(p.r)].price / 4
+		P.gold += g
+		log_("Pet yuvası dolu: " + pet_name(p) + " " + U.fmt(g) + " altına satıldı")
+		return false
+	P.pets.append(p)
+	if active_pet() == null:
+		P.pet_on = p.id
+		spawn_pet()
+	toast("Yeni pet: " + pet_name(p), DB.PET_R[int(p.r)].c)
+	if int(p.r) == 2:
+		beep(988, .5, "triangle", .06, 600)
+	ev("save", {})
+	return true
 
 # ---------- savaş ----------
 func hurt(e: Dictionary, mult: float, o := {}) -> void:
@@ -437,10 +518,13 @@ func gain_xp(v: float) -> void:
 		for s in DB.CLASSES[P.cls].sk:
 			if s.lv == P.lv:
 				log_("Yeni beceri açıldı: " + s.n)
-		if P.lv == 4 and not P.pet:
-			P.pet = true
+		if P.lv == 4 and P.pets.is_empty():
+			var np: Dictionary = mk_pet(randi() % 10, 0, P.race)
+			P.pets.append(np)
+			P.pet_on = np.id
 			spawn_pet()
-			log_("Tilki yoldaş sana katıldı, ganimeti o toplar.")
+			toast("Yeni pet: " + pet_name(np), DB.PET_R[0].c)
+			log_("Petini " + str(DB.FEED_AUTO) + " kez besle, yerdeki ganimeti kendisi toplasın.")
 		ev("save", {})
 	if P.lv >= DB.MAX_LV:
 		while P.xp >= U.xp_need(DB.MAX_LV):
@@ -480,6 +564,9 @@ func pickup(d: Dictionary) -> void:
 			if d.v.r == 3:
 				toast("Efsanevi eşya!", DB.RAR[3].c)
 				beep(988, .5, "triangle", .06, 600)
+		"pet":
+			give_pet(d.v)
+			txt(d.x, d.y, pet_name(d.v), DB.PET_R[int(d.v.r)].c, true)
 		"hp":
 			P.hpPot += d.v
 			txt(d.x, d.y, "+Kırmızı iksir", "#ff8a8a")
@@ -525,6 +612,10 @@ func kill_mob(m: Dictionary) -> void:
 		drop(m.x, m.y, "mp", 1)
 	if not m.boss and randf() < (.3 if m.raid else .07):
 		drop(m.x, m.y, "item", roll_item(m.lv, 1 if m.raid or world.tier_at(m.x, m.y) == 3 else 0))
+	if not m.boss and randf() < (.02 if m.raid else .004):
+		drop(m.x, m.y, "pet", roll_pet(0))
+	if randf() < .035:
+		drop(m.x, m.y, "mat", "yem")
 	if m.raid:
 		control = minf(100, control + 5)
 		P.raids += 1
@@ -547,6 +638,8 @@ func kill_mob(m: Dictionary) -> void:
 			drop(m.x, m.y, "item", roll_item(m.lv, T + 1))
 		drop(m.x, m.y, "mat", "kitap")
 		drop(m.x, m.y, "mat", "efsun")
+		if randf() < .3:
+			drop(m.x, m.y, "pet", roll_pet(mini(2, 1 + T / 2)))
 		toast(b.name + " yenildi!", "#ffb35c")
 		shake(.8)
 		q_prog("boss")
@@ -576,6 +669,8 @@ func break_stone(s: Dictionary) -> void:
 		drop(s.x, s.y, "mat", rnd_cry())
 	if randf() < .08:
 		drop(s.x, s.y, "mat", "efsun")
+	if randf() < .06:
+		drop(s.x, s.y, "pet", roll_pet(1 if s.t >= 2 else 0))
 	d_prog("stone")
 	drop(s.x, s.y, "hp" if randf() < .5 else "mp", 1)
 	P.stones += 1
@@ -603,3 +698,5 @@ func add_mat(_k: String, _n := 1) -> void: pass
 func rnd_cry() -> String: return "kr_k"
 func roll_item(_lv: int, _boost := 0) -> Dictionary: return {}
 func mk_item(_slot: String, _il: int, _r: int, _cls: int) -> Dictionary: return {}
+func mk_item_for(_slot: String, _il: int, _r: int, _cls: int, _race: int) -> Dictionary: return {}
+func fix_item(_it: Dictionary, _p: Dictionary) -> void: pass

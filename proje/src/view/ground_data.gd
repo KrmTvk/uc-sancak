@@ -41,7 +41,7 @@ static func build(w: World) -> Image:
 				var road := w.near_road(x, y, 40 + 8 * U.nz(x * 3.1, y * 2.7))
 				var n := U.nz(x * 4.3 + 911, y * 3.9 - 377) * .5 + .5
 				var ti := w.town_at(x, y, -6)
-				if ti == 0 and absf(x - DB.CX) <= 176 and absf(y - DB.CY + 16) <= 144:
+				if ti == 0 and absf(x - DB.CX) <= 240 and absf(y - DB.CY + 16) <= 208:
 					bits = 4
 				elif ti >= 0:
 					var tw: Dictionary = w.towns[ti]

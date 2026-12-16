@@ -7,13 +7,42 @@ static var props_tex: Texture2D
 static var char_shader: Shader
 static var _done := false
 
+static var wpn_idx := {}
+static var _wtex := {}
+
+## Silah katmanı (gövdenin arkası "_b", önü "_f"); doku ilk istendiğinde yüklenir.
+static func wpn(vis: String):
+	if not wpn_idx.has(vis):
+		return null
+	if not _wtex.has(vis):
+		_wtex[vis] = {"tex": load("res://assets/2d/wpn/%s.png" % vis), "anims": wpn_idx[vis].anims}
+	return _wtex[vis]
+
+static var _icons: Texture2D
+static var _icache := {}
+
+## Silahın çanta simgesi (silah görünümünden üretilmiş).
+static func wicon(vis: String):
+	if not wpn_idx.has(vis) or not wpn_idx[vis].has("icon"):
+		return null
+	if not _icache.has(vis):
+		if _icons == null:
+			_icons = load("res://assets/2d/wpn/icons.png")
+		var r: Array = wpn_idx[vis].icon
+		var at := AtlasTexture.new()
+		at.atlas = _icons
+		at.region = Rect2(r[0], r[1], r[2], r[3])
+		_icache[vis] = at
+	return _icache[vis]
+
 static func load_all() -> void:
 	if _done:
 		return
 	_done = true
 	var j = JSON.parse_string(FileAccess.get_file_as_string("res://assets/2d/chars/chars.json"))
 	for n in j:
-		chars[n] = {"tex": load("res://assets/2d/chars/%s.png" % n), "anims": j[n].anims}
+		chars[n] = {"tex": load("res://assets/2d/chars/%s.png" % n), "anims": j[n].anims, "q": j[n].get("q", false)}
+	wpn_idx = JSON.parse_string(FileAccess.get_file_as_string("res://assets/2d/wpn/wpn.json"))
 	props = JSON.parse_string(FileAccess.get_file_as_string("res://assets/2d/props.json"))
 	props_tex = load("res://assets/2d/props.png")
 	char_shader = load("res://src/view/shaders/char.gdshader")

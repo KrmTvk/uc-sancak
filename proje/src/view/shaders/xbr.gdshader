@@ -48,9 +48,6 @@ vec4 y4(vec3 a, vec3 b, vec3 c, vec3 d) {
 	return vec4(dot(a, YW), dot(b, YW), dot(c, YW), dot(d, YW));
 }
 
-vec3 tx(sampler2D t, vec2 p) {
-	return texture(t, p).rgb;
-}
 
 void fragment() {
 	vec2 ts = 1.0 / TEXTURE_PIXEL_SIZE;
@@ -65,27 +62,27 @@ void fragment() {
 	// D0  D  Ex_  F F4
 	// G0  G  H  I I4
 	//    G5 H5 I5
-	vec3 A1 = tx(TEXTURE, tc + vec2(-dx, -2.0 * dy));
-	vec3 B1 = tx(TEXTURE, tc + vec2(0.0, -2.0 * dy));
-	vec3 C1 = tx(TEXTURE, tc + vec2(dx, -2.0 * dy));
-	vec3 A = tx(TEXTURE, tc + vec2(-dx, -dy));
-	vec3 B = tx(TEXTURE, tc + vec2(0.0, -dy));
-	vec3 C = tx(TEXTURE, tc + vec2(dx, -dy));
-	vec3 D = tx(TEXTURE, tc + vec2(-dx, 0.0));
-	vec3 Ex_ = tx(TEXTURE, tc);
-	vec3 F = tx(TEXTURE, tc + vec2(dx, 0.0));
-	vec3 G = tx(TEXTURE, tc + vec2(-dx, dy));
-	vec3 H = tx(TEXTURE, tc + vec2(0.0, dy));
-	vec3 I = tx(TEXTURE, tc + vec2(dx, dy));
-	vec3 G5 = tx(TEXTURE, tc + vec2(-dx, 2.0 * dy));
-	vec3 H5 = tx(TEXTURE, tc + vec2(0.0, 2.0 * dy));
-	vec3 I5 = tx(TEXTURE, tc + vec2(dx, 2.0 * dy));
-	vec3 A0 = tx(TEXTURE, tc + vec2(-2.0 * dx, -dy));
-	vec3 D0 = tx(TEXTURE, tc + vec2(-2.0 * dx, 0.0));
-	vec3 G0 = tx(TEXTURE, tc + vec2(-2.0 * dx, dy));
-	vec3 C4 = tx(TEXTURE, tc + vec2(2.0 * dx, -dy));
-	vec3 F4 = tx(TEXTURE, tc + vec2(2.0 * dx, 0.0));
-	vec3 I4 = tx(TEXTURE, tc + vec2(2.0 * dx, dy));
+	vec3 A1 = texture(TEXTURE, tc + vec2(-dx, -2.0 * dy)).rgb;
+	vec3 B1 = texture(TEXTURE, tc + vec2(0.0, -2.0 * dy)).rgb;
+	vec3 C1 = texture(TEXTURE, tc + vec2(dx, -2.0 * dy)).rgb;
+	vec3 A = texture(TEXTURE, tc + vec2(-dx, -dy)).rgb;
+	vec3 B = texture(TEXTURE, tc + vec2(0.0, -dy)).rgb;
+	vec3 C = texture(TEXTURE, tc + vec2(dx, -dy)).rgb;
+	vec3 D = texture(TEXTURE, tc + vec2(-dx, 0.0)).rgb;
+	vec3 Ex_ = texture(TEXTURE, tc).rgb;
+	vec3 F = texture(TEXTURE, tc + vec2(dx, 0.0)).rgb;
+	vec3 G = texture(TEXTURE, tc + vec2(-dx, dy)).rgb;
+	vec3 H = texture(TEXTURE, tc + vec2(0.0, dy)).rgb;
+	vec3 I = texture(TEXTURE, tc + vec2(dx, dy)).rgb;
+	vec3 G5 = texture(TEXTURE, tc + vec2(-dx, 2.0 * dy)).rgb;
+	vec3 H5 = texture(TEXTURE, tc + vec2(0.0, 2.0 * dy)).rgb;
+	vec3 I5 = texture(TEXTURE, tc + vec2(dx, 2.0 * dy)).rgb;
+	vec3 A0 = texture(TEXTURE, tc + vec2(-2.0 * dx, -dy)).rgb;
+	vec3 D0 = texture(TEXTURE, tc + vec2(-2.0 * dx, 0.0)).rgb;
+	vec3 G0 = texture(TEXTURE, tc + vec2(-2.0 * dx, dy)).rgb;
+	vec3 C4 = texture(TEXTURE, tc + vec2(2.0 * dx, -dy)).rgb;
+	vec3 F4 = texture(TEXTURE, tc + vec2(2.0 * dx, 0.0)).rgb;
+	vec3 I4 = texture(TEXTURE, tc + vec2(2.0 * dx, dy)).rgb;
 
 	vec4 b = y4(B, D, H, F);
 	vec4 c = y4(C, A, G, I);

@@ -3,8 +3,20 @@
 import json, os
 L = '/home/claude/ext/lpc/sheet_definitions/'
 chars = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'chars.json')))
+import sys as _s
+_s.argv = [_s.argv[0]]
+import build_classes as BC
+allspecs = dict(chars)
+for cls in ["akinci", "yayci", "simya"]:
+    for race in ["b", "g"]:
+        for g in ["m", "f"]:
+            allspecs["%s_%s%s" % (cls, race, g)] = BC.spec(cls, race, g)
+for n, its in BC.GOB_NPC.items():
+    allspecs[n + "_g"] = {"items": BC.body("g", "male") + BC.head("g", "m") + BC.head("g", "f") + its}
+for wid, cls, its in BC.WEAPONS:
+    allspecs["w_" + wid] = {"items": its + [BC.ARROW]}
 seen = {}
-for name, spec in chars.items():
+for name, spec in allspecs.items():
     for it in spec['items']:
         d = json.load(open(L + it['def'] + '.json'))
         for c in d.get('credits', []):
@@ -32,16 +44,17 @@ for f in ['Terrain', 'Structure/Structures', 'Structure/Misc', 'Structure/Floor'
         out.append("\n   [%s/Credits.txt]" % f)
         for line in open(p, encoding='utf-8', errors='ignore').read().splitlines():
             out.append("   " + line)
-out += ["", "3) SU, LAV, KAVRUK TOPRAK, ÇADIR, MEZAR, KUYU, MEŞALE - Source of Tales",
+out += ["", "3) SU, LAV, KAVRUK TOPRAK, ÇADIR, MEZAR, KUYU, MEŞALE, YILAN/YARASA/BÖCEK/BALÇIK PETLER - Source of Tales",
         "   https://github.com/tales/sourceoftales - Lisans: CC-BY-SA 3.0 / GPL 3.0"]
-used = ['water.png', 'water_anim.png', 'lava.png', 'lavarock.png', 'tent.png', 'gravestones.png', 'lpc-well.png', 'crossed_swords.png', 'castle_lightsources.png', 'signpost.png', 'whitheredtree1.png']
+used = ['monsters/snake.png', 'monsters/bat.png', 'monsters/beetle.png', 'monsters/slime.png', 'water.png', 'water_anim.png', 'lava.png', 'lavarock.png', 'tent.png', 'gravestones.png', 'lpc-well.png', 'crossed_swords.png', 'castle_lightsources.png', 'signpost.png', 'whitheredtree1.png']
 for line in open('/home/claude/ext/sot/AUTHORS.txt', encoding='utf-8', errors='ignore').read().splitlines():
-    if any(('tiles/' + u) in line for u in used):
+    if any((('tiles/' + u) if not u.startswith('monsters/') else ('sprites/' + u)) in line for u in used):
         out.append("   " + line.strip())
 out += ["", "4) KURT - [LPC] Wolf Animation",
         "   Stephen Challener (Redshrike), William Thompson (William.Thompsonj)",
         "   https://opengameart.org/content/lpc-wolf-animation - Lisans: CC-BY 3.0 / GPL 3.0 / OGA-BY 3.0",
         "   (Concordia projesindeki 8 yönlü sayfadan alındı: https://github.com/makrohn/concordia)", "",
-        "5) Çit direği, kapı kulesi, bayrak direği, ongun taşı ve otağ (keçe çadır) oyun için çizildi (CC0)."]
+        "   Kurttan türetilen petler (Bozkurt, Tilki, Kaplan, Pars, Kar Parsı, Çakal, Ayı) aynı sayfanın yeniden boyanmış hâlidir.", "",
+        "5) Çit direği, kapı kulesi, bayrak direği, ongun taşı, otağ (keçe çadır), At ve Akrep petleri ve silah simgeleri oyun için çizildi (CC0)."]
 open('/home/claude/ucs_godot/CREDITS_2D.txt', 'w').write("\n".join(out) + "\n")
 print(len(out), 'satır')

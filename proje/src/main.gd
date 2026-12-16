@@ -18,6 +18,7 @@ var panel_k = ""
 var npc_k = ""
 var sel_id = ""
 var mk_tab = 0
+var pick_id := ""
 var m_tab = "durum"
 var hud_t = 0.0
 var _last_move = Vector2(99, 99)
@@ -44,7 +45,7 @@ func _resize_world() -> void:
 	if ws.x < 2 or ws.y < 2:
 		ws = get_viewport().get_visible_rect().size
 	var z: float = snappedf(view.zoom, .05)
-	var want := 470.0 / z
+	var want := (380.0 if ws.x < ws.y else 470.0) / z
 	if not sim.started:
 		want /= .8
 	var k := maxf(1.0, minf(ws.x, ws.y) / want)
@@ -98,13 +99,24 @@ func _ready() -> void:
 	view.net = net
 	hud.net = net
 	hud.mini.net = net
-	net.chat.connect(func(nm, ban, msg): hud.on_event("chat", {"t": nm + ": " + msg, "c": Color(DB.BANNERS[ban].col).lightened(.35).to_html()}))
-	net.sys.connect(func(msg): hud.on_event("chat", {"t": msg, "c": "#bfe6ff"}))
+	net.chat.connect(func(nm, ban, msg, ch): hud.add_chat(ch, nm, Color(DB.BANNERS[ban].col).lightened(.35), msg))
+	net.sys.connect(func(msg): hud.add_chat("g", "", Color("#bfe6ff"), msg))
+	net.market_changed.connect(func():
+		if hud.panel_open() and panel_k == "npc" and npc_k == "pazar":
+			_render())
+	net.clan_changed.connect(func(msg):
+		if hud.panel_open() and panel_k == "menu" and m_tab == "klan":
+			_render({"msg": msg, "ok": not msg.begins_with("Bu") and not msg.begins_with("Klan b") and not msg.begins_with("Klan adı")} if msg != "" else {}))
+	sim.set_meta("net", net)
 	net.status_changed.connect(func():
 		sim.set_meta("net_status", net.status_text())
 		if hud.panel_open() and panel_k == "menu" and m_tab == "ayar":
 			_render())
-	hud.chat_send.connect(func(t): net.send_chat(t))
+	hud.chat_send.connect(func(t, ch):
+		if net.online():
+			net.send_chat(t, ch)
+		else:
+			hud.add_chat(ch, sim.P.name if sim.P != null else "Sen", Color("#ffe9a8"), t + "  (çevrimdışı)"))
 	hud.cmd.connect(_on_cmd)
 	hud.ui_act.connect(_on_ui)
 	hud.start_new.connect(_on_start_new)
@@ -158,8 +170,8 @@ func _apply_sound() -> void:
 	hud.b_snd.icon = hud.icons["snd" if cfg.snd else "mute"]
 
 # ---------- başlat ----------
-func _on_start_new(nm: String, ban: int, cls: int, race := 0) -> void:
-	sim.start_game(sim.new_player(nm, ban, cls, race))
+func _on_start_new(nm: String, ban: int, cls: int, race := 0, gen := 0) -> void:
+	sim.start_game(sim.new_player(nm, ban, cls, race, gen))
 	_begin()
 
 func _on_continue() -> void:
@@ -307,6 +319,10 @@ func _drain() -> void:
 				hitstop = minf(.09, maxf(hitstop, d.t))
 			"ongun":
 				net.send_og(int(d.i), int(d.r))
+			"pet_auto":
+				panel_k = "pickf"
+				pick_id = String(d.id)
+				_render({}, false)
 			"ending":
 				panel_k = "ending"
 				hud.open_panel(Panels.ending(sim))
@@ -379,6 +395,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			_on_ui("open:bag")
 		KEY_R:
 			_on_cmd({"c": "mount"})
+		KEY_O:
+			_on_cmd({"c": "auto", "k": "av"})
+		KEY_P:
+			_on_cmd({"c": "auto", "k": "sk"})
 		KEY_M:
 			_on_ui("open:harita")
 		KEY_C:
@@ -402,13 +422,17 @@ func _render(m := {}, keep := true) -> void:
 	match panel_k:
 		"bag":
 			parts = Panels.bag(sim, sel_id, m)
+		"pets":
+			parts = Panels.pets(sim, m)
+		"pickf":
+			parts = Panels.pickf(sim, pick_id)
 		"menu":
 			parts = Panels.menu(sim, m_tab, m, m.get("conf", false))
 		"npc":
 			match npc_k:
 				"demirci": parts = Panels.smith(sim, m)
 				"aktar": parts = Panels.shop(sim)
-				"pazar": parts = Panels.market(sim, mk_tab, m)
+				"pazar": parts = Panels.market(sim, mk_tab, m, net)
 				"aga": parts = Panels.merc(sim, m)
 				"kule": parts = Panels.dungeon(sim, m)
 		"ending":
@@ -444,13 +468,15 @@ func _on_ui(a: String) -> void:
 			if sim.P.dead > 0:
 				return
 			var tgt: String = p[1]
-			if hud.panel_open() and ((tgt == "bag" and panel_k == "bag") or (tgt != "bag" and panel_k == "menu" and tgt == "menu")):
+			if hud.panel_open() and ((tgt == "bag" and panel_k == "bag") or (tgt == "pets" and panel_k == "pets") or (tgt == "menu" and panel_k == "menu")):
 				_close()
 				return
 			if tgt == "bag":
 				panel_k = "bag"
 				sel_id = ""
 				hud.bag_new = false
+			elif tgt == "pets":
+				panel_k = "pets"
 			else:
 				panel_k = "menu"
 				if tgt != "menu":
@@ -461,12 +487,65 @@ func _on_ui(a: String) -> void:
 			sel_id = p[1]
 			_render()
 			return
+		"pick":
+			panel_k = "pickf"
+			pick_id = p[1]
+			_render({}, false)
+			return
+		"pets":
+			panel_k = "pets"
+			_render({}, false)
+			return
+		"mkbuy":
+			var l = net.listings.get(int(p[1]))
+			if l != null and sim.P.gold >= int(l.price) and sim.P.inv.size() < DB.BAG:
+				net.mk_buy(int(p[1]))
+			return
+		"mkdel":
+			net.mk_del(int(p[1]))
+			return
+		"mkadd":
+			var i: int = sim._inv_idx(p[1])
+			if i >= 0 and net.online():
+				var it: Dictionary = sim.P.inv[i]
+				sim.P.inv.remove_at(i)
+				net.mk_add(it, int(round(Sim.ival(it) * DB.MULT[int(p[2])][0])))
+				save()
+			return
+		"clan":
+			var ca: String = p[1]
+			if ca == "create":
+				var nm: String = hud.edit_text("clan").strip_edges().substr(0, 16)
+				if nm.length() < 2:
+					_render({"msg": "Klan adı en az 2 harf olmalı", "ok": false})
+					return
+				if sim.P.gold < DB.CLAN_COST:
+					return
+				sim.P.gold -= DB.CLAN_COST
+				if net.online():
+					net.clan_cmd("create", nm)
+				else:
+					sim.P["clan"] = nm
+					_render({"msg": "Klan kuruldu: " + nm, "ok": true})
+			elif ca == "join":
+				net.clan_cmd("join", p[2])
+			elif ca == "leave":
+				if net.online():
+					net.clan_cmd("leave")
+				else:
+					sim.P["clan"] = ""
+					_render({"msg": "Klandan ayrıldın", "ok": true})
+			return
 		"mtab":
 			mk_tab = int(p[1])
+			if mk_tab == 2 and net.online():
+				net.mk_list()
 			_render({}, false)
 			return
 		"mt":
 			m_tab = p[1]
+			if m_tab == "klan" and net.online():
+				net.clan_cmd("list")
 			_render({}, false)
 			return
 		"cfg":

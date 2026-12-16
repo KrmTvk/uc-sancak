@@ -4,7 +4,7 @@ class_name DB
 const W := 5200.0
 const CX := W / 2.0
 const CY := W / 2.0
-const TOWN_R := 460.0
+const TOWN_R := 580.0
 const BAG := 24
 const HORSE := 2500
 const MAX_LV := 40
@@ -17,8 +17,10 @@ const BANNERS := [
 
 ## Irklar: her ırkın ayrı köyü var; ongun taşları için birbirleriyle savaşırlar.
 const RACES := [
-	{"id": "insan", "name": "İnsan", "town": "Ak Yurt", "col": "#f0c850", "desc": "Taş evli Ak Yurt'ta başlar", "pl": "İnsanlar"},
-	{"id": "boru", "name": "Börü", "town": "Kara Oba", "col": "#e0503c", "desc": "Kurt soylu, otağlı Kara Oba'da başlar", "pl": "Börüler"},
+	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Bozkırın kurt soylu boyu", "pl": "Bozoklar",
+		"g": ["Bozkurt", "Dişi Kurt"], "sk": "b"},
+	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Bataklığın kurnaz yeşilleri", "pl": "Goblinler",
+		"g": ["Gob Bey", "Gob Hatun"], "sk": "g"},
 ]
 const OBA_D := 1350.0
 const OBA_R := 330.0
@@ -26,18 +28,18 @@ const OBA_R := 330.0
 const ONGUN_B := .04
 
 const CLASSES := [
-	{"id": "akinci", "name": "Akıncı", "poss": "Akıncısı", "desc": "Kılıç, yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
+	{"id": "akinci", "name": "Savaşçı", "poss": "Savaşçısı", "desc": "Yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
 		"sk": [{"n": "Hücum", "mp": 10, "cd": 4.0, "lv": 1}, {"n": "Kasırga", "mp": 22, "cd": 7.0, "lv": 3}, {"n": "Demir Deri", "mp": 30, "cd": 18.0, "lv": 6}]},
-	{"id": "yayci", "name": "Yayçı", "poss": "Yayçısı", "desc": "Yay, uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
+	{"id": "yayci", "name": "Okçu", "poss": "Okçusu", "desc": "Uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
 		"sk": [{"n": "Üçlü Ok", "mp": 10, "cd": 3.0, "lv": 1}, {"n": "Ok Yağmuru", "mp": 24, "cd": 8.0, "lv": 3}, {"n": "Rüzgâr Adımı", "mp": 28, "cd": 16.0, "lv": 6}]},
-	{"id": "simya", "name": "Simyager", "poss": "Simyageri", "desc": "İksir ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 200,
-		"sk": [{"n": "Ateş Şişesi", "mp": 12, "cd": 3.5, "lv": 1}, {"n": "Buz Çemberi", "mp": 24, "cd": 9.0, "lv": 3}, {"n": "Şifa Buharı", "mp": 30, "cd": 15.0, "lv": 6}]},
+	{"id": "simya", "name": "Büyücü", "poss": "Büyücüsü", "desc": "Asa ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 200,
+		"sk": [{"n": "Ateş Topu", "mp": 12, "cd": 3.5, "lv": 1}, {"n": "Buz Çemberi", "mp": 24, "cd": 9.0, "lv": 3}, {"n": "Şifa Işığı", "mp": 30, "cd": 15.0, "lv": 6}]},
 ]
 
 const SKD := {
 	"akinci": ["İleri atılır, yolundakilere vurur", "Kılıçla döner, etrafı savurur", "Hasarı yarıya indirir, can yeniler"],
 	"yayci": ["Üç delici ok fırlatır", "Seçilen alana ok yağdırır", "Hız, saldırı hızı ve kritik verir"],
-	"simya": ["Patlayan ateş şişesi atar", "Etrafı dondurup yavaşlatır", "Zamanla can yenileyen buhar"],
+	"simya": ["Patlayan ateş topu atar", "Etrafı dondurup yavaşlatır", "Zamanla can yenileyen ışık"],
 }
 
 const MOBS := {
@@ -67,10 +69,10 @@ const BOSS_LV := [6, 13, 23, 36]
 
 # ---------- eşyalar ----------
 const RAR := [
-	{"n": "Sıradan", "c": "#cfc8d8", "m": 1.0, "b": 0},
-	{"n": "Nadir", "c": "#58a6ff", "m": 1.22, "b": 1},
-	{"n": "Destansı", "c": "#c07bff", "m": 1.48, "b": 2},
-	{"n": "Efsanevi", "c": "#ff9a3d", "m": 1.85, "b": 3},
+	{"n": "Normal", "c": "#d6d2dc", "m": 1.0, "b": 0, "v": 1},
+	{"n": "Nadir", "c": "#4fa3ff", "m": 2.2, "b": 1, "v": 4},
+	{"n": "Destansı", "c": "#c07bff", "m": 4.5, "b": 2, "v": 14},
+	{"n": "Efsanevi", "c": "#ff9a3d", "m": 10.0, "b": 3, "v": 60},
 ]
 const SLOTS := [{"k": "sil", "n": "Silah"}, {"k": "zir", "n": "Zırh"}, {"k": "kas", "n": "Kask"}, {"k": "tak", "n": "Takı"}]
 const BON := {
@@ -83,12 +85,59 @@ const INAME := {
 	"kas": ["Börk", "Miğfer", "Tolga", "Başlık"],
 	"tak": ["Muska", "Yüzük", "Kolye", "Tılsım"],
 }
-const IPRE := [[""], ["Sağlam", "Keskin", "Kurt"], ["Gökbörü", "Ayaz", "Kor"], ["Ejder", "Kadim", "Mühür"]]
+const IPRE := [[""], ["Sağlam", "Keskin", "Parlak"], ["Kadim", "Ayaz", "Kor"], ["Ejder", "Yıldız", "Mühür"]]
+
+## Silahlar ırka ve sınıfa göre: [görünüm, ad]. Sıra nadirliğe göre yükselir.
+## Anahtar: sınıf * 2 + ırk (0 Bozok, 1 Goblin)
+const WPN := [
+	[["kilic", "Demir Kılıç"], ["pala", "Bozkır Palası"], ["yatagan", "Ay Yatağanı"], ["uzunkilic", "Alp Kılıcı"], ["altinkilic", "Hakan Kılıcı"], ["aykilic", "Gök Kılıç"]],
+	[["gurz", "Paslı Gürz"], ["balta", "Gob Baltası"], ["topuz", "Dikenli Topuz"], ["karakilic", "Kara Satır"], ["uzunkilic", "Bataklık Kılıcı"], ["atesilic", "Ateş Kılıcı"]],
+	[["agacyay", "Ağaç Yay"], ["bozkiryay", "Bozkır Yayı"], ["tunclyay", "Tunç Yay"], ["kizilyay", "Kızıl Yay"], ["gumusyay", "Ak Yay"], ["altinyay", "Kağan Yayı"]],
+	[["bakiryay", "Gob Yayı"], ["agacyay", "Sazlık Yayı"], ["karayay", "Kara Yay"], ["kizilyay", "Kan Yayı"], ["gumusyay", "Sis Yayı"], ["altinyay", "Altın Gob Yayı"]],
+	[["asa", "Kayın Asa"], ["budakasa", "Budaklı Asa"], ["halkaasa", "Halkalı Asa"], ["elmasasa", "Elmas Asa"], ["buzkristal", "Ayaz Kristali"], ["guneskristal", "Gün Kristali"]],
+	[["karaasa", "Kara Asa"], ["yilanasa", "Yılan Asa"], ["halkaasa", "Bataklık Asası"], ["zehirkristal", "Zehir Kristali"], ["morkristal", "Mor Kristal"], ["ateskristal", "Ateş Kristali"]],
+]
+## Köylülerin sözleri: yanlarına gelince ya da ara ara kendi kendilerine söylerler.
+const TALK := {
+	"demirci": ["Kılıcını bas, gücü katlansın!", "Nadir eşya yanabilir, muskanı unutma.", "Örs soğumadan gel, yiğit!", "+7'den sonrası yürek ister."],
+	"aktar": ["Kırmızı iksir can, mavi iksir mana!", "Petin acıktıysa yem bende.", "Taze otlar, taze iksirler!", "Yola iksirsiz çıkma."],
+	"pazar": ["Pet arayan var mı? Efsanevisi de var!", "Tezgâhını kur, malını sat!", "Ucuza alır, pahalıya satarım.", "Bugün mallar pek güzel."],
+	"aga": ["Ongunları geri alacağız!", "Yanıma asker al, yolun açık olsun.", "Düşman kapıda, gözünü dört aç.", "Irkımızın onuru senin elinde."],
+	"kule": ["Kulede her kat daha zorlu.", "Mühür Kulesi'ne hazır mısın?", "Kapı yalnız yiğitlere açılır."],
+	"amb": ["Bugün hava pek güzel.", "Duydun mu? Taşlar yine kıpırdıyor.", "Ormanda kurt sesleri var.", "Gece dışarı çıkma, canavarlar azar.",
+		"Pazarda yeni petler varmış!", "Ongun taşları bizim olmalı.", "Kül Ejderi uyanmış diyorlar…", "Oto av açıp dinlenen avcılar var, hey gidi!"],
+}
+
+## Petler: her ırkın 10 hayvanı. [atlas, ad, bonus anahtarı, taban değer, ölçek]
+## Bonuslar yüzde: spd hız, atkP saldırı, crit kritik, aspd saldırı hızı, gold altın,
+## xp XP, hpP can, ls can çalma, mp mana, skp beceri gücü.
+const PETS := [
+	[["at", "At", "spd", 4, .72], ["kaplan", "Kaplan", "atkP", 4, .66], ["bozkurt", "Bozkurt", "crit", 2, .62], ["pars", "Pars", "aspd", 4, .6],
+		["tilki", "Tilki", "gold", 8, .48], ["kartal", "Kartal", "xp", 5, 1.0], ["ayi", "Ayı", "hpP", 5, .74], ["cakal", "Çakal", "ls", 1, .55],
+		["sahin", "Şahin", "mp", 6, .9], ["karpars", "Kar Parsı", "skp", 4, .6]],
+	[["engerek", "Engerek", "atkP", 4, 1.0], ["kobra", "Kobra", "crit", 2, 1.1], ["mercan", "Mercan Yılanı", "aspd", 4, 1.0], ["karayilan", "Kara Yılan", "ls", 1, 1.05],
+		["piton", "Piton", "hpP", 5, 1.35], ["akrep", "Akrep", "spd", 4, .9], ["karaakrep", "Kara Akrep", "skp", 4, .95], ["bokbocegi", "Bok Böceği", "gold", 8, .7],
+		["yarasa", "Yarasa", "xp", 5, 1.0], ["balcik", "Balçık", "mp", 6, 1.0]],
+]
+const PET_BON := {"spd": "hareket hızı", "atkP": "saldırı", "crit": "kritik", "aspd": "saldırı hızı", "gold": "altın", "xp": "XP", "hpP": "can", "ls": "can çalma", "mp": "mana", "skp": "beceri gücü"}
+## Pet nadirliği: Normal, Nadir, Efsanevi (renkler eşya nadirliğiyle aynı)
+const PET_R := [{"n": "Normal", "c": "#d6d2dc", "m": 1.0, "price": 2500}, {"n": "Nadir", "c": "#4fa3ff", "m": 2.2, "price": 12000},
+	{"n": "Efsanevi", "c": "#ff9a3d", "m": 5.0, "price": 80000}]
+## Bu kadar yem yiyen pet yerdeki ganimeti kendisi toplar.
+const FEED_AUTO := 10
+const MAX_PETS := 6
+## Oto toplama süzgeci: [anahtar, etiket]
+const PICK_F := [["gold", "Altın"], ["pot", "İksir"], ["0", "Normal eşya"], ["1", "Nadir eşya"], ["2", "Destansı eşya"], ["3", "Efsanevi eşya"], ["mat", "Malzeme ve pet"]]
+
+## Eşya basma: +1..+9; her basamakta güç artar. Nadir ve üstü başarısızlıkta yanar.
+const PLUS_M := [1.0, 1.1, 1.21, 1.33, 1.47, 1.63, 1.82, 2.05, 2.32, 2.65]
+const ENH_RATE := [95, 90, 82, 72, 62, 50, 40, 30, 22]
+const MAX_PLUS := 9
 const ILBL := {"atkF": "saldırı", "hpF": "can", "def": "savunma"}
 
 # ---------- malzemeler ----------
 const MATS := {
-	"efsun": ["Efsun Taşı", "#7dffb0", 300], "kitap": ["Beceri Kitabı", "#f2c94c", 500],
+	"efsun": ["Efsun Taşı", "#7dffb0", 300], "kitap": ["Beceri Kitabı", "#f2c94c", 500], "musk": ["Koruma Muskası", "#ffe08a", 900], "yem": ["Pet Yemi", "#e8c890", 40],
 	"kr_k": ["Kızıl Kristal", "#ff6b6b", 120], "kr_m": ["Mavi Kristal", "#58a6ff", 120], "kr_y": ["Yeşil Kristal", "#7dffb0", 120], "kr_p": ["Mor Kristal", "#c07bff", 120],
 	"demir": ["Demir Cevheri", "#9aa3ad", 20], "gumus": ["Gümüş Cevheri", "#d0d6de", 50], "altin": ["Altın Cevheri", "#f2c94c", 120],
 	"f_sazan": ["Sazan", "#c9b48a", 15], "f_alabalik": ["Alabalık", "#e08a8a", 35], "f_yayin": ["Yayın Balığı", "#8a9a7a", 80], "f_altin": ["Altın Sazan", "#ffd34d", 350],
@@ -107,7 +156,7 @@ const DPOOL := [["kill", 30, "30 canavar yen"], ["stone", 3, "3 mühür taşı k
 const MQ := [
 	{"t": "Köyün dışında canavar avla", "k": "killany", "n": 5},
 	{"t": "İlk mühür taşını kır", "k": "stone", "n": 1},
-	{"t": "Demircide silah yuvasını +2 yap", "k": "wlvl", "n": 2},
+	{"t": "Demircide silahını +2 yap", "k": "wlvl", "n": 2},
 	{"t": "Yeşil Ovalar'da Ak Börü'yü (Lv.6) uyandır ve yen", "k": "boss", "b": "akboru"},
 	{"t": "Seviye 10 ol", "k": "lv", "n": 10},
 	{"t": "Kurak Bozkır'da Karabaş'ı (Lv.13) uyandır ve yen", "k": "boss", "b": "karabas"},
@@ -168,11 +217,20 @@ const TIPS := {
 	"start_key": "WASD ya da ok tuşlarıyla yürü, tekerlekle yakınlaştır. Boşluk ya da sol tık en yakın düşmana saldırır; art arda basınca 3'lü kombo yaparsın.",
 }
 
-const NAMES := ["Alpay", "Börü", "Tolga", "Kaya", "Sungur", "Toygar", "Aybike", "Bilge", "Doğan", "Ilgın", "Tuna", "Yağmur"]
+const NAMES := ["Alpay", "Boran", "Tolga", "Kaya", "Sungur", "Toygar", "Aybike", "Bilge", "Doğan", "Ilgın", "Tuna", "Yağmur"]
 
 const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı dene", "raid": "Rakip sancak askeri yen", "boss": "Bir bölge boss'unu yen",
 	"night": "Gece canavar avla", "item": "Nadir ya da üstü eşya bul", "msell": "Pazarda eşya sat"}
 
-const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["ayar", "Ayar"]]
+const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
+const CLAN_COST := 5000
 
-const VERSION := "4.1 (2D)"
+const VERSION := "5.0"
+
+## Karakter atlası adı: sınıf_ırkcinsiyet (ör. akinci_bm, simya_gf)
+static func sheet(cls: int, race: int, gen: int) -> String:
+	return CLASSES[cls].id + "_" + RACES[race].sk + ("f" if gen == 1 else "m")
+
+static func def_wpn(cls: int, race: int, k := 0) -> String:
+	var L: Array = WPN[cls * 2 + race]
+	return L[clampi(k, 0, L.size() - 1)][0]

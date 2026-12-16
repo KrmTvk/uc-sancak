@@ -18,10 +18,16 @@ var lift := 0.0          # çizimi yukarı kaldır (uçan ejder, binek üstü)
 var stand := "walk"      # duruş animasyonu (binekte "sit")
 var wolf := false
 var height := 52.0
+var wb: Sprite2D          # silahın gövde arkasındaki parçası
+var wf: Sprite2D          # silahın gövde önündeki parçası
+var wsh = null
+var wvis := ""
+var _an := "walk"
+var _idx := 0
 
 func setup(name: String, scale_ := 1.0) -> Actor:
 	sheet = Sheets.chars[name]
-	wolf = name == "wolf"
+	wolf = name == "wolf" or bool(sheet.get("q", false))
 	spr = Sprite2D.new()
 	spr.texture = sheet.tex
 	spr.region_enabled = true
@@ -37,6 +43,35 @@ func setup(name: String, scale_ := 1.0) -> Actor:
 	_show("walk", 0)
 	queue_redraw()
 	return self
+
+## Eldeki silahın görünümünü değiştirir ("" = silahsız).
+func set_weapon(vis: String) -> void:
+	if vis == wvis:
+		return
+	wvis = vis
+	wsh = Sheets.wpn(vis) if vis != "" else null
+	if wsh == null:
+		if wb != null:
+			wb.visible = false
+			wf.visible = false
+		return
+	if wb == null:
+		wb = _wspr()
+		wf = _wspr()
+		move_child(wb, spr.get_index())
+		move_child(wf, spr.get_index() + 1)
+	wb.texture = wsh.tex
+	wf.texture = wsh.tex
+	_show(_an, _idx)
+
+func _wspr() -> Sprite2D:
+	var s := Sprite2D.new()
+	s.region_enabled = true
+	s.centered = false
+	s.material = mat
+	s.scale = spr.scale
+	add_child(s)
+	return s
 
 func _draw() -> void:
 	draw_set_transform(Vector2(0, 1), 0, Vector2(1, .42))
@@ -81,6 +116,8 @@ func step(dt: float, moving: bool, speed := 1.0) -> void:
 		if wolf:
 			var base := 5 if speed > 1.15 else 0
 			_show("walk", base + int(fr) % 5)
+		elif stand == "walk" and int(sheet.anims.walk.n) < 9:
+			_show("walk", int(fr * .7) % int(sheet.anims.walk.n))
 		elif stand == "walk":
 			_show("walk", 1 + int(fr) % 8)
 		else:
@@ -94,3 +131,18 @@ func _show(an: String, idx: int) -> void:
 	var row: int = dir if int(a.rows) == 4 else 0
 	spr.region_rect = Rect2(a.x + idx * a.w, a.y + row * a.h, a.w, a.h)
 	spr.offset = Vector2(-a.ax, -a.ay - lift / sc)
+	_an = an
+	_idx = idx
+	if wsh != null:
+		for e in [[wb, "_b"], [wf, "_f"]]:
+			var s: Sprite2D = e[0]
+			var k: String = an + e[1]
+			if not wsh.anims.has(k):
+				s.visible = false
+				continue
+			var w: Dictionary = wsh.anims[k]
+			var wr: int = dir if int(w.rows) == 4 else 0
+			var wi: int = mini(idx, int(w.n) - 1)
+			s.visible = true
+			s.region_rect = Rect2(w.x + wi * w.w, w.y + wr * w.h, w.w, w.h)
+			s.offset = Vector2(-w.ax, -w.ay - lift / sc)

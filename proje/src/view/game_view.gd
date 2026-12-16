@@ -3,7 +3,7 @@ extends Node2D
 ## 2D dünya görünümü (yukarıdan, 3/4 bakış). Mantıktaki (Sim) durumu okur, hiçbir şeyi değiştirmez.
 ## Zemin bir gölgelendiriciyle çizilir; ağaç, ev, karakter gibi her şey y'ye göre sıralanır.
 
-const ATK := {"akinci": "slash", "yayci": "shoot", "simya": "spellcast"}
+const ATK := {"akinci": "slash", "yayci": "shoot", "simya": "thrust"}
 const ATK_T := {"slash": .34, "shoot": .5, "spellcast": .45, "thrust": .42}
 const MOB := {
 	"kurt": ["wolf", 1.0, {"sat": .2, "tint": Color(1.25, 1.25, 1.32)}],
@@ -324,7 +324,10 @@ func _build_town() -> void:
 	flags.append(flag)
 	# köylüler
 	for n in world.npcs:
-		var ac := Actor.new().setup(n.id + ("_b" if int(n.get("r", 0)) == 1 else ""))
+		var amb: bool = n.get("amb", false)
+		var ac := Actor.new().setup(n.get("sheet", n.id + ("_g" if int(n.get("r", 0)) == 1 else "")), 1.0 if amb else 1.12)
+		if amb:
+			ac.mat.set_shader_parameter("key_col", Color(DB.RACES[int(n.get("r", 0))].col).darkened(.3))
 		_add(ac, n.x, n.y)
 		npc_nodes.append({"node": ac, "n": n})
 	# köy süsleri
@@ -499,8 +502,7 @@ func _style(ac: Actor, o: Dictionary) -> void:
 func _make_mob(m: Dictionary) -> Actor:
 	if m.type == "asker":
 		var rc: int = int(m.get("race", 1 - int(sim.P.race) if sim.P != null else 1))
-		var ac := Actor.new().setup(DB.CLASSES[m.cls].id + ("_b" if rc == 1 else ""))
-		ac.mat.set_shader_parameter("key_col", Color(DB.BANNERS[m.ban].col))
+		var ac := _class_actor(int(m.cls), int(m.ban), rc, int(m.get("gen", 0)), DB.def_wpn(int(m.cls), rc, int(m.lv) / 8))
 		_style(ac, {"tint": Color(.92, .9, .86)})
 		return ac
 	var spec: Array = MOB.get(m.type, ["haydut", 1.0, {}])
@@ -508,9 +510,10 @@ func _make_mob(m: Dictionary) -> Actor:
 	_style(ac2, spec[2])
 	return ac2
 
-func _class_actor(cls: int, ban: int, race := 0) -> Actor:
-	var ac := Actor.new().setup(DB.CLASSES[cls].id + ("_b" if race == 1 else ""))
+func _class_actor(cls: int, ban: int, race := 0, gen := 0, vis := "") -> Actor:
+	var ac := Actor.new().setup(DB.sheet(cls, race, gen))
 	ac.mat.set_shader_parameter("key_col", Color(DB.BANNERS[ban].col))
+	ac.set_weapon(vis if vis != "" else DB.def_wpn(cls, race))
 	return ac
 
 func _ride(ac: Actor, on: bool) -> void:
@@ -538,19 +541,24 @@ func sync(dt: float) -> void:
 	var ref := Vector2(P.x, P.y) if live else cam.position
 	# oyuncu
 	if live:
-		if player_node == null or player_cls != P.cls * 10 + int(P.race):
+		var pk: int = P.cls * 100 + int(P.race) * 10 + int(P.gen)
+		if player_node == null or player_cls != pk:
 			if player_node:
 				player_node.queue_free()
-			player_node = _class_actor(P.cls, P.ban, int(P.race))
-			player_cls = P.cls * 10 + int(P.race)
+			player_node = _class_actor(P.cls, P.ban, int(P.race), int(P.gen))
+			player_cls = pk
 			ys.add_child(player_node)
 		var pn := player_node
 		pn.visible = true
 		pn.mat.set_shader_parameter("key_col", Color(DB.BANNERS[P.ban].col))
 		var e: Dictionary = P.eq
+		if e.get("sil") != null:
+			pn.set_weapon(String(e.sil.get("vis", DB.def_wpn(P.cls, int(P.race)))))
 		var gr: int = e.zir.r if e.get("zir") != null else 0
+		if e.get("sil") != null:
+			gr = maxi(gr, int(e.sil.r))
 		var gc: Color = RAR_GLOW[clampi(gr, 0, 3)]
-		if P.w >= 7:
+		if e.get("sil") != null and int(e.sil.get("p", 0)) >= 7:
 			gc = Color(DB.BANNERS[P.ban].col)
 			gc.a = .7
 		gc.a *= .55 + .25 * sin(t * 4.0)
@@ -593,9 +601,18 @@ func sync(dt: float) -> void:
 	_wave_flag()
 	# evcil hayvan
 	if sim.pet != null:
+		var pdef: Array = DB.PETS[int(sim.pet.race)][int(sim.pet.k)]
+		var pkey: String = str(sim.pet.id)
+		if pet_node != null and pet_node.get_meta("pk", "") != pkey:
+			pet_node.queue_free()
+			pet_node = null
 		if pet_node == null:
-			pet_node = Actor.new().setup("wolf", .55)
-			_style(pet_node, {"tint": Color(1.6, 1.05, .62)})
+			pet_node = Actor.new().setup("pet_" + pdef[0], pdef[4])
+			pet_node.set_meta("pk", pkey)
+			if int(sim.pet.r) > 0:
+				var gc: Color = Color(DB.PET_R[int(sim.pet.r)].c)
+				gc.a = .45
+				pet_node.mat.set_shader_parameter("glow_col", gc)
 			ys.add_child(pet_node)
 		pet_node.visible = true
 		pet_node.position = Vector2(sim.pet.x, sim.pet.y)
@@ -603,7 +620,16 @@ func sync(dt: float) -> void:
 		pet_node.step(dt, sim.pet.moving == 1, 1.5)
 	elif pet_node:
 		pet_node.visible = false
-	# canavarlar
+	# canavarlar: ad yalnız boss, asker ve en yakındaki canavarda; diğerlerinde ince can çubuğu
+	var near_id = null
+	if live:
+		var nb := 200.0 * 200.0
+		for m in sim.mobs:
+			if not m.dead and m.hp > 0:
+				var q: float = (m.x - P.x) * (m.x - P.x) + (m.y - P.y) * (m.y - P.y)
+				if q < nb:
+					nb = q
+					near_id = m.id
 	for m in sim.mobs:
 		if m.dead:
 			continue
@@ -626,8 +652,9 @@ func sync(dt: float) -> void:
 		var sp: float = m.spd / 140.0 * (2.0 if m.charge != null else 1.0)
 		ac.step(dt, m.get("moving", 0) == 1, sp)
 		ac.mat.set_shader_parameter("flash", .6 if m.hit > 0 else 0.0)
-		if live and d2 < 900.0 * 900.0 and (d2 < 260.0 * 260.0 or m.hp < m.maxHp or m.boss):
-			var lab := {"p": Vector2(m.x, m.y - ac.height - ac.lift - 6), "t": m.name + " " + str(m.lv), "c": _lv_col(m.lv), "boss": m.boss, "raid": m.raid}
+		var named: bool = m.boss or m.type == "asker" or m.id == near_id
+		if live and d2 < 900.0 * 900.0 and (named or m.hp < m.maxHp):
+			var lab := {"p": Vector2(m.x, m.y - ac.height - ac.lift - 6), "t": (m.name + " " + str(m.lv)) if named else "", "c": _lv_col(m.lv), "boss": m.boss, "raid": m.raid}
 			if m.hp < m.maxHp or m.boss:
 				lab["hp"] = float(m.hp) / m.maxHp
 			labels.append(lab)
@@ -669,7 +696,7 @@ func sync(dt: float) -> void:
 	# paralı askerler
 	for m in sim.mercs:
 		var mn: Actor = _node_for(m.id, func():
-			var ac := _class_actor(m.d.cls, P.ban, int(P.race))
+			var ac := _class_actor(m.d.cls, P.ban, int(P.race), randi() % 2)
 			_style(ac, {"tint": Color(1, .95, .88)})
 			return ac)
 		var rec: Dictionary = nodes[m.id]
@@ -687,11 +714,15 @@ func sync(dt: float) -> void:
 		for id in net.others:
 			var o: Dictionary = net.others[id]
 			var key: String = "net%d" % id
-			var sig: String = "%d|%d|%d" % [o.cls, o.ban, o.get("race", 0)]
+			var lk: PackedStringArray = str(o.look).split("|")
+			var ogen: int = int(lk[4]) if lk.size() > 5 else 0
+			var sig: String = "%d|%d|%d|%d" % [o.cls, o.ban, o.get("race", 0), ogen]
 			if nodes.has(key) and nodes[key].get("sig", "") != sig:
 				nodes[key].node.queue_free()
 				nodes.erase(key)
-			var on: Actor = _node_for(key, func(): return _class_actor(o.cls, o.ban, int(o.get("race", 0))))
+			var on: Actor = _node_for(key, func(): return _class_actor(o.cls, o.ban, int(o.get("race", 0)), ogen))
+			if lk.size() > 5 and lk[5] != "" and Sheets.wpn_idx.has(lk[5]):
+				on.set_weapon(lk[5])
 			var rec: Dictionary = nodes[key]
 			rec["sig"] = sig
 			rec.seen = true
@@ -699,7 +730,6 @@ func sync(dt: float) -> void:
 			on.visible = vis
 			on.position = Vector2(o.x, o.y)
 			on.face(o.f)
-			var lk: PackedStringArray = str(o.look).split("|")
 			var gcol := Color(0, 0, 0, 0)
 			if lk.size() > 1:
 				gcol = RAR_GLOW[clampi(int(lk[1]), 0, 3)]
@@ -720,7 +750,7 @@ func sync(dt: float) -> void:
 				_play_atk(on, o.act)
 			on.step(dt, o.mv == 1, 1.0)
 			if vis:
-				labels.append({"p": Vector2(o.x, o.y - on.height - on.lift - 6), "t": o.name + " Lv." + str(o.lv), "c": DB.BANNERS[o.ban].col, "hp": o.hp / o.mhp, "npc": true})
+				labels.append({"p": Vector2(o.x, o.y - on.height - on.lift - 6), "t": ("[" + String(o.get("clan", "")) + "] " if String(o.get("clan", "")) != "" else "") + o.name + " Lv." + str(o.lv), "c": DB.BANNERS[o.ban].col, "hp": o.hp / o.mhp, "npc": true})
 	# temizlik
 	var gone := []
 	for k in nodes:
@@ -744,13 +774,16 @@ func sync(dt: float) -> void:
 	for e in npc_nodes:
 		var n: Actor = e.node
 		n.visible = not in_dg
-		if live and U.dist(e.n, P) < 240:
-			n.face(atan2(P.y - e.n.y, P.x - e.n.x))
-		else:
-			n.dir = 2
-		n.step(dt, false)
-		if live and U.dist(e.n, P) < 320:
-			labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8", "npc": true})
+		n.position = Vector2(e.n.x, e.n.y)
+		if e.n.has("face"):
+			n.face(e.n.face)
+		n.step(dt, int(e.n.get("moving", 0)) == 1, .55)
+		var nd: float = U.dist(e.n, P) if live else 9999.0
+		if nd < 460:
+			var shop: bool = not e.n.get("amb", false)
+			labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
+			if e.n.has("say"):
+				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 26), "t": e.n.say, "c": "#2a1e14", "say": true})
 	# cevher damarları
 	for v in world.veins:
 		vein_nodes[v.id].visible = v.cd <= 0

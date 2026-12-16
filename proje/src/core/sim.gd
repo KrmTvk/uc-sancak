@@ -17,6 +17,16 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 		"move":
 			inp.x = c.x
 			inp.y = c.y
+			inp["man"] = Vector2(c.x, c.y)
+		"auto":
+			var k: String = c.get("k", "av")
+			auto[k] = not auto.get(k, false) if not c.has("on") else bool(c.on)
+			if k == "av" and not auto.av:
+				var mn: Vector2 = inp.get("man", Vector2.ZERO)
+				inp.x = mn.x
+				inp.y = mn.y
+				inp.atk = false
+			toast(("Oto Av" if k == "av" else "Oto Beceri") + (" açık" if auto[k] else " kapalı"), "#7dffb0" if auto[k] else "#cfc8d8")
 		"atk":
 			inp.atk = c.on
 		"face":
@@ -74,6 +84,9 @@ func do_action(a := "") -> Dictionary:
 		"talk":
 			var n = near_npc()
 			if n != null:
+				if n.get("amb", false):
+					npc_say(n, U.pick(DB.TALK.amb))
+					return {}
 				return {"open": n.id}
 	return {}
 
@@ -94,13 +107,15 @@ func act(a: String) -> Dictionary:
 			var it: Dictionary = P.inv[i]
 			if P.lv < ireq(it):
 				return r
+			if it.slot == "sil" and int(it.get("cls", P.cls)) != P.cls:
+				return {"msg": "Bu silahı yalnız " + DB.CLASSES[int(it.cls)].name + " kullanabilir", "ok": false}
 			P.inv.remove_at(i)
 			var old = P.eq.get(it.slot)
 			if old != null:
 				P.inv.insert(i, old)
 			P.eq[it.slot] = it
 			beep(660, .12, "triangle", .04, 200)
-			r = _ok(it.name + " takıldı")
+			r = _ok(iname(it) + " takıldı")
 		"uneq":
 			var it = P.eq.get(x)
 			if it == null or P.inv.size() >= DB.BAG:
@@ -138,7 +153,7 @@ func act(a: String) -> Dictionary:
 			stock.items.remove_at(int(x))
 			ev("bag_new", {})
 			beep(1000, .1, "triangle", .04, 200)
-			r = _ok(s.it.name + " çantana kondu")
+			r = _ok(iname(s.it) + " çantana kondu")
 		"buyshard":
 			var pr = shard_price()
 			if stock.sh < 1 or P.gold < pr:
@@ -211,7 +226,7 @@ func act(a: String) -> Dictionary:
 				return r
 			var it: Dictionary = P.inv.pop_at(i)
 			mk.append({"it": it, "price": int(round(ival(it) * m[0])), "p": m[2], "sold": false})
-			r = _ok(it.name + " tezgâhta")
+			r = _ok(iname(it) + " tezgâhta")
 		"unl":
 			var i = int(x)
 			if i >= mk.size() or mk[i].sold or P.inv.size() >= DB.BAG:
@@ -226,10 +241,64 @@ func act(a: String) -> Dictionary:
 			cash = 0
 			mk = mk.filter(func(l): return not l.sold)
 			beep(1200, .2, "triangle", .05, 300)
-		"upw", "upa":
-			var res = upgrade("w" if c == "upw" else "a")
-			if res[0] != "":
-				r = {"msg": res[0], "ok": res[1]}
+		"enh":
+			var res = enhance(x)
+			if res.has("msg"):
+				r = res
+		"pon":
+			var pp = pet_by(x)
+			if pp == null:
+				return r
+			P.pet_on = "" if P.pet_on == x else x
+			spawn_pet()
+			P.st = stats()
+			r = _ok(pet_name(pp) + (" yanında" if P.pet_on == x else " eve gönderildi"))
+		"feed":
+			r = feed_pet(x)
+		"pf":
+			var pp = pet_by(x)
+			if pp != null:
+				pp.f[y] = not pp.f.get(y, true)
+		"prel":
+			var pp = pet_by(x)
+			if pp == null:
+				return r
+			var g: int = DB.PET_R[int(pp.r)].price / 4
+			P.pets.erase(pp)
+			if P.pet_on == x:
+				P.pet_on = ""
+				spawn_pet()
+			P.gold += g
+			P.st = stats()
+			r = _ok(pet_name(pp) + " salındı (+" + U.fmt(g) + " altın)")
+		"buypet":
+			var i := int(x)
+			if not stock.has("pets") or i >= stock.pets.size():
+				return r
+			var pp: Dictionary = stock.pets[i]
+			var pr: int = DB.PET_R[int(pp.r)].price
+			if P.gold < pr or P.pets.size() >= DB.MAX_PETS:
+				return {"msg": "Yeterli altın yok" if P.gold < pr else "Pet yuvan dolu (en fazla " + str(DB.MAX_PETS) + ")", "ok": false}
+			P.gold -= pr
+			stock.pets.remove_at(i)
+			give_pet(pp)
+			r = _ok(pet_name(pp) + " senin!")
+		"buyyem":
+			var n := int(x)
+			if P.gold < 40 * n:
+				return r
+			P.gold -= 40 * n
+			add_mat("yem", n)
+			beep(1000, .08, "triangle", .04, 200)
+			r = _ok(str(n) + " Pet Yemi alındı")
+		"buymusk":
+			var pr: int = musk_price()
+			if P.gold < pr:
+				return r
+			P.gold -= pr
+			add_mat("musk")
+			beep(1000, .1, "triangle", .04, 200)
+			r = _ok("Koruma Muskası alındı")
 		"pot":
 			buy_pot(x, int(y))
 		"st":
@@ -333,8 +402,7 @@ func start_game(p: Dictionary, saved = null) -> void:
 		new_quest()
 	daily_check()
 	mobs = mobs.filter(func(o): return not o.boss and not o.raid and U.hyp(o.x - P.x, o.y - P.y) > 500)
-	if P.pet:
-		spawn_pet()
+	spawn_pet()
 	cam.x = P.x
 	cam.y = P.y
 	next_stone = 12.0
@@ -367,7 +435,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -396,7 +464,9 @@ func update(dt: float) -> void:
 	var live: bool = started and P != null
 	if live:
 		P.st = stats()
+		upd_auto(dt)
 		upd_player(dt)
+		upd_npcs(dt)
 		upd_gather(dt)
 		if mercs.size() > 0:
 			upd_mercs(dt)
@@ -482,3 +552,90 @@ func warm_up() -> void:
 		spawn_stone(false)
 	for i in 4:
 		populate()
+
+# ---------- oto av, oto beceri, oto iksir ----------
+## Oyuncu yön vermediği sürece en yakın düşmana yürür ve saldırır; açıksa
+## becerileri hazır oldukça kullanır, can ve mana azalınca iksir içer.
+var auto := {"av": false, "sk": false}
+var auto_tgt = null
+var _auto_pot := 0.0
+
+func upd_auto(dt: float) -> void:
+	if P.dead > 0:
+		return
+	_auto_pot -= dt
+	var st: Dictionary = P.st
+	if (auto.av or auto.sk) and _auto_pot <= 0:
+		if P.hp < st.maxHp * .38 and P.hpPot > 0:
+			use_pot("hp")
+			_auto_pot = 1.2
+		elif P.mp < st.maxMp * .2 and P.mpPot > 0:
+			use_pot("mp")
+			_auto_pot = 1.2
+	var man: Vector2 = inp.get("man", Vector2.ZERO)
+	if not auto.av:
+		if auto.sk:
+			_auto_skills(nearest(P.x, P.y, DB.CLASSES[P.cls].range + 30))
+		return
+	if man != Vector2.ZERO or (dg == null and world.in_town(P.x, P.y) and auto_tgt == null):
+		# elle yön verilince oto av bekler; köyde av yok
+		if man == Vector2.ZERO and world.in_town(P.x, P.y):
+			inp.x = 0.0
+			inp.y = 0.0
+			inp.atk = false
+		auto_tgt = null
+		return
+	var tg = auto_tgt
+	if tg == null or tg.get("dead", false) or float(tg.get("hp", 0)) <= 0 or U.hyp(tg.x - P.x, tg.y - P.y) > 1500:
+		tg = _auto_pick()
+		auto_tgt = tg
+	if tg == null:
+		inp.x = 0.0
+		inp.y = 0.0
+		inp.atk = false
+		return
+	var rng: float = DB.CLASSES[P.cls].range
+	var dx: float = tg.x - P.x
+	var dy: float = tg.y - P.y
+	var d: float = U.hyp(dx, dy) - float(tg.get("r", 16))
+	if d > rng * .8:
+		inp.x = dx / maxf(1.0, U.hyp(dx, dy))
+		inp.y = dy / maxf(1.0, U.hyp(dx, dy))
+		inp.atk = d < rng
+	else:
+		inp.x = 0.0
+		inp.y = 0.0
+		inp.atk = true
+		P.face = atan2(dy, dx)
+	if auto.sk and d < rng + 30:
+		_auto_skills(tg)
+
+func _auto_pick():
+	var best = null
+	var bd := 1400.0
+	for e in foes():
+		if dg == null and world.in_town(e.x, e.y):
+			continue
+		var d: float = U.hyp(e.x - P.x, e.y - P.y)
+		# boss'lar ve ongun bekçileri ancak çok yakınsa seçilir
+		if e.get("boss", false) and d > 300:
+			continue
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+func _auto_skills(tg) -> void:
+	if tg == null:
+		return
+	var c: Dictionary = DB.CLASSES[P.cls]
+	var hpk: float = P.hp / float(P.st.maxHp)
+	for i in 3:
+		var sk: Dictionary = c.sk[i]
+		if P.lv < sk.lv or P.skCd[i] > 0 or P.mp < sk.mp:
+			continue
+		# 3. beceriler savunma/şifa: can azalınca kullanılır
+		if i == 2 and P.cls != 1 and hpk > .65:
+			continue
+		use_skill(i)
+		return

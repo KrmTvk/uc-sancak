@@ -5,9 +5,9 @@ extends CanvasLayer
 
 signal cmd(c: Dictionary)
 signal ui_act(a: String)
-signal start_new(nm: String, ban: int, cls: int, race: int)
+signal start_new(nm: String, ban: int, cls: int, race: int, gen: int)
 signal start_continue
-signal chat_send(text: String)
+signal chat_send(text: String, ch: String)
 
 const OverlayScript := preload("res://src/ui/overlay.gd")
 const PadScript := preload("res://src/ui/pad.gd")
@@ -26,8 +26,9 @@ var status: Control
 var quest_box: PanelContainer
 var quest_lbl: RichTextLabel
 var zone_lbl: Label
-var top_btns: VBoxContainer
+var top_btns: BoxContainer
 var b_bag: Button
+var b_pet: Button
 var b_menu: Button
 var b_horse: Button
 var b_exit: Button
@@ -57,6 +58,10 @@ var go_btn: Button
 var cont_btn: Button
 var sel_ban = 0
 var sel_race = 0
+var sel_gen = 0
+var gen_row: HBoxContainer
+var pv: Control
+var pv_t := 0.0
 var sel_cls = 0
 var confirm_new = false
 var icons = {}
@@ -65,6 +70,11 @@ var bag_new := false
 var net: Net
 var b_chat: Button
 var chat_bar: PanelContainer
+var chat_ch := "g"
+var chat_rt: RichTextLabel
+var chat_tabs: HBoxContainer
+var chat_log := {"g": [], "r": [], "k": []}
+var chat_unread := {"g": 0, "r": 0, "k": 0}
 var chat_in: LineEdit
 
 func build(s: Sim, v: GameView) -> void:
@@ -237,11 +247,15 @@ func _build_hud() -> void:
 	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	zone_lbl.size = Vector2(240, 20)
 	root.add_child(zone_lbl)
-	top_btns = VBoxContainer.new()
+	top_btns = BoxContainer.new()
+	top_btns.vertical = true
 	top_btns.add_theme_constant_override("separation", 6)
 	root.add_child(top_btns)
 	b_bag = _icon_btn("bag")
 	b_bag.pressed.connect(func(): ui_act.emit("open:bag"))
+	b_pet = _icon_btn("", "Pet")
+	b_pet.add_theme_font_size_override("font_size", 14)
+	b_pet.pressed.connect(func(): ui_act.emit("open:pets"))
 	b_menu = _icon_btn("menu")
 	b_menu.pressed.connect(func(): ui_act.emit("open:menu"))
 	b_horse = _icon_btn("", "Bin")
@@ -253,9 +267,21 @@ func _build_hud() -> void:
 	b_chat = _icon_btn("", "Sohbet")
 	b_chat.add_theme_font_size_override("font_size", 12)
 	b_chat.pressed.connect(toggle_chat)
-	for b in [b_bag, b_menu, b_horse, b_exit, b_chat, b_snd]:
+	for b in [b_bag, b_pet, b_menu, b_horse, b_exit, b_chat, b_snd]:
 		top_btns.add_child(b)
 	chat_bar = PanelContainer.new()
+	chat_bar.add_theme_stylebox_override("panel", _sb(Color("#160f1ef2"), Color("#6a5288"), 12, 1, 10))
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 6)
+	chat_tabs = HBoxContainer.new()
+	cv.add_child(chat_tabs)
+	chat_rt = RichTextLabel.new()
+	chat_rt.bbcode_enabled = true
+	chat_rt.scroll_following = true
+	chat_rt.custom_minimum_size = Vector2(0, 190)
+	chat_rt.add_theme_font_size_override("normal_font_size", 14)
+	chat_rt.add_theme_font_size_override("bold_font_size", 14)
+	cv.add_child(chat_rt)
 	var ch := HBoxContainer.new()
 	chat_in = LineEdit.new()
 	chat_in.placeholder_text = "Mesajını yaz"
@@ -271,7 +297,14 @@ func _build_hud() -> void:
 	sb.pressed.connect(_send_chat)
 	ch.add_child(chat_in)
 	ch.add_child(sb)
-	chat_bar.add_child(ch)
+	var xb := Button.new()
+	xb.text = "×"
+	xb.focus_mode = Control.FOCUS_NONE
+	xb.custom_minimum_size = Vector2(42, 42)
+	xb.pressed.connect(toggle_chat)
+	ch.add_child(xb)
+	cv.add_child(ch)
+	chat_bar.add_child(cv)
 	chat_bar.visible = false
 	root.add_child(chat_bar)
 	boss_box = VBoxContainer.new()
@@ -322,6 +355,9 @@ func _build_hud() -> void:
 func toggle_chat() -> void:
 	chat_bar.visible = not chat_bar.visible
 	if chat_bar.visible:
+		chat_unread[chat_ch] = 0
+		_chat_tabs()
+		_chat_fill()
 		chat_in.grab_focus()
 	else:
 		chat_in.release_focus()
@@ -333,15 +369,62 @@ func _send_chat() -> void:
 	var t := chat_in.text.strip_edges()
 	chat_in.text = ""
 	if t != "":
-		chat_send.emit(t)
-	chat_bar.visible = false
+		chat_send.emit(t, chat_ch)
 	chat_in.release_focus()
+
+## Sohbet kanalları: Genel (herkes), Irk (yalnız kendi ırkın), Klan (yalnız klanın)
+func _chat_tabs() -> void:
+	for c in chat_tabs.get_children():
+		c.queue_free()
+	var rn: String = DB.RACES[int(sim.P.race)].name if sim.P != null else "Irk"
+	for e in [["g", "Genel"], ["r", rn], ["k", "Klan"]]:
+		var b := Button.new()
+		var n: int = chat_unread[e[0]]
+		b.text = e[1] + (" (" + str(n) + ")" if n > 0 and e[0] != chat_ch else "")
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(0, 36)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if e[0] == chat_ch:
+			b.theme_type_variation = "BtnP"
+		var k: String = e[0]
+		b.pressed.connect(func():
+			chat_ch = k
+			chat_unread[k] = 0
+			_chat_tabs()
+			_chat_fill())
+		chat_tabs.add_child(b)
+
+func _chat_fill() -> void:
+	chat_rt.clear()
+	var L: Array = chat_log[chat_ch]
+	if L.is_empty():
+		var hint := {"g": "Herkese açık sohbet.", "r": "Yalnız ırkının oyuncuları görür.", "k": "Yalnız klanın görür. Klan kurmak için Menü > Klan." if sim.P == null or String(sim.P.get("clan", "")) == "" else "Klan sohbeti."}
+		chat_rt.append_text("[color=#9a8fb0]" + hint[chat_ch] + "[/color]")
+		return
+	chat_rt.append_text("\n".join(L))
+
+func add_chat(ch: String, nm: String, col: Color, msg: String) -> void:
+	if not chat_log.has(ch):
+		ch = "g"
+	var safe: String = msg.replace("[", "(").replace("]", ")")
+	var line: String = ("[b][color=" + col.to_html() + "]" + nm.replace("[", "(") + ":[/color][/b] " if nm != "" else "[color=" + col.to_html() + "]") + safe + ("" if nm != "" else "[/color]")
+	chat_log[ch].append(line)
+	if chat_log[ch].size() > 60:
+		chat_log[ch].pop_front()
+	if chat_bar.visible and ch == chat_ch:
+		chat_rt.append_text(("\n" if chat_log[ch].size() > 1 else "") + line)
+	else:
+		chat_unread[ch] += 1
+		if chat_bar.visible:
+			_chat_tabs()
+	if not chat_bar.visible and ch != "k" or ch == "k":
+		on_event("chat", {"t": (nm + ": " if nm != "" else "") + msg, "c": col.to_html()})
 
 func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
 	var portrait = s.x < s.y * 1.05
 	var cw := minf(520, s.x - 20)
-	chat_bar.position = Vector2((s.x - cw) / 2, s.y * .36)
+	chat_bar.position = Vector2((s.x - cw) / 2, s.y * (.14 if portrait else .1))
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.custom_minimum_size.x = cw
 	mini.position = Vector2(s.x - 126, 8)
@@ -388,7 +471,9 @@ func update_hud() -> void:
 	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
-	b_chat.visible = net != null and net.online()
+	b_chat.visible = true
+	var un: int = chat_unread.g + chat_unread.r + chat_unread.k
+	b_chat.text = "Sohbet" + (" " + str(un) if un > 0 and not chat_bar.visible else "")
 	zone_lbl.add_theme_color_override("font_color", Color(DB.TIER_COL[P.zone]) if P.zone >= 0 else Color.WHITE)
 	b_horse.visible = P.horse and sim.dg == null
 	b_horse.text = "İn" if P.mount else "Bin"
@@ -429,6 +514,9 @@ func update_hud() -> void:
 
 func step(dt: float) -> void:
 	overlay.step(dt)
+	if start_screen.visible and pv != null:
+		pv_t += dt
+		pv.queue_redraw()
 	# eski satırlar 6 saniyede söner
 	var now := Time.get_ticks_msec()
 	var kids := log_box.get_children()
@@ -554,12 +642,23 @@ func _tile(it, a: String, sel: bool, slot := "") -> Button:
 	for k in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(k, s)
 	if it != null:
-		b.icon = icons[it.slot]
+		var wi = Sheets.wicon(String(it.get("vis", ""))) if it.slot == "sil" else null
+		b.icon = wi if wi != null else icons[it.slot]
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_theme_color_override("icon_normal_color", col)
-		b.add_theme_color_override("icon_hover_color", col.lightened(.2))
-		b.add_theme_color_override("icon_pressed_color", col)
+		var ic: Color = Color.WHITE if wi != null else col
+		b.add_theme_color_override("icon_normal_color", ic)
+		b.add_theme_color_override("icon_hover_color", ic.lightened(.2))
+		b.add_theme_color_override("icon_pressed_color", ic)
+		if int(it.get("p", 0)) > 0:
+			var pl = Label.new()
+			pl.text = "+" + str(it.p)
+			pl.add_theme_font_size_override("font_size", 12)
+			pl.add_theme_constant_override("outline_size", 4)
+			pl.add_theme_color_override("font_outline_color", Color.BLACK)
+			pl.add_theme_color_override("font_color", Color("#ffd34d"))
+			pl.position = Vector2(4, 0)
+			b.add_child(pl)
 		var l = Label.new()
 		l.text = str(it.il)
 		l.add_theme_font_size_override("font_size", 11)
@@ -684,6 +783,14 @@ func _part(p: Dictionary, w: float) -> Control:
 		bigmap.custom_minimum_size = Vector2(w, w)
 		return bigmap
 	if p.has("edit"):
+		if p.has("ph"):
+			var le = LineEdit.new()
+			le.custom_minimum_size = Vector2(0, 44)
+			le.placeholder_text = p.ph
+			le.max_length = 16
+			le.text = p.text
+			edit_nodes[p.edit] = le
+			return le
 		var t = TextEdit.new()
 		t.custom_minimum_size = Vector2(0, 70)
 		t.placeholder_text = "Kayıt kodunu buraya yapıştır"
@@ -724,38 +831,35 @@ func _build_start() -> void:
 	var t = Label.new()
 	t.text = "Üç Sancak"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 38)
+	t.add_theme_font_size_override("font_size", 34)
 	t.add_theme_color_override("font_color", Color("#ffd8a8"))
 	v.add_child(t)
-	var st = Label.new()
-	st.text = "İnsanlar ve Börüler ongun taşları için savaşıyor. Irkını ve sancağını seç, mühür taşlarını kır, Kül Ejderi'ni yen."
-	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st.add_theme_font_size_override("font_size", 14)
-	v.add_child(st)
-	var nl = Label.new()
-	nl.text = "Adın"
-	v.add_child(nl)
+	# üst: karakter önizlemesi + ad + cinsiyet
+	var top = HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	v.add_child(top)
+	pv = Control.new()
+	pv.custom_minimum_size = Vector2(112, 124)
+	pv.draw.connect(_draw_preview)
+	top.add_child(pv)
+	var tv = VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_theme_constant_override("separation", 4)
+	top.add_child(tv)
 	name_in = LineEdit.new()
 	name_in.max_length = 12
 	name_in.text = DB.NAMES.pick_random()
+	name_in.placeholder_text = "Adın"
 	name_in.custom_minimum_size.y = 42
-	v.add_child(name_in)
-	var rl = Label.new()
-	rl.text = "Irkın"
-	v.add_child(rl)
+	tv.add_child(name_in)
+	gen_row = HBoxContainer.new()
+	tv.add_child(gen_row)
 	race_row = HBoxContainer.new()
 	v.add_child(race_row)
-	var bl = Label.new()
-	bl.text = "Sancağın"
-	v.add_child(bl)
-	ban_row = HBoxContainer.new()
-	v.add_child(ban_row)
-	var cl = Label.new()
-	cl.text = "Sınıfın"
-	v.add_child(cl)
 	cls_row = HBoxContainer.new()
 	v.add_child(cls_row)
+	ban_row = HBoxContainer.new()
+	v.add_child(ban_row)
 	cont_btn = Button.new()
 	cont_btn.custom_minimum_size.y = 50
 	cont_btn.theme_type_variation = "BtnP"
@@ -818,20 +922,33 @@ func _render_opts() -> void:
 	for i in 2:
 		var rc: Dictionary = DB.RACES[i]
 		var rb = _opt(rc.name, rc.desc, i == sel_race, Color(rc.col), "")
-		rb.custom_minimum_size.y = 64
+		rb.custom_minimum_size.y = 60
 		rb.pressed.connect(func():
 			sel_race = i
 			_render_opts())
 		race_row.add_child(rb)
+	for c in gen_row.get_children():
+		c.queue_free()
+	var rcg: Dictionary = DB.RACES[sel_race]
+	for i in 2:
+		var gb = _opt(rcg.g[i], "Erkek" if i == 0 else "Kız", i == sel_gen, Color(rcg.col), "")
+		gb.custom_minimum_size.y = 62
+		gb.pressed.connect(func():
+			sel_gen = i
+			_render_opts())
+		gen_row.add_child(gb)
 	for c in ban_row.get_children():
 		c.queue_free()
 	for c in cls_row.get_children():
 		c.queue_free()
 	var acc = Color(DB.BANNERS[sel_ban].col)
 	set_accent(acc)
+	if pv != null:
+		pv.material = Sheets.key_mat(acc)
 	for i in 3:
 		var bn: Dictionary = DB.BANNERS[i]
-		var b = _opt(bn.name.split(" ")[0], bn.bonus, i == sel_ban, Color(bn.col), "")
+		var b = _opt(bn.name.split(" ")[0] + " Sancağı", bn.bonus, i == sel_ban, Color(bn.col), "")
+		b.custom_minimum_size.y = 56
 		b.pressed.connect(func():
 			sel_ban = i
 			_render_opts())
@@ -843,6 +960,36 @@ func _render_opts() -> void:
 			sel_cls = i
 			_render_opts())
 		cls_row.add_child(b)
+
+## Seçilen ırk, cinsiyet ve sınıfın yürüyen önizlemesi (silahıyla birlikte).
+func _draw_preview() -> void:
+	var nm: String = sheet_name(sel_cls, sel_race, sel_gen)
+	if not Sheets.chars.has(nm):
+		return
+	var w: Array = DB.WPN[sel_cls * 2 + sel_race][0]
+	var fr: int = 1 + int(pv_t * 9.0) % 8
+	var d: int = [2, 3, 0, 1][int(pv_t / 2.6) % 4]
+	var sc := 2.0
+	var base := Vector2(pv.size.x / 2, pv.size.y - 8)
+	pv.draw_set_transform(base + Vector2(0, 2), 0, Vector2(1, .4))
+	pv.draw_circle(Vector2.ZERO, 22, Color(0, 0, 0, .3))
+	pv.draw_set_transform(Vector2.ZERO)
+	var ws = Sheets.wpn(w[0])
+	var layers := []
+	if ws != null and ws.anims.has("walk_b"):
+		layers.append([ws.tex, ws.anims.walk_b])
+	layers.append([Sheets.chars[nm].tex, Sheets.chars[nm].anims.walk])
+	if ws != null and ws.anims.has("walk_f"):
+		layers.append([ws.tex, ws.anims.walk_f])
+	for L in layers:
+		var a: Dictionary = L[1]
+		var src := Rect2(a.x + mini(fr, int(a.n) - 1) * a.w, a.y + d * a.h, a.w, a.h)
+		var dst := Rect2(base - Vector2(a.ax, a.ay) * sc, Vector2(a.w, a.h) * sc)
+		pv.draw_texture_rect_region(L[0], dst, src, Color(1, 1, 1), false)
+	# pelerin (anahtar rengi) yerine sancak rengi: önizlemede gölge olarak kalır
+
+static func sheet_name(cls: int, race: int, gen: int) -> String:
+	return DB.CLASSES[cls].id + "_" + DB.RACES[race].sk + ("f" if gen == 1 else "m")
 
 func _fit_start() -> void:
 	if start_v == null:
@@ -869,4 +1016,4 @@ func _on_go() -> void:
 	var nm = name_in.text.strip_edges().substr(0, 12)
 	if nm == "":
 		nm = DB.NAMES.pick_random()
-	start_new.emit(nm, sel_ban, sel_cls, sel_race)
+	start_new.emit(nm, sel_ban, sel_cls, sel_race, sel_gen)

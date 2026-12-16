@@ -21,7 +21,7 @@ static func msg_part(m: Dictionary) -> Array:
 
 # ---------- eşya ----------
 static func item_line(sim: Sim, it: Dictionary) -> String:
-	return c(DB.RAR[it.r].c, b(esc(it.name))) + "\n[font_size=13]" + Sim.slot_name(it.slot) + " Lv." + str(it.il) + " · " + ", ".join(Sim.istats(it)) + "[/font_size]"
+	return c(DB.RAR[it.r].c, b(esc(Sim.iname(it)))) + "\n[font_size=13]" + Sim.slot_name(it.slot) + " Lv." + str(it.il) + " · " + ", ".join(Sim.istats(it)) + "[/font_size]"
 
 static func detail(sim: Sim, it: Dictionary) -> Array:
 	var P = sim.P
@@ -30,7 +30,9 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 	var worn: bool = cur != null and cur.id == it.id
 	var ok: bool = P.lv >= Sim.ireq(it)
 	var out = []
-	var s = c(R.c, b(esc(it.name))) + "\n" + Sim.slot_name(it.slot) + " · Lv." + str(it.il) + " · " + R.n + (" · takılı" if worn else "") + ("" if ok else " · " + c("#ff8a8a", "Lv." + str(Sim.ireq(it)) + " gerekir"))
+	var s = c(R.c, b(esc(Sim.iname(it)))) + "\n" + Sim.slot_name(it.slot) + " · Lv." + str(it.il) + " · " + R.n + (" · takılı" if worn else "") + ("" if ok else " · " + c("#ff8a8a", "Lv." + str(Sim.ireq(it)) + " gerekir"))
+	if it.slot == "sil" and int(it.get("cls", P.cls)) != P.cls:
+		s += " · " + c("#ff8a8a", DB.CLASSES[int(it.cls)].name + " silahı")
 	s += "\n" + "\n".join(Sim.istats(it))
 	if not worn and cur != null:
 		var a = Sim.imap(it)
@@ -76,11 +78,11 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 
 static func bag(sim: Sim, sel: String, m := {}) -> Array:
 	var P = sim.P
-	var out: Array = [{"h": "Çanta"}, {"p": "%d/%d eşya · %s altın. Basma seviyesi yuvada kalır, yeni eşya taksan da kaybolmaz." % [P.inv.size(), DB.BAG, U.fmt(P.gold)]}]
+	var out: Array = [{"h": "Çanta"}, {"p": "%d/%d eşya · %s altın" % [P.inv.size(), DB.BAG, U.fmt(P.gold)]}]
 	var eq = []
 	for s in DB.SLOTS:
 		var it = P.eq.get(s.k)
-		var up: int = P.w if s.k == "sil" else (P.a if s.k == "zir" else 0)
+		var up: int = int(it.get("p", 0)) if it != null else 0
 		eq.append({"lbl": s.n + (" +" + str(up) if up > 0 else ""), "it": it, "a": "sel:" + it.id if it != null else "", "sel": it != null and it.id == sel, "slot": s.k})
 	out.append({"eqrow": eq})
 	var g = []
@@ -111,36 +113,138 @@ static func bag(sim: Sim, sel: String, m := {}) -> Array:
 	return out
 
 # ---------- köylüler ----------
+static func npc_name(sim: Sim, id: String) -> String:
+	for n in sim.world.npcs:
+		if n.id == id and int(n.get("r", 0)) == int(sim.P.race):
+			return n.name
+	return id.capitalize()
+
+static func _enh_row(sim: Sim, it: Dictionary) -> Dictionary:
+	var P = sim.P
+	var n: int = int(it.get("p", 0))
+	var nm: String = c(DB.RAR[it.r].c, b(esc(Sim.iname(it))))
+	if n >= DB.MAX_PLUS:
+		return {"row": [nm + "\n[font_size=13]En üst seviye[/font_size]", ""]}
+	var cst = Sim.enh_cost(it)
+	var ok: bool = P.gold >= cst.g and P.shards >= cst.s
+	var risk: String = c("#7dffb0", "yanmaz") if int(it.r) == 0 else c("#ff6b6b", "başarısızsa YANAR")
+	return {"row": [nm + "\n[font_size=13]+" + str(n) + " → +" + str(n + 1) + " · %" + str(DB.ENH_RATE[n]) + " · " + U.fmt(cst.g) + " altın" + (" · " + str(cst.s) + " parça" if cst.s > 0 else "") + " · " + risk + "[/font_size]", ""],
+		"btns": [btn("Bas", "enh:" + it.id, ok, true)]}
+
 static func smith(sim: Sim, m := {}) -> Array:
 	var P = sim.P
-	var out: Array = [{"h": "Demirci Ural"}, {"p": "Basma seviyesi eşyaya değil yuvaya işlenir: yeni silah ya da zırh taksan da +'ların kaybolmaz. Burada eşya asla yanmaz; +7 ve üstünde başarısız olursa bir seviye düşer. +7 ve üstü için mühür parçası da gerekir; +7 silah sancak renginde parlar."}]
-	for e in [["w", "Silah yuvası", "upw"], ["a", "Zırh yuvası", "upa"]]:
-		var n: int = P[e[0]]
-		if n >= 12:
-			out.append({"row": [b(e[1] + " +12") + "\nEn üst seviye", ""]})
-			continue
-		var cst = Sim.up_cost(n)
-		var ok: bool = P.gold >= cst.g and P.shards >= cst.s
-		out.append({"row": [b(e[1] + " +" + str(n) + " → +" + str(n + 1)) + "\n[font_size=13]" + U.fmt(cst.g) + " altın" + (" · " + str(cst.s) + " parça" if cst.s > 0 else "") + " · başarı %" + str(DB.RATE[n]) + "[/font_size]", ""], "btns": [btn("Bas", e[2], ok, true)]})
-	out.append({"p": "Altın: " + b(U.fmt(P.gold)) + " · Mühür parçası: " + b(P.shards)})
+	var out: Array = [{"h": npc_name(sim, "demirci")}, {"p": "Her + eşyanın gücünü artırır. Normal eşya yanmaz; Nadir, Destansı ve Efsanevi eşya başarısız olursa yanar ve çantadan silinir. Koruma Muskası bir kez yanmayı önler."}]
 	out.append_array(msg_part(m))
+	var mk: int = int(P.mat.get("musk", 0))
+	out.append({"row": [c("#ffe08a", b("Koruma Muskası")) + "\n[font_size=13]elinde " + str(mk) + " · " + U.fmt(sim.musk_price()) + " altın[/font_size]", ""], "btns": [btn("Al", "buymusk", P.gold >= sim.musk_price())]})
+	out.append({"h3": "Takılı"})
+	for s in DB.SLOTS:
+		var it = P.eq.get(s.k)
+		if it != null:
+			out.append(_enh_row(sim, it))
+	var bag_items: Array = P.inv.duplicate()
+	bag_items.sort_custom(func(x, y): return Sim.ival(x) > Sim.ival(y))
+	if bag_items.size() > 0:
+		out.append({"h3": "Çantada"})
+		for it in bag_items:
+			out.append(_enh_row(sim, it))
+	out.append({"p": "Altın: " + b(U.fmt(P.gold)) + " · Mühür parçası: " + b(P.shards)})
 	return out
 
 static func shop(sim: Sim) -> Array:
 	var P = sim.P
-	var out: Array = [{"h": "Aktar Selvi"}, {"p": "Kırmızı iksir canının %40'ını, mavi iksir mananın %50'sini doldurur. Köyde can ve mana kendiliğinden hızla dolar."}]
+	var out: Array = [{"h": npc_name(sim, "aktar")}, {"p": "Kırmızı iksir canının %40'ını, mavi iksir mananın %50'sini doldurur. Köyde can ve mana kendiliğinden hızla dolar."}]
 	for e in [["hp", "Kırmızı iksir", 30, P.hpPot], ["mp", "Mavi iksir", 25, P.mpPot]]:
 		out.append({"row": [b(e[1]) + "\n[font_size=13]" + str(e[2]) + " altın · elinde " + str(e[3]) + "[/font_size]", ""], "btns": [btn("1 al", "pot:" + e[0] + ":1", P.gold >= e[2]), btn("5 al", "pot:" + e[0] + ":5", P.gold >= e[2] * 5, true)]})
+	var ny: int = int(P.mat.get("yem", 0))
+	out.append({"row": [c("#e8c890", b("Pet Yemi")) + "\n[font_size=13]40 altın · elinde " + str(ny) + " · " + str(DB.FEED_AUTO) + " yem yiyen pet ganimeti toplar[/font_size]", ""],
+		"btns": [btn("1 al", "buyyem:1", P.gold >= 40), btn("10 al", "buyyem:10", P.gold >= 400, true)]})
 	out.append({"p": "Altın: " + b(U.fmt(P.gold))})
 	return out
 
-static func market(sim: Sim, tab: int, m := {}) -> Array:
+# ---------- petler ----------
+static func pet_line(pp: Dictionary) -> String:
+	var d: Array = Sim.pet_def(pp)
+	var R: Dictionary = DB.PET_R[int(pp.r)]
+	return c(R.c, b(Sim.pet_name(pp))) + "\n[font_size=13]+%" + str(Sim.pet_bonus(pp)) + " " + DB.PET_BON[d[2]] + " · Lv." + str(pp.lv) + "[/font_size]"
+
+static func pets(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	var out: Array = [{"h": "Petler"}, {"p": "%d/%d pet · Yem: %d. Pet yaratıklardan, taşlardan ve onguntan düşer ya da Pazarcıdan alınır. %d yem yiyen pet yerdeki ganimeti kendisi toplar." % [P.pets.size(), DB.MAX_PETS, int(P.mat.get("yem", 0)), DB.FEED_AUTO]}]
+	out.append_array(msg_part(m))
+	if P.pets.is_empty():
+		out.append({"p": b("Henüz petin yok.") + " 4. seviyede ilk petin gelir."})
+	for pp in P.pets:
+		var on: bool = pp.id == P.pet_on
+		var fd: int = int(pp.food)
+		var auto: bool = fd >= DB.FEED_AUTO
+		var st: String = c("#7dffb0", "Oto toplama açık") if auto else ("Oto toplamaya " + str(DB.FEED_AUTO - fd) + " yem")
+		out.append({"row": [pet_line(pp) + "\n[font_size=13]" + ("Yanında · " if on else "") + st + "[/font_size]", ""],
+			"btns": [btn("Gönder" if on else "Çağır", "pon:" + pp.id, true, not on), btn("Besle", "feed:" + pp.id)]})
+		var acts = []
+		if auto:
+			acts.append(btn("Toplama ayarı", "pick:" + pp.id))
+		acts.append(btn("Sal (" + U.fmt(DB.PET_R[int(pp.r)].price / 4) + ")", "prel:" + pp.id))
+		out.append({"acts": acts})
+	return out
+
+## Oto toplama penceresi: nadirliğe göre neyin toplanacağını seçtirir.
+static func pickf(sim: Sim, id: String) -> Array:
+	var pp = sim.pet_by(id)
+	if pp == null:
+		return [{"h": "Oto Toplama"}, {"p": "Pet bulunamadı."}]
+	var out: Array = [{"h": "Oto Toplama"}, {"p": Sim.pet_name(pp) + " yerden neleri toplasın? İşaretli olanları toplar, gerisini sen yürüyerek alırsın."}]
+	for e in DB.PICK_F:
+		var on: bool = pp.f.get(e[0], true)
+		var col: String = DB.RAR[int(e[0])].c if e[0].is_valid_int() else "#f2c94c"
+		out.append({"row": [c(col, b(e[1])), ""], "btns": [btn("✓ Topla" if on else "Toplama", "pf:" + id + ":" + e[0], true, on)]})
+	out.append({"acts": [btn("Tamam", "pets", true, true)]})
+	return out
+
+static func market(sim: Sim, tab: int, m := {}, net = null) -> Array:
 	var P = sim.P
 	var open = 0
 	for l in sim.mk:
 		if not l.sold:
 			open += 1
-	var out: Array = [{"h": "Pazarcı Kerem"}, {"tabs": [["Satın al", "mtab:0", tab == 0], ["Tezgâhım" + (" (" + U.fmt(sim.cash) + ")" if sim.cash > 0 else ""), "mtab:1", tab == 1]]}]
+	var on: bool = net != null and net.online()
+	var out: Array = [{"h": npc_name(sim, "pazar")}, {"tabs": [["Satın al", "mtab:0", tab == 0], ["Oyuncu Pazarı", "mtab:2", tab == 2], ["Tezgâhım" + (" (" + U.fmt(sim.cash) + ")" if sim.cash > 0 else ""), "mtab:1", tab == 1]]}]
+	if tab == 2:
+		if not on:
+			out.append({"p": "Oyuncu pazarı için çevrimiçi ol (Menü > Ayar > Çok oyunculu). Çevrimdışıyken Tezgâhım'daki mallarını köylüler alır."})
+		else:
+			var ls: Array = net.listings.values()
+			ls.sort_custom(func(x, y): return int(x.r) > int(y.r) or (int(x.r) == int(y.r) and int(x.price) < int(y.price)))
+			out.append({"p": "%d ilan · %s altın. Diğer oyuncuların tezgâhları; aldığın eşya hemen çantana gelir." % [ls.size(), U.fmt(P.gold)]})
+			out.append_array(msg_part(m))
+			if ls.is_empty():
+				out.append({"p": b("Şu an kimse bir şey satmıyor.") + " Tezgâhına ilk sen eşya koy!"})
+			for l in ls:
+				var mine: bool = String(l.seller) == P.name and int(l.race) == int(P.race)
+				var it: Dictionary = l.it
+				out.append({"irow": it, "l": item_line(sim, it) + "\n[font_size=12]" + esc(String(l.seller)) + " · " + DB.RACES[int(l.race)].name + "[/font_size]",
+					"btns": [btn("Senin" if mine else U.fmt(int(l.price)), "mkbuy:" + str(l.lid), not mine and P.gold >= int(l.price) and P.inv.size() < DB.BAG, true)]})
+		return out
+	if tab == 1 and on:
+		var mine := []
+		for l in net.listings.values():
+			if String(l.seller) == P.name and int(l.race) == int(P.race):
+				mine.append(l)
+		out.append({"p": "Tezgâhın çevrimiçi pazarda: koyduğun eşyayı diğer oyuncular alır, para sen oyunda olmasan da gelir. En fazla 6 eşya."})
+		out.append_array(msg_part(m))
+		if mine.is_empty():
+			out.append({"p": b("Tezgâhın boş.")})
+		for l in mine:
+			out.append({"irow": l.it, "l": item_line(sim, l.it) + "\n[font_size=13]" + U.fmt(int(l.price)) + " altın · alıcı bekliyor[/font_size]", "btns": [btn("Geri al", "mkdel:" + str(l.lid), P.inv.size() < DB.BAG)]})
+		out.append({"h3": "Çantandan ekle"})
+		if P.inv.is_empty():
+			out.append({"p": "Çantan boş."})
+		for it in P.inv:
+			var bs = []
+			for j in DB.MULT.size():
+				bs.append(btn(DB.MULT[j][1] + " " + U.fmt(Sim.ival(it) * DB.MULT[j][0]), "mkadd:" + it.id + ":" + str(j), mine.size() < 6))
+			out.append({"irow": it, "l": item_line(sim, it), "btns": bs})
+		return out
 	if tab == 0:
 		out.append({"p": "Mallar %d dakika içinde yenilenir. Çanta: %d/%d · %s altın" % [ceili(sim.mk_t / 60.0), P.inv.size(), DB.BAG, U.fmt(P.gold)]})
 		for i in sim.stock.items.size():
@@ -150,6 +254,12 @@ static func market(sim: Sim, tab: int, m := {}) -> Array:
 		out.append({"row": [c("#d6a6ff", b("Mühür parçası")) + "\n[font_size=13]Elde " + str(sim.stock.sh) + " tane kaldı[/font_size]", ""], "btns": [btn(U.fmt(sp), "buyshard", sim.stock.sh > 0 and P.gold >= sp, true)]})
 		out.append({"row": [c("#7dffb0", b("Efsun Taşı")) + "\n[font_size=13]Eşyanın bonuslarını yeniden belirler · elde " + str(sim.stock.ef) + "[/font_size]", ""], "btns": [btn("900", "buyefsun", sim.stock.ef > 0 and P.gold >= 900, true)]})
 		out.append({"row": [c("#f2c94c", b("Beceri Kitabı")) + "\n[font_size=13]Beceriyi 10. seviyenin üstüne taşır · elde " + str(sim.stock.kt) + "[/font_size]", ""], "btns": [btn("1.600", "buykitap", sim.stock.kt > 0 and P.gold >= 1600, true)]})
+		if sim.stock.has("pets") and sim.stock.pets.size() > 0:
+			out.append({"h3": "Petler"})
+			for i in sim.stock.pets.size():
+				var pp: Dictionary = sim.stock.pets[i]
+				var pr: int = DB.PET_R[int(pp.r)].price
+				out.append({"row": [pet_line(pp), ""], "btns": [btn(U.fmt(pr), "buypet:" + str(i), P.gold >= pr and P.pets.size() < DB.MAX_PETS, true)]})
 		if not P.horse:
 			out.append({"row": [b("Binek kurt") + "\n[font_size=13]Sırtında %50 daha hızlı gidersin. Saldırınca inersin.[/font_size]", ""], "btns": [btn(U.fmt(DB.HORSE), "buyhorse", P.gold >= DB.HORSE, true)]})
 	else:
@@ -209,7 +319,41 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 		"gunluk": out.append_array(_daily(sim))
 		"basarim": out.append_array(_ach(sim))
 		"harita": out.append_array([{"map": true}, {"p": "Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Beyaz ok: sen."}])
+		"klan": out.append_array(_clan(sim, m))
 		_: out.append_array(_settings(sim, conf))
+	return out
+
+static func _clan(sim: Sim, m: Dictionary) -> Array:
+	var P = sim.P
+	var net = sim.get_meta("net", null)
+	var on: bool = net != null and net.online()
+	var out: Array = []
+	var cl: String = String(P.get("clan", ""))
+	if cl != "":
+		out.append({"h3": "Klan: " + esc(cl)})
+		var mem := []
+		if on:
+			for o in net.others.values():
+				if String(o.get("clan", "")) == cl:
+					mem.append(esc(o.name) + " Lv." + str(o.lv))
+		out.append({"p": "Çevrimiçi üyeler: " + (", ".join(mem) if mem.size() > 0 else "yalnız sen") + "\nSohbet penceresindeki Klan sekmesi yalnız klanına gider."})
+		out.append({"acts": [btn("Klandan ayrıl", "clan:leave")]})
+		return out
+	out.append({"p": "Bir klan kur ya da var olana katıl. Klan sohbeti yalnız klan üyelerine gider. Klanlar ırka özeldir. Kurmak " + U.fmt(DB.CLAN_COST) + " altın."})
+	out.append({"edit": "clan", "text": "", "ph": "Klan adı"})
+	out.append({"acts": [btn("Klan kur (" + U.fmt(DB.CLAN_COST) + ")", "clan:create", P.gold >= DB.CLAN_COST, true)]})
+	if not on:
+		out.append({"p": c("#ffb35c", "Çevrimdışısın: klanı yalnız sen görürsün. Çevrimiçi olunca diğer oyuncular katılabilir.")})
+		return out
+	out.append({"h3": "Klanlar"})
+	var any := false
+	for k in net.clans:
+		if int(k.race) != int(P.race):
+			continue
+		any = true
+		out.append({"row": [b(esc(String(k.name))) + "\n[font_size=13]" + str(k.n) + " üye · " + str(k.on) + " çevrimiçi · lider " + esc(String(k.leader)) + "[/font_size]", ""], "btns": [btn("Katıl", "clan:join:" + String(k.name), true, true)]})
+	if not any:
+		out.append({"p": "Irkında henüz klan yok, ilkini sen kur."})
 	return out
 
 static func _stats(sim: Sim) -> Array:
@@ -226,7 +370,7 @@ static func _stats(sim: Sim) -> Array:
 		["Ongunlar", str(sim.og_count()) + " / " + str(sim.ong.size()) + " ırkının (+%" + str(int(round(sim.og_count() * DB.ONGUN_B * 100))) + " XP ve altın) · ele geçirdiğin " + str(int(P.get("ogc", 0)))],
 		["Can", st.maxHp], ["Mana", st.maxMp], ["Saldırı", int(round(st.atk))], ["Hasar azaltma", "%" + str(int(round((1 - st.dr) * 100)))], ["Kritik", "%" + str(int(round(st.crit * 100)))],
 		["Saldırı hızı", "+%" + str(int(round((cl.cd / st.cd - 1) * 100)))], ["Beceri gücü", "+%" + str(int(round((st.skm - 1) * 100)))], ["Can çalma", "%" + str(int(st.g.ls))],
-		["XP / altın bonusu", "+%" + str(int(st.g.xp)) + " / +%" + str(int(st.g.gold))], ["Silah / zırh yuvası", "+" + str(P.w) + " / +" + str(P.a)], ["Kırılan taş", P.stones],
+		["XP / altın bonusu", "+%" + str(int(st.g.xp)) + " / +%" + str(int(st.g.gold))], ["Irk / cinsiyet", DB.RACES[P.race].name + " · " + DB.RACES[P.race].g[P.gen]], ["Kırılan taş", P.stones],
 		["Yenilen canavar / boss", U.fmt(P.kills) + " / " + str(P.bosses)], ["Unvan", P.title if P.title != "" else "Henüz yok"], ["Ana hikâye", str(mini(sim.mq.i, DB.MQ.size())) + " / " + str(DB.MQ.size())],
 		["Bölge hakimiyeti", "%" + str(int(sim.control))]]
 	for r in rows:

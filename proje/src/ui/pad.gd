@@ -42,6 +42,11 @@ func _layout() -> void:
 	else:
 		buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
 		buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
+	# oto av ve oto beceri düğmeleri: saldırı kümesinin üstünde
+	var oy: float = ay - (176 if portrait else 150)
+	var ox: float = ax - (118 if portrait else 214)
+	buttons.append({"id": "aav", "c": Vector2(ox, oy), "r": 21.0})
+	buttons.append({"id": "ask", "c": Vector2(ox - 50, oy + 2), "r": 21.0})
 	var ca = sim.cur_action() if sim != null else null
 	if ca != null:
 		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
@@ -69,6 +74,10 @@ func _press(id: String) -> void:
 			cmd.emit({"c": "pot", "k": "mp"})
 		"act":
 			cmd.emit({"c": "action"})
+		"aav":
+			cmd.emit({"c": "auto", "k": "av"})
+		"ask":
+			cmd.emit({"c": "auto", "k": "sk"})
 
 func _release(id: String) -> void:
 	if id == "atk":
@@ -218,6 +227,11 @@ func _draw() -> void:
 					draw_arc(b.c, b.r - 4, -PI / 2, -PI / 2 + TAU * cd, 32, Color(0, 0, 0, .55), 8)
 				var col = Color(.6, .6, .6) if lock else (Color("#8ab8ff") if lowmp else Color.WHITE)
 				_label(b.c, (sk.n + "\nLv." + str(sk.lv)) if lock else sk.n.replace(" ", "\n"), 12, col)
+			"aav", "ask":
+				var on: bool = sim.auto.get("av" if b.id == "aav" else "sk", false)
+				var pulse: float = .5 + .5 * sin(sim.t * 5.0) if on else 0.0
+				_circle(b.c, b.r, Color(.1, .45, .25, .85) if on else Color(.12, .09, .16, .7), Color(.5, 1, .7, .6 + .4 * pulse) if on else Color(1, 1, 1, .35), 3 if on else 2)
+				_label(b.c, "Oto\nAv" if b.id == "aav" else "Oto\nBeceri", 11, Color.WHITE if on else Color(.85, .85, .85))
 			"hp":
 				_circle(b.c, b.r, Color(.5, .1, .1, .75), Color(1, .5, .5, .6))
 				_label(b.c, "Can\n" + str(P.hpPot), 12)

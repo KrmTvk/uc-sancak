@@ -97,17 +97,35 @@ func mq_check() -> void:
 	if mq.i >= DB.MQ.size() or P == null:
 		return
 	var q: Dictionary = DB.MQ[mq.i]
-	if (q.k == "lv" and P.lv >= q.n) or (q.k == "wlvl" and P.w >= q.n) or (q.k == "zone" and P.zone == q.n):
+	if (q.k == "lv" and P.lv >= q.n) or (q.k == "wlvl" and P.eq.get("sil") != null and int(P.eq.sil.get("p", 0)) >= q.n) or (q.k == "zone" and P.zone == q.n):
 		mq_done()
 
 # ---------- eşyalar ----------
 func mk_item(slot: String, il: int, r: int, cls: int) -> Dictionary:
+	return mk_item_for(slot, il, r, cls, P.race if P != null else 0)
+
+## Silahın görünümü: nadirlik arttıkça listenin sonundaki gösterişli silahlar çıkar.
+static func wpn_pick(cls: int, race: int, r: int) -> Array:
+	var L: Array = DB.WPN[cls * 2 + race]
+	var n := L.size()
+	var lo: int = [0, 1, 2, n - 2][r]
+	var hi: int = [1, 2, n - 2, n - 1][r]
+	return L[U.ri(lo, hi)]
+
+func mk_item_for(slot: String, il: int, r: int, cls: int, race: int) -> Dictionary:
 	var R: Dictionary = DB.RAR[r]
 	_iid += 1
-	var it = {"id": "i" + String.num_int64(_iid, 36), "slot": slot, "il": il, "r": r, "bon": []}
-	var nb: String = U.pick(DB.INAME.sil[cls] if slot == "sil" else DB.INAME[slot])
+	var it = {"id": "i" + String.num_int64(_iid, 36), "slot": slot, "il": il, "r": r, "bon": [], "p": 0}
+	var nb: String
+	if slot == "sil":
+		var w: Array = wpn_pick(cls, race, r)
+		it["vis"] = w[0]
+		it["cls"] = cls
+		nb = w[1]
+	else:
+		nb = U.pick(DB.INAME[slot])
 	var pre: String = U.pick(DB.IPRE[r])
-	it["name"] = (pre + " " if pre != "" else "") + nb
+	it["name"] = (pre + " " if pre != "" and not nb.begins_with(pre) else "") + nb
 	if slot == "sil":
 		it["base"] = int(round((3 + il * 1.5) * R.m))
 	elif slot == "zir":
@@ -136,24 +154,53 @@ func roll_r(w: Array) -> int:
 		r += 1
 	return r
 
+## Efsanevi çok nadir: sıradan canavarda binde 3 civarı, boss'larda daha sık.
 func roll_item(lv: int, boost := 0) -> Dictionary:
-	var tbl = [[70, 22, 7, 1], [40, 38, 18, 4], [0, 45, 40, 15], [0, 0, 55, 45]]
+	var tbl = [[78, 18, 3.7, .3], [55, 33, 10, 2], [20, 50, 24, 6], [0, 35, 45, 20]]
 	var r = roll_r(tbl[mini(3, boost)])
-	return mk_item(U.pick(DB.SLOTS).k, clampi(lv + U.ri(-1, 1), 1, DB.MAX_LV), r, P.cls if P != null else 0)
+	var cls: int = P.cls if P != null else 0
+	if randf() < .25:
+		cls = U.ri(0, 2)
+	return mk_item(U.pick(DB.SLOTS).k, clampi(lv + U.ri(-1, 1), 1, DB.MAX_LV), r, cls)
+
+## Eski kayıtlardaki eşyaları yeni düzene getirir (görünüm, sınıf, + seviyesi).
+func fix_item(it: Dictionary, p: Dictionary) -> void:
+	if not it.has("p"):
+		it["p"] = 0
+	it.p = int(it.p)
+	if it.slot == "sil" and not it.has("vis"):
+		var w: Array = wpn_pick(int(p.cls), int(p.race), int(it.r))
+		it["vis"] = w[0]
+		it["cls"] = int(p.cls)
+		var pre: String = U.pick(DB.IPRE[int(it.r)])
+		it["name"] = (pre + " " if pre != "" else "") + w[1]
+		it.base = int(round((3 + it.il * 1.5) * DB.RAR[it.r].m))
+	elif it.slot == "zir" and it.has("base"):
+		it.base = int(round((15 + it.il * 7) * DB.RAR[it.r].m))
+		it.def = int(round((2 + it.il * .9) * DB.RAR[it.r].m))
+	elif it.slot == "kas" and it.has("base"):
+		it.base = int(round((8 + it.il * 4) * DB.RAR[it.r].m))
+		it.def = int(round((1 + it.il * .5) * DB.RAR[it.r].m))
+
+static func iname(it: Dictionary) -> String:
+	var pl: int = int(it.get("p", 0))
+	return it.name + (" +" + str(pl) if pl > 0 else "")
 
 static func ival(it: Dictionary) -> int:
-	return int(round((20 + it.il * 12) * [1, 2, 4, 8][it.r]))
+	var pm: float = DB.PLUS_M[clampi(int(it.get("p", 0)), 0, DB.MAX_PLUS)]
+	return int(round((20 + it.il * 12) * DB.RAR[it.r].v * pm * pm))
 
 static func ireq(it: Dictionary) -> int:
 	return maxi(1, it.il - 2)
 
 static func imap(it: Dictionary) -> Dictionary:
 	var o = {}
+	var pm: float = DB.PLUS_M[clampi(int(it.get("p", 0)), 0, DB.MAX_PLUS)]
 	if it.slot == "sil":
-		o["atkF"] = it.base
+		o["atkF"] = int(round(it.base * pm))
 	elif it.has("base"):
-		o["hpF"] = it.base
-		o["def"] = it.def
+		o["hpF"] = int(round(it.base * pm))
+		o["def"] = int(round(it.def * pm))
 	for b in it.bon:
 		o[b[0]] = o.get(b[0], 0) + b[1]
 	return o
@@ -698,7 +745,11 @@ func ach_value(key: String) -> int:
 		"bk":
 			return P.bk.size()
 		"up":
-			return maxi(P.w, P.a)
+			var mx := 0
+			for k in P.eq:
+				if P.eq[k] != null:
+					mx = maxi(mx, int(P.eq[k].get("p", 0)))
+			return mx
 		"leg":
 			for k in P.eq:
 				if P.eq[k] != null and P.eq[k].r == 3:
@@ -729,30 +780,56 @@ func check_ach() -> void:
 			beep(880, .4, "triangle", .05, 440)
 
 # ---------- demirci, aktar, pazar ----------
-static func up_cost(n: int) -> Dictionary:
-	return {"g": int(round(80 * pow(n + 1, 1.7))), "s": n - 5 if n >= 6 else 0}
+## Eşya basma bedeli: eşyanın değerine ve + seviyesine göre artar.
+static func enh_cost(it: Dictionary) -> Dictionary:
+	var n: int = int(it.get("p", 0))
+	var base: float = (20 + it.il * 12) * DB.RAR[it.r].v
+	return {"g": int(round(base * (.35 + .3 * n) + 40 * pow(n + 1, 1.6))), "s": maxi(0, n - 4)}
 
-func upgrade(k: String) -> Array:
-	var n: int = P[k]
-	if n >= 12:
-		return ["", false]
-	var c = up_cost(n)
+## Eşyayı bir + basamak yukarı basmayı dener. Nadir ve üstü eşya başarısızlıkta
+## yanar (çantadan silinir); Koruma Muskası varsa muska yanar, eşya kalır.
+func enhance(id: String) -> Dictionary:
+	var it = find_item(id)
+	if it == null:
+		return {}
+	var n: int = int(it.get("p", 0))
+	if n >= DB.MAX_PLUS:
+		return {"msg": "Bu eşya en yüksek seviyede (+" + str(n) + ")", "ok": false}
+	var c = enh_cost(it)
 	if P.gold < c.g or P.shards < c.s:
-		return ["", false]
+		return {"msg": "Yeterli altın ya da parça yok", "ok": false}
 	P.gold -= c.g
 	P.shards -= c.s
 	q_prog("up")
-	var nm = "Silah" if k == "w" else "Zırh"
-	if randf() * 100 < DB.RATE[n]:
-		P[k] += 1
+	if randf() * 100 < DB.ENH_RATE[n]:
+		it.p = n + 1
 		beep(880, .3, "triangle", .06, 500)
-		return ["Başarılı! " + nm + " artık +" + str(P[k]), true]
-	elif n >= 7:
-		P[k] -= 1
-		beep(160, .4, "sawtooth", .05, -80)
-		return ["Başarısız, " + nm.to_lower() + " +" + str(P[k]) + " seviyesine düştü.", false]
-	beep(200, .3, "square", .04, -60)
-	return ["Başarısız, " + nm.to_lower() + " +" + str(n) + " olarak kaldı.", false]
+		ev("enh", {"ok": true})
+		return {"msg": "Başarılı! " + iname(it), "ok": true}
+	if int(it.r) == 0:
+		beep(200, .3, "square", .04, -60)
+		ev("enh", {"ok": false})
+		return {"msg": "Başarısız. " + iname(it) + " olarak kaldı.", "ok": false}
+	if int(P.mat.get("musk", 0)) > 0:
+		P.mat.musk -= 1
+		beep(300, .35, "triangle", .05, -120)
+		ev("enh", {"ok": false})
+		return {"msg": "Başarısız! Koruma Muskası yandı, eşya kurtuldu.", "ok": false}
+	# eşya yanar
+	var nm: String = iname(it)
+	var i: int = P.inv.find(it)
+	if i >= 0:
+		P.inv.remove_at(i)
+	else:
+		for k in P.eq.keys():
+			if P.eq[k] == it:
+				P.eq.erase(k)
+	if not P.eq.has("sil") or P.eq.sil == null:
+		P.eq["sil"] = mk_item_for("sil", 1, 0, P.cls, P.race)
+	P.st = stats()
+	beep(140, .5, "sawtooth", .06, -90)
+	ev("enh", {"ok": false, "burn": true})
+	return {"msg": nm + " yandı ve yok oldu!", "ok": false, "burn": true}
 
 func buy_pot(k: String, n: int) -> void:
 	var p = (30 if k == "hp" else 25) * n
@@ -774,7 +851,14 @@ func refresh_stock() -> void:
 	for i in 6:
 		var it = mk_item(U.pick(DB.SLOTS).k, clampi(L + U.ri(-2, 2), 1, DB.MAX_LV), roll_r([25, 45, 25, 5]), P.cls)
 		items.append({"it": it, "price": int(round(ival(it) * 1.6))})
-	stock = {"items": items, "sh": 3, "ef": 2, "kt": 1}
+	var pets = []
+	for i in 3:
+		var w := U.rnd(0, 100)
+		var r := 0 if w < 70 else (1 if w < 95 else 2)
+		if i == 2 and r == 0:
+			r = 1
+		pets.append(mk_pet(randi() % 10, r, P.race))
+	stock = {"items": items, "sh": 3, "ef": 2, "kt": 1, "pets": pets}
 	mk_t = 180.0
 
 func market_tick() -> void:
@@ -818,13 +902,13 @@ func _og_lv(o: Dictionary) -> int:
 	return clampi(P.lv + 1, L[0], L[1] + 2)
 
 func _og_soldiers(o: Dictionary, race: int, n: int, key: String, R: float) -> void:
-	var names := ["Bekçisi", "Okçusu", "Kamı"]
+	var names := ["Bekçisi", "Okçusu", "Büyücüsü"]
 	for i in n:
 		var a := i * TAU / n + randf() * .5
 		var cl := 1 if i % 3 == 1 else U.ri(0, 2)
 		var x: float = o.x + cos(a) * R
 		var y: float = o.y + sin(a) * R * .8
-		var m = mk_mob("asker", x, y, _og_lv(o), {"race": race, "ban": U.ri(0, 2), "cls": cl, "ranged": cl != 0,
+		var m = mk_mob("asker", x, y, _og_lv(o), {"race": race, "gen": randi() % 2, "ban": U.ri(0, 2), "cls": cl, "ranged": cl != 0,
 			"name": DB.RACES[race].name + " " + names[cl]})
 		m[key] = int(o.id)
 		m.hx = o.x + cos(a) * 60
@@ -900,6 +984,8 @@ func og_capture(o: Dictionary) -> void:
 	P.gold += g
 	gain_xp(U.xp_need(P.lv) * .18)
 	P.ogc = int(P.get("ogc", 0)) + 1
+	if randf() < .25:
+		drop(o.x, o.y + 30, "pet", roll_pet(1))
 	toast(o.name + " ongunu artık " + DB.RACES[me].pl + "ın!", DB.RACES[me].col)
 	log_("+" + str(g) + " altın. Her ongun ırkına %4 XP ve altın verir.")
 	burst(o.x, o.y - 40, DB.RACES[me].col, 30, 260, 4)
@@ -927,3 +1013,40 @@ func set_ongun(i: int, r: int, announce := true) -> void:
 			toast(o.name + " ongunu düştü", DB.RACES[r].col)
 		if not og_online():
 			ev("ongun", {"i": i, "r": r})
+
+func musk_price() -> int:
+	return 900 + P.lv * 45
+
+
+# ---------- pet eylemleri ----------
+func pet_by(id: String):
+	for p in P.pets:
+		if p.id == id:
+			return p
+	return null
+
+## Besle: Pet Yemi ya da herhangi bir balık. Her 5 yemde pet bir seviye atlar.
+func feed_pet(id: String) -> Dictionary:
+	var p = pet_by(id)
+	if p == null:
+		return {}
+	var food := ""
+	for k in ["yem", "f_sazan", "f_alabalik", "f_yayin", "f_altin"]:
+		if int(P.mat.get(k, 0)) > 0:
+			food = k
+			break
+	if food == "":
+		return {"msg": "Yemin yok. Aktardan Pet Yemi al ya da balık tut.", "ok": false}
+	P.mat[food] -= 1
+	p.food = int(p.food) + 1
+	var msg := pet_name(p) + " doydu (" + str(p.food) + ")"
+	if p.food % 5 == 0 and int(p.lv) < 10:
+		p.lv = int(p.lv) + 1
+		msg = pet_name(p) + " seviye " + str(p.lv) + "!"
+	beep(900, .12, "triangle", .04, 200)
+	if p.food == DB.FEED_AUTO:
+		toast("Otomatik Toplama açıldı!", "#7dffb0")
+		ev("pet_auto", {"id": p.id})
+		msg = pet_name(p) + " artık yerdeki ganimeti topluyor"
+	P.st = stats()
+	return {"msg": msg, "ok": true}

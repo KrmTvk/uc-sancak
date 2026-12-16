@@ -100,8 +100,40 @@ func _init() -> void:
 		sim.market_tick()
 	r = sim.act("cash")
 	check("market cash", r.get("ok", false), r)
-	r = sim.act("upw")
+	var wpn0: Dictionary = P.eq.sil
+	P.gold += 100000
+	r = sim.act("enh:" + wpn0.id)
 	check("smith", r.has("msg"), r)
+	# nadir eşya başarısızlıkta yanar; muska varsa kurtulur
+	var rit: Dictionary = sim.mk_item_for("sil", 5, 1, P.cls, P.race)
+	P.inv.append(rit)
+	rit.p = 8
+	P.shards += 50
+	var burned := false
+	for i in 40:
+		if sim.find_item(rit.id) == null:
+			burned = true
+			break
+		rit.p = 8
+		sim.act("enh:" + rit.id)
+	check("burn rare", burned)
+	var nit: Dictionary = sim.mk_item_for("sil", 5, 0, P.cls, P.race)
+	P.inv.append(nit)
+	for i in 30:
+		nit.p = 8
+		sim.act("enh:" + nit.id)
+	check("normal never burns", sim.find_item(nit.id) != null)
+	var lit: Dictionary = sim.mk_item_for("sil", 10, 3, P.cls, P.race)
+	var cit: Dictionary = sim.mk_item_for("sil", 10, 0, P.cls, P.race)
+	check("legendary 10x", float(lit.base) / float(cit.base) > 8.0, [lit.base, cit.base])
+	check("weapon vis", Sheets.wpn_idx.is_empty() or lit.has("vis"), lit)
+	P.mat["musk"] = 3
+	var mit: Dictionary = sim.mk_item_for("zir", 5, 2, P.cls, P.race)
+	P.inv.append(mit)
+	for i in 3:
+		mit.p = 8
+		sim.act("enh:" + mit.id)
+	check("musk saves", sim.find_item(mit.id) != null, P.mat.musk)
 	sim.act("pot:hp:5")
 	check("potions", P.hpPot >= 10)
 	P.sp = 5
@@ -169,6 +201,47 @@ func _init() -> void:
 		if sim.war == null:
 			break
 	check("war won", P.warWin == 1, P.warWin)
+	# petler
+	var pp: Dictionary = sim.mk_pet(0, 2, P.race)
+	var spd0: float = P.st.spd
+	sim.give_pet(pp)
+	sim.act("pon:" + pp.id)
+	if P.pet_on != pp.id:
+		sim.act("pon:" + pp.id)
+	P.st = sim.stats()
+	check("pet active", P.pet_on == pp.id and sim.pet != null, P.pet_on)
+	check("pet bonus", Sim.pet_bonus(pp) >= 10.0, Sim.pet_bonus(pp))
+	P.mat["yem"] = 20
+	for i in DB.FEED_AUTO:
+		sim.act("feed:" + pp.id)
+	check("pet fed auto", int(pp.food) >= DB.FEED_AUTO and int(pp.lv) >= 3, [pp.food, pp.lv])
+	sim.act("pf:" + pp.id + ":0")
+	check("pet filter", pp.f["0"] == false)
+	var it0: Dictionary = sim.mk_item_for("kas", 3, 0, P.cls, P.race)
+	var it1: Dictionary = sim.mk_item_for("kas", 3, 1, P.cls, P.race)
+	check("pick filter", not Sim.pick_ok(pp, {"type": "item", "v": it0}) and Sim.pick_ok(pp, {"type": "item", "v": it1}))
+	P.gold += 100000
+	var np0: int = P.pets.size()
+	r = sim.act("buypet:0")
+	check("buy pet", P.pets.size() == np0 + 1, r)
+	# oto av: köy dışında en yakın canavara yürüyüp öldürmeli
+	P.x = DB.CX + 900
+	P.y = DB.CY - 300
+	P.hp = P.st.maxHp
+	var k0: int = P.kills
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
+	sim.apply_cmd({"c": "auto", "k": "av", "on": true})
+	sim.apply_cmd({"c": "auto", "k": "sk", "on": true})
+	for i in 1800:
+		sim.update(1.0 / 30.0)
+		sim.events.clear()
+		if P.dead > 0:
+			P.dead = 0.0
+			P.hp = P.st.maxHp
+	check("auto hunt kills", P.kills > k0 + 2, P.kills - k0)
+	sim.apply_cmd({"c": "auto", "k": "av", "on": false})
+	sim.apply_cmd({"c": "auto", "k": "sk", "on": false})
+	check("auto off stops", sim.inp.atk == false and sim.inp.x == 0.0)
 	# zindan
 	P.x = DB.CX
 	P.y = DB.CY
@@ -210,7 +283,7 @@ func _init() -> void:
 	P = sim.P
 	var ob: Dictionary = sim.world.towns[1]
 	check("börü starts in oba", U.hyp(P.x - ob.x, P.y - ob.y) < ob.r and sim.in_town(), [P.x, P.y])
-	check("oba name", sim.town_name() == "Kara Oba", sim.town_name())
+	check("oba name", sim.town_name() == DB.RACES[1].town, sim.town_name())
 	check("onguns init", sim.ong.size() == 6 and sim.og_count() == 3, sim.og_count())
 	# düşman köyünün kapısı kapalı: Ak Yurt'un güney kapısından girmeye çalış
 	P.x = DB.CX + 2

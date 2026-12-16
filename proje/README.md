@@ -1,6 +1,17 @@
 # Üç Sancak (Godot, 2D)
 
-Üç sancaklı, açık dünyalı bir aksiyon RPG. Sürüm 4.0 ile görünüm 2D'ye geçti: yukarıdan, 3/4 açıyla bakılan piksel çizimli bir dünya. Oyunun bütün kuralları ve sistemleri aynı kaldı.
+Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
+
+## Sürüm 5.0'da yenilikler
+
+- **Bozok ve Goblin ırkları**, her ırkta **Kız/Erkek** (Bozok: Bozkurt / Dişi Kurt, Goblin: Gob Bey / Gob Hatun) ve **Savaşçı, Okçu, Büyücü** sınıfları. 12 görünümün her biri farklı: Savaşçı ağır zırhlı ve iri, Okçu çevik ve hafif, Büyücü uzun cüppeli ve şapkalı.
+- **30 silah görünümü**: her ırk ve sınıfın kendi kılıçları, baltaları, yayları ve asaları. Elindeki silah karakterin üstünde görünür.
+- **Nadirlik**: Normal, Nadir, Destansı, Efsanevi. Efsanevi eşya Normal'in 10 katı güçlüdür, değeri de ona göredir.
+- **Eşya basma (+1…+9)**: her + gücü artırır. Nadir ve üstü eşya başarısız olursa yanar ve çantadan silinir; Koruma Muskası bir kez korur.
+- **Petler**: her ırka 10 hayvan (Bozok: At, Kaplan, Bozkurt, Pars, Tilki, Kartal, Ayı, Çakal, Şahin, Kar Parsı; Goblin: Engerek, Kobra, Mercan Yılanı, Kara Yılan, Piton, Akrep, Kara Akrep, Bok Böceği, Yarasa, Balçık). Normal, Nadir, Efsanevi; yaratıklardan, taşlardan, onguntan düşer ya da Pazarcıdan alınır. 10 yem yiyen pet **Oto Toplama** yapar; neleri toplayacağını nadirliğe göre seçersin.
+- **Oto Av ve Oto Beceri**: en yakın canavara yürür, saldırır, becerileri kullanır, can azalınca iksir içer (klavyede O ve P).
+- **Daha büyük köy**, gezinen ve konuşan köylüler, ayrıntılı harita ve küçük harita.
+- **Sohbet kanalları** (Genel, Irk, Klan), **klan kurma** ve **oyuncu pazarı** (çevrimiçi).
 
 ## Açmak
 
@@ -10,10 +21,10 @@
 
 ## Irklar ve ongun savaşı
 
-- Oyuna başlarken ırkını seçersin: **İnsan** (Ak Yurt köyünde başlar) ya da **Börü** (kurt soylu, Kara Oba'da başlar). Her ırkın kendi köyü, köylüleri ve görünüşü var; düşman ırkın köyünün kapıları sana kapalı.
+- Oyuna başlarken ırkını seçersin: **Bozok** (Ak Yurt köyünde başlar) ya da **Goblin** (Yeşil Oba'da başlar). Her ırkın kendi köyü, köylüleri ve görünüşü var; düşman ırkın köyünün kapıları sana kapalı.
 - Haritada 6 **ongun taşı** var. Düşman ırkın ongununa yaklaşınca bekçileri çıkar; onları yenip taşın dibinde durursan taş senin ırkına geçer.
 - Irkının elindeki her ongun %4 XP ve altın verir. Tek başına oynarken düşman ırk arada kendi ongunlarına baskın yapar; 100 saniyede savunmazsan ongun düşer.
-- Çok oyunculu sunucuya bağlıyken ongunların sahibi bütün oyuncular için ortaktır: bir Börü'nün aldığı ongun herkeste Börü'ye geçer.
+- Çok oyunculu sunucuya bağlıyken ongunların sahibi bütün oyuncular için ortaktır: bir Goblin'in aldığı ongun herkeste Goblinlere geçer.
 
 ## Kontroller
 

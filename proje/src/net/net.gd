@@ -3,7 +3,9 @@ extends Node
 ## Çok oyunculu bağlantı: sunucuya konumunu yollar, diğer oyuncuları ve sohbeti alır.
 ## Canavarlar ve ganimet şimdilik her oyuncunun kendi dünyasında; sunucu yalnızca oyuncuları ve sohbeti paylaştırır.
 
-signal chat(name: String, ban: int, msg: String)
+signal chat(name: String, ban: int, msg: String, ch: String)
+signal market_changed
+signal clan_changed(msg: String)
 signal sys(msg: String)
 signal status_changed
 
@@ -16,6 +18,8 @@ var others := {}          # id -> oyuncu sözlüğü
 var _st_t := 0.0
 var _retry := 0.0
 var _clock := 0.0
+var listings := {}        # oyuncu pazarı: ilan no -> ilan
+var clans := []           # sunucudaki klanlar
 
 static func normalize(u: String) -> String:
 	u = u.strip_edges()
@@ -73,13 +77,15 @@ func look_sig() -> String:
 	if P == null:
 		return ""
 	var e: Dictionary = P.eq
-	return "%d|%d|%d|%d" % [1 if e.get("kas") != null else 0, e.zir.r if e.get("zir") != null else -1, 1 if P.w >= 7 else 0, P.cls]
+	var w = e.get("sil")
+	return "%d|%d|%d|%d|%d|%s" % [1 if e.get("kas") != null else 0, e.zir.r if e.get("zir") != null else -1,
+		int(w.get("p", 0)) if w != null else 0, P.cls, int(P.gen), String(w.get("vis", "")) if w != null else ""]
 
 func _hello() -> void:
 	var P = sim.P
 	if P == null:
 		return
-	_send({"t": "hello", "name": P.name, "race": int(P.race), "ban": P.ban, "cls": P.cls, "look": look_sig(), "lv": P.lv, "x": P.x, "y": P.y, "f": P.face})
+	_send({"t": "hello", "name": P.name, "race": int(P.race), "ban": P.ban, "cls": P.cls, "look": look_sig(), "lv": P.lv, "x": P.x, "y": P.y, "f": P.face, "clan": String(P.get("clan", ""))})
 
 ## Ongun ele geçirme haberini sunucuya yollar (ırk savaşı herkes için ortak).
 func send_og(i: int, r: int) -> void:
@@ -89,10 +95,25 @@ func send_og(i: int, r: int) -> void:
 func send_act(a: String) -> void:
 	_send({"t": "act", "a": a})
 
-func send_chat(m: String) -> void:
+func send_chat(m: String, ch := "g") -> void:
 	m = m.strip_edges()
 	if m != "":
-		_send({"t": "chat", "msg": m.substr(0, 120)})
+		_send({"t": "chat", "msg": m.substr(0, 120), "ch": ch})
+
+func clan_cmd(a: String, nm := "") -> void:
+	_send({"t": "clan", "a": a, "name": nm})
+
+func mk_list() -> void:
+	_send({"t": "mk_list"})
+
+func mk_add(it: Dictionary, price: int) -> void:
+	_send({"t": "mk_add", "it": it, "price": price})
+
+func mk_del(lid: int) -> void:
+	_send({"t": "mk_del", "lid": lid})
+
+func mk_buy(lid: int) -> void:
+	_send({"t": "mk_buy", "lid": lid})
 
 func _send_state() -> void:
 	var P = sim.P
@@ -105,7 +126,7 @@ func _add(p: Dictionary) -> void:
 	var id := int(p.id)
 	if id == my_id:
 		return
-	others[id] = {"id": id, "name": str(p.name), "race": clampi(int(p.get("race", 0)), 0, 1), "ban": clampi(int(p.ban), 0, 2), "cls": clampi(int(p.cls), 0, 2), "look": str(p.get("look", "")), "lv": int(p.get("lv", 1)),
+	others[id] = {"id": id, "name": str(p.name), "race": clampi(int(p.get("race", 0)), 0, 1), "ban": clampi(int(p.ban), 0, 2), "cls": clampi(int(p.cls), 0, 2), "look": str(p.get("look", "")), "lv": int(p.get("lv", 1)), "clan": str(p.get("clan", "")),
 		"x": float(p.x), "y": float(p.y), "f": float(p.f), "tx": float(p.x), "ty": float(p.y), "tf": float(p.f), "mv": 0, "hp": 1.0, "mhp": 1.0, "mnt": 0, "dg": 0, "act": "", "actT": -9.0}
 
 func _handle(m) -> void:
@@ -119,6 +140,10 @@ func _handle(m) -> void:
 				_add(p)
 			sys.emit("Sunucuya bağlandın. Çevrimiçi: " + str(others.size() + 1))
 			sim.set_meta("online", true)
+			if sim.P != null and m.has("clan"):
+				sim.P["clan"] = str(m.clan)
+			listings.clear()
+			mk_list()
 			var og = m.get("og")
 			if og is Array and sim.P != null:
 				for i in og.size():
@@ -160,7 +185,63 @@ func _handle(m) -> void:
 					sim.set_ongun(i, r, false)
 					sys.emit(str(m.get("name", "Biri")) + ", " + str(sim.ong[i].name) + " ongununu " + DB.RACES[r].pl + "a kazandırdı")
 		"chat":
-			chat.emit(str(m.name), clampi(int(m.ban), 0, 2), str(m.msg))
+			chat.emit(str(m.name), clampi(int(m.ban), 0, 2), str(m.msg), str(m.get("ch", "g")))
+		"pclan":
+			if others.has(int(m.id)):
+				others[int(m.id)].clan = str(m.clan)
+		"clans":
+			clans = m.list if m.list is Array else []
+			clan_changed.emit("")
+		"clan_ok":
+			if sim.P != null:
+				sim.P["clan"] = str(m.name)
+				sim.events.append(["save", {}])
+			clan_changed.emit(("Klan: " + str(m.name)) if str(m.name) != "" else "Klandan ayrıldın")
+			clan_cmd("list")
+		"clan_err":
+			clan_changed.emit(str(m.msg))
+		"mk_all":
+			listings.clear()
+			for l in m.list:
+				listings[int(l.lid)] = l
+			market_changed.emit()
+		"mk_new", "mk_ok":
+			listings[int(m.l.lid)] = m.l
+			market_changed.emit()
+		"mk_gone":
+			listings.erase(int(m.lid))
+			market_changed.emit()
+		"mk_back":
+			listings.erase(int(m.lid))
+			if sim.P != null and m.it is Dictionary:
+				sim.P.inv.append(m.it)
+				sim.events.append(["save", {}])
+			market_changed.emit()
+		"mk_err":
+			if sim.P != null and m.get("it") is Dictionary:
+				sim.P.inv.append(m.it)
+			sys.emit(str(m.msg))
+			market_changed.emit()
+		"mk_got":
+			listings.erase(int(m.lid))
+			if sim.P != null and m.it is Dictionary:
+				sim.P.gold -= int(m.price)
+				sim.P.inv.append(m.it)
+				sim.events.append(["save", {}])
+				sys.emit(str(m.it.get("name", "Eşya")) + " alındı (" + str(m.seller) + ", " + U.fmt(int(m.price)) + " altın)")
+			market_changed.emit()
+		"mk_sold":
+			listings.erase(int(m.lid))
+			if sim.P != null:
+				sim.P.gold += int(m.price)
+				sim.events.append(["save", {}])
+				sys.emit("Tezgâhında satıldı: " + str(m.name) + " → " + str(m.buyer) + " (+" + U.fmt(int(m.price)) + " altın)")
+			market_changed.emit()
+		"mk_paid":
+			if sim.P != null:
+				sim.P.gold += int(m.gold)
+				sim.events.append(["save", {}])
+				sys.emit("Sen yokken tezgâhında satılanlar: +" + U.fmt(int(m.gold)) + " altın")
 		"sys":
 			sys.emit(str(m.msg))
 		"full":

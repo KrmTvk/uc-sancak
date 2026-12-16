@@ -37,7 +37,7 @@ func _process(_dt: float) -> bool:
 		0:
 			if f > 20:
 				snap("01_start")
-				main.hud.start_new.emit("Doğan", 0, 0, 0)
+				main.hud.start_new.emit("Doğan", 0, int(OS.get_environment("CLS") if OS.get_environment("CLS") != "" else "0"), int(OS.get_environment("RACE") if OS.get_environment("RACE") != "" else "0"), int(OS.get_environment("GEN") if OS.get_environment("GEN") != "" else "0"))
 				stage = 1
 				wait = 40
 		1:

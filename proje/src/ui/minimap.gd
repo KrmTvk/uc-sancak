@@ -1,17 +1,21 @@
 extends Control
 ## Küçük harita (oyuncunun çevresi) ve büyük harita (bütün dünya).
 
-static var tex: ImageTexture
+static var tex: Texture2D
 var sim: Sim
 var net: Net
 var big := false
 var font: Font
-const N := 160
+const N := 520
 
 func _ready() -> void:
 	font = get_theme_default_font()
 	if tex == null and sim != null:
-		build_tex(sim.world)
+		var t = load("res://assets/2d/minimap.png")
+		if t != null:
+			tex = t
+		else:
+			build_tex(sim.world)
 
 static func build_tex(w: World) -> void:
 	var img = Image.create(N, N, false, Image.FORMAT_RGB8)
@@ -82,7 +86,7 @@ func _draw() -> void:
 	# küçük harita: oyuncu merkezli daire
 	var R = minf(sz.x, sz.y) / 2
 	var c = sz / 2
-	var view = 1400.0
+	var view = 1150.0
 	var cx: float = sim.cam.x if P == null else P.x
 	var cy: float = sim.cam.y if P == null else P.y
 	if sim.dg != null:
@@ -103,6 +107,17 @@ func _draw() -> void:
 		uvs.append((src.position + src.size / 2 + d * src.size / 2) / N)
 	draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
 	var tp = func(x, y): return c + Vector2(x - cx, y - cy) * k
+	# yakındaki canavarlar kırmızı nokta
+	for mo in sim.mobs:
+		if mo.dead or mo.hp <= 0 or mo.boss:
+			continue
+		var mp: Vector2 = tp.call(mo.x, mo.y)
+		if mp.distance_to(c) < R - 3:
+			draw_circle(mp, 2.2, Color("#ff5a4a") if not mo.get("raid", false) and mo.type != "asker" else Color("#ffb35c"))
+	for tw in sim.world.towns:
+		var twp: Vector2 = tp.call(tw.x, tw.y)
+		if twp.distance_to(c) < R - 10:
+			_txt(twp + Vector2(0, 4), tw.name, Color(DB.RACES[tw.race].col).lightened(.35), 11)
 	_marks(tp, 4.0, c, R)
 	if P != null:
 		_arrow(c, P.face, 7)
@@ -143,6 +158,13 @@ func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> vo
 		if ok.call(p):
 			draw_circle(p, s + 2, Color("#ff3b2f"))
 			draw_arc(p, s + 2, 0, TAU, 16, Color.WHITE, 1.5)
+	for n in sim.world.npcs:
+		if n.get("amb", false) or n.id == "kule":
+			continue
+		var np: Vector2 = tp.call(n.x, n.y)
+		if ok.call(np):
+			draw_circle(np, s * .7 + .5, Color("#ffe08a"))
+			draw_arc(np, s * .7 + .5, 0, TAU, 10, Color(0, 0, 0, .7), 1.0)
 	if clip_r == 0.0:
 		for n in sim.world.npcs:
 			if n.id == "kule":

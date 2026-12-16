@@ -20,6 +20,10 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-combat-armor-for-women
      http://opengameart.org/content/lpc-clothing-updates
+   - backpack/basket
+     Yazarlar: bluecarrot16
+     Lisans: CC0
+     https://opengameart.org/content/lpc-more-backpacks
    - beards/beard/basic
      Yazarlar: JaidynReiman, Carlo Enrico Victoria (Nemisys)
      Lisans: CC-BY-SA 3.0, GPL 3.0
@@ -34,6 +38,10 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0
      https://github.com/ElizaWy/LPC/tree/main/Characters/Hair
      https://opengameart.org/content/lpc-expanded-sit-run-jump-more
+   - beards/beard/winter
+     Yazarlar: bluecarrot16
+     Lisans: CC0
+     https://opengameart.org/content/lpc-santa
    - beards/mustache/basic
      Yazarlar: JaidynReiman, Carlo Enrico Victoria (Nemisys)
      Lisans: CC-BY-SA 3.0, GPL 3.0
@@ -126,6 +134,11 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
      https://opengameart.org/content/lpc-roman-armor
+   - cape/trim
+     Yazarlar: bluecarrot16, JaidynReiman
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-curly-hair-elven-ears-white-cape-with-blue-trim-and-more
+     http://opengameart.org/content/lpc-clothing-updates
    - feet/boots/basic
      Yazarlar: JaidynReiman, bluecarrot16, Nila122
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
@@ -200,6 +213,11 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - hat/cloth/hood_sack/adult
+     Yazarlar: Nila122, JaidynReiman
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-lizard-headgear
+     https://opengameart.org/content/lpc-expanded-hats-facial-helmets
    - hat/cloth/leather_cap
      Yazarlar: Johannes Sjölund (wulax), Matthew Krohn (Makrohn), JaidynReiman
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -210,6 +228,16 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
      https://opengameart.org/content/lpc-crown
+     https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - hat/helmet/barbarian_nasal
+     Yazarlar: bluecarrot16, JaidynReiman, Napsio (Vitruvian Studio)
+     Lisans: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+     https://opengameart.org/content/lpc-helmets
+     https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - hat/helmet/barbarian_viking
+     Yazarlar: bluecarrot16, JaidynReiman, Napsio (Vitruvian Studio)
+     Lisans: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
+     https://opengameart.org/content/lpc-helmets
      https://opengameart.org/content/lpc-expanded-hats-facial-helmets
    - hat/helmet/barbuta
      Yazarlar: bluecarrot16
@@ -233,6 +261,22 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: CC-BY 3.0, CC-BY 4.0, OGA-BY 3.0, GPL 2.0, GPL 3.0
      https://opengameart.org/content/lpc-helmets
      https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - hat/magic/celestial
+     Yazarlar: Napsio (Vitruvian Studio), Michael Whitlock (bigbeargames), Tracy
+     Lisans: CC-BY 3.0
+     https://opengameart.org/content/lpc-celestial-wizard-hats
+     https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - hat/magic/large
+     Yazarlar: Stafford McIntyre, PlatForge project, Evert
+     Lisans: CC-BY-SA 3.0
+     https://opengameart.org/content/wizard-2
+     https://opengameart.org/content/wizard-hat
+     https://opengameart.org/content/lpc-expanded-hats-facial-helmets
+   - head/heads/goblin
+     Yazarlar: bluecarrot16, Stephen Challener (Redshrike), William.Thomsponj
+     Lisans: OGA-BY 3.0, CC-BY 4.0, GPL 2.0, GPL 3.0
+     https://opengameart.org/content/lpc-goblin
+     https://opengameart.org/content/lpc-folk
    - head/heads/human/female
      Yazarlar: bluecarrot16, Benjamin K. Smith (BenCreating), Stephen Challener (Redshrike)
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -310,6 +354,10 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      http://opengameart.org/content/lpc-clothing-updates
      https://opengameart.org/content/lpc-expanded-pants
+   - legs/skirts/plain
+     Yazarlar: bluecarrot16, Pierre Vigier (pvigier), Johannes Sjölund (wulax), Ahmad3366, JaidynReiman
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
    - quiver
      Yazarlar: Johannes Sjölund (wulax)
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -319,6 +367,10 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-shields-pack
+   - shoulders/bauldron
+     Yazarlar: Nila122, JaidynReiman
+     Lisans: GPL 2.0, GPL 3.0, OGA-BY 3.0, CC-BY-SA 3.0
+     https://opengameart.org/content/more-lpc-clothes-and-hair
    - torso/aprons/apron
      Yazarlar: Nila122
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 2.0, GPL 3.0
@@ -438,10 +490,48 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-combat-armor-for-women
      http://opengameart.org/content/lpc-clothing-updates
+   - torso/waist/belt_robe
+     Yazarlar: Johannes Sjölund (wulax), Matthew Krohn (makrohn)
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+   - torso/waist/obi
+     Yazarlar: JaidynReiman
+     Lisans: OGA-BY 3.0+, CC-BY 3.0+, GPL 3.0
+     https://opengameart.org/content/lpc-kimono-relm
+   - weapon/blunt/flail
+     Yazarlar: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
+     Lisans: CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-medieval-weapons
+   - weapon/blunt/mace
+     Yazarlar: Johannes Sjölund (wulax), bluecarrot16
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+     https://opengameart.org/content/lpc-extended-weapon-animations
    - weapon/blunt/waraxe
      Yazarlar: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
      Lisans: CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/lpc-medieval-weapons
+   - weapon/magic/crystal
+     Yazarlar: bluecarrot16
+     Lisans: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+     https://opengameart.org/content/lpc-more-weapons
+   - weapon/magic/diamond
+     Yazarlar: bluecarrot16
+     Lisans: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+     https://opengameart.org/content/lpc-more-weapons
+   - weapon/magic/gnarled
+     Yazarlar: bluecarrot16
+     Lisans: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+     https://opengameart.org/content/lpc-more-weapons
+   - weapon/magic/loop
+     Yazarlar: bluecarrot16
+     Lisans: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+     https://opengameart.org/content/lpc-more-weapons
+   - weapon/magic/s
+     Yazarlar: LordNeo, Michael Whitlock (bigbeargames), bluecarrot16
+     Lisans: CC0
+     https://opengameart.org/content/staff-64-x64
+     https://opengameart.org/content/lpc-magic-staff
    - weapon/magic/simple
      Yazarlar: bluecarrot16, Dr. Jamgo
      Lisans: CC0
@@ -451,6 +541,20 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: CC-BY-SA 3.0
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-spear-and-shovel-reworked
+   - weapon/ranged/bow/arrow
+     Yazarlar: Johannes Sjölund (wulax)
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+   - weapon/ranged/bow/great
+     Yazarlar: Daniel Eddeland (daneeklu), gr3yh47, Johannes Sjölund (wulax), Pierre Vigier (pvigier)
+     Lisans: CC-BY-SA 3.0
+     https://opengameart.org/content/lpc-weapons-two-bows-a-spear-and-a-trident
+     https://opengameart.org/content/lpc-walk-animations-for-bows
+   - weapon/ranged/bow/normal
+     Yazarlar: Johannes Sjölund (wulax), Pierre Vigier (pvigier)
+     Lisans: OGA-BY 3.0+, GPL 3.0, CC-BY 4.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+     https://opengameart.org/content/lpc-walk-animations-for-bows
    - weapon/ranged/bow/recurve
      Yazarlar: Daniel Eddeland (daneeklu), gr3yh47, Johannes Sjölund (wulax), Pierre Vigier (pvigier)
      Lisans: CC-BY-SA 3.0
@@ -466,11 +570,30 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-extended-weapon-animations
+   - weapon/sword/glowsword
+     Yazarlar: bluecarrot16, tskaufma, Johannes Sjölund (wulax)
+     Lisans: OGA-BY 3.0, CC-BY-SA 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+     https://opengameart.org/content/lpc-glow-sword
+     https://opengameart.org/content/lpc-extended-weapon-animations
+   - weapon/sword/katana
+     Yazarlar: Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md)
+     Lisans: OGA-BY 3.0
+     https://opengameart.org/content/lpc-dcss-swords
    - weapon/sword/longsword
      Yazarlar: Johannes Sjölund (wulax), bluecarrot16
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0
      https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
      https://opengameart.org/content/lpc-extended-weapon-animations
+   - weapon/sword/saber
+     Yazarlar: Daniel Eddeland (daneeklu), Johannes Sjölund (wulax), gr3yh47, bluecarrot16
+     Lisans: CC-BY-SA 3.0
+     https://opengameart.org/content/lpc-medieval-fantasy-character-sprites
+     https://opengameart.org/content/lpc-extended-weapon-animations
+   - weapon/sword/scimitar
+     Yazarlar: Pierre Vigier and DCSS artists (see https://github.com/crawl/tiles/blob/master/ARTISTS.md)
+     Lisans: OGA-BY 3.0
+     https://opengameart.org/content/lpc-dcss-swords
 
 2) ZEMİN, AĞAÇ, KAYA, EV, EŞYA - LPC Revised (Eliza Wyatt ve katkıda bulunanlar)
    https://github.com/ElizaWy/LPC  - Lisans: OGA-BY 3.0
@@ -1354,11 +1477,14 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      LICENSE: OGA-BY 3.0
      DETAILS: Original by BlueCarrot. Recolored by Eliza Wyatt.
 
-3) SU, LAV, KAVRUK TOPRAK, ÇADIR, MEZAR, KUYU, MEŞALE - Source of Tales
+3) SU, LAV, KAVRUK TOPRAK, ÇADIR, MEZAR, KUYU, MEŞALE, YILAN/YARASA/BÖCEK/BALÇIK PETLER - Source of Tales
    https://github.com/tales/sourceoftales - Lisans: CC-BY-SA 3.0 / GPL 3.0
    Barbara Rivera                     CC BY_SA 3.0, GPLv3         tiles/whitheredtree1.png
    Casper Nilsson                     CC BY_SA 3.0, GPLv3         tiles/gravestones.png
    Casper Nilsson                     CC BY_SA 3.0, GPLv3         tiles/tent.png
+   Charles Sanchez(AKA CharlesGabriel)CC BY-SA 3.0, GPLv3         sprites/monsters/bat.png
+   Charles Sanchez(AKA CharlesGabriel)CC BY-SA 3.0, GPLv3         sprites/monsters/slime.png
+   Charles Sanchez(AKA CharlesGabriel)CC BY-SA 3.0, GPLv3         sprites/monsters/snake.png
    Daniel Armstrong (AKA HughSpectrum)CC BY-SA 3.0, GPLv3         tiles/castle_lightsources.png
    gr3yh47, wulax (opengameart.org)   CC BY_SA 3.0                tiles/crossed_swords.png
    Lanea Zimmerman (AKA Sharm)        CC BY-SA 3.0, GPLv3         tiles/lava.png
@@ -1366,6 +1492,7 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
    Lanea Zimmerman (AKA Sharm)        CC BY-SA 3.0, GPLv3         tiles/water.png
    Mark Weyer                         CC BY_SA 3.0, GPLv3         tiles/signpost.png
    Stefan Beller                      CC BY_SA 3.0, GPLv3         tiles/water_anim.png
+   Stephen Challener                  CC BY_SA 3.0, GPLv2         sprites/monsters/beetle.png
    Xenodora                           CC BY_SA 3.0, GPLv3         tiles/lpc-well.png
 
 4) KURT - [LPC] Wolf Animation
@@ -1373,4 +1500,6 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
    https://opengameart.org/content/lpc-wolf-animation - Lisans: CC-BY 3.0 / GPL 3.0 / OGA-BY 3.0
    (Concordia projesindeki 8 yönlü sayfadan alındı: https://github.com/makrohn/concordia)
 
-5) Çit direği, kapı kulesi, bayrak direği, ongun taşı ve otağ (keçe çadır) oyun için çizildi (CC0).
+   Kurttan türetilen petler (Bozkurt, Tilki, Kaplan, Pars, Kar Parsı, Çakal, Ayı) aynı sayfanın yeniden boyanmış hâlidir.
+
+5) Çit direği, kapı kulesi, bayrak direği, ongun taşı, otağ (keçe çadır), At ve Akrep petleri ve silah simgeleri oyun için çizildi (CC0).

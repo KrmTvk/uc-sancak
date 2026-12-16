@@ -45,6 +45,26 @@ func _draw() -> void:
 		if s.x < -100 or s.y < -50 or s.x > vp.x + 100 or s.y > vp.y + 50:
 			continue
 		var big: bool = l.get("boss", false)
+		if l.get("say", false):
+			var fs := 13
+			var tw: float = font.get_string_size(l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var br := Rect2(s.x - tw / 2 - 8, s.y - 17, tw + 16, 22)
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(1, .98, .92, .93)
+			sb.set_corner_radius_all(9)
+			sb.border_color = Color(.25, .18, .1, .6)
+			sb.set_border_width_all(1)
+			draw_style_box(sb, br)
+			draw_colored_polygon(PackedVector2Array([Vector2(s.x - 5, s.y + 5), Vector2(s.x + 5, s.y + 5), Vector2(s.x, s.y + 11)]), Color(1, .98, .92, .93))
+			draw_string(font, Vector2(s.x - tw / 2, s.y - 1), l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(l.c))
+			continue
+		if l.get("tag", false):
+			var fs2 := 14
+			var tw2: float = font.get_string_size(l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+			var sb2 := StyleBoxFlat.new()
+			sb2.bg_color = Color(.08, .05, .1, .62)
+			sb2.set_corner_radius_all(7)
+			draw_style_box(sb2, Rect2(s.x - tw2 / 2 - 6, s.y - 15, tw2 + 12, 20))
 		_str(s, l.t, Color(l.c), 15 if big else (13 if not l.get("npc", false) else 14))
 		if l.has("hp"):
 			var w = 64.0 if big else 46.0

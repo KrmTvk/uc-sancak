@@ -34,10 +34,10 @@ var towns := []
 var onguns := []
 var houses := []
 var npcs := [
-	{"id": "demirci", "name": "Demirci Ural", "x": CX - 130, "y": CY + 40, "r": 0},
-	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 130, "y": CY + 40, "r": 0},
-	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 30, "y": CY + 200, "r": 0},
-	{"id": "aga", "name": "Ağa Bora", "x": CX - 70, "y": CY - 175, "r": 0},
+	{"id": "demirci", "name": "Demirci Ural", "x": CX - 170, "y": CY + 50, "r": 0},
+	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 170, "y": CY + 50, "r": 0},
+	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 40, "y": CY + 250, "r": 0},
+	{"id": "aga", "name": "Ağa Bora", "x": CX - 90, "y": CY - 210, "r": 0},
 	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": CX - 455, "y": CY + 540, "r": 0},
 ]
 var pole := {"x": CX, "y": CY - 40}
@@ -53,7 +53,7 @@ func _sr() -> float:
 func _init() -> void:
 	var ox := CX - road_off(DB.OBA_D)
 	var oy := CY + DB.OBA_D
-	towns = [{"x": CX, "y": CY, "r": TOWN_R, "race": 0, "name": "Ak Yurt"}, {"x": ox, "y": oy, "r": DB.OBA_R, "race": 1, "name": "Kara Oba"}]
+	towns = [{"x": CX, "y": CY, "r": TOWN_R, "race": 0, "name": "Ak Yurt"}, {"x": ox, "y": oy, "r": DB.OBA_R, "race": 1, "name": DB.RACES[1].town}]
 	for i in ONGUN_SPEC.size():
 		var o: Array = ONGUN_SPEC[i]
 		onguns.append({"id": i, "x": CX + float(o[0]), "y": CY + float(o[1]), "own0": int(o[2]), "name": ONGUN_NAMES[i]})
@@ -62,16 +62,29 @@ func _init() -> void:
 		var f: Array = HOUSE_FOOT[3]
 		houses.append({"x": ox + cos(r) * 215, "y": oy + sin(r) * 200, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": 3})
 	npcs.append_array([
-		{"id": "demirci", "name": "Demirci Bars", "x": ox - 110, "y": oy + 20, "r": 1},
-		{"id": "aktar", "name": "Aktar Ayşıl", "x": ox + 110, "y": oy + 20, "r": 1},
-		{"id": "pazar", "name": "Pazarcı Tolun", "x": ox - 30, "y": oy + 125, "r": 1},
-		{"id": "aga", "name": "Bey Alper", "x": ox - 60, "y": oy - 115, "r": 1},
-		{"id": "kule", "name": "Kule Bekçisi Kaya", "x": ox + 70, "y": oy - 120, "r": 1},
+		{"id": "demirci", "name": "Demirci Gürbüz", "x": ox - 110, "y": oy + 20, "r": 1},
+		{"id": "aktar", "name": "Aktar Zıpzıp", "x": ox + 110, "y": oy + 20, "r": 1},
+		{"id": "pazar", "name": "Pazarcı Çıtır", "x": ox - 30, "y": oy + 125, "r": 1},
+		{"id": "aga", "name": "Gob Beyi Hırlak", "x": ox - 60, "y": oy - 115, "r": 1},
+		{"id": "kule", "name": "Kule Bekçisi Sivri", "x": ox + 70, "y": oy - 120, "r": 1},
 	])
+	# dolaşan köylüler (konuşur, dükkânı yoktur)
+	npcs.append_array([
+		{"id": "v1", "name": "Avcı Tekin", "sheet": "yayci_bm", "amb": true, "x": CX + 260, "y": CY + 170, "r": 0},
+		{"id": "v2", "name": "Ebe Ana", "sheet": "simya_bf", "amb": true, "x": CX - 230, "y": CY - 120, "r": 0},
+		{"id": "v3", "name": "Bekçi Aybüke", "sheet": "akinci_bf", "amb": true, "x": CX + 120, "y": CY - 250, "r": 0},
+		{"id": "v4", "name": "Ozan Dede", "sheet": "simya_bm", "amb": true, "x": CX + 60, "y": CY + 120, "r": 0},
+		{"id": "v5", "name": "Tuzakçı Fıs", "sheet": "yayci_gm", "amb": true, "x": ox + 150, "y": oy + 110, "r": 1},
+		{"id": "v6", "name": "Kocakarı Gubi", "sheet": "simya_gf", "amb": true, "x": ox - 150, "y": oy - 40, "r": 1},
+		{"id": "v7", "name": "Nöbetçi Kıtır", "sheet": "akinci_gm", "amb": true, "x": ox + 20, "y": oy - 180, "r": 1},
+	])
+	for n in npcs:
+		n["hx"] = n.x
+		n["hy"] = n.y
 	for i in HOUSE_SPEC.size():
 		var s: Array = HOUSE_SPEC[i]
 		var a := deg_to_rad(s[0])
-		var r := 320.0
+		var r := 410.0
 		var f: Array = HOUSE_FOOT[s[1]]
 		# fa = PI/2: hw yatay (x), hd dikey (y) yarım ölçü
 		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": int(s[1])})

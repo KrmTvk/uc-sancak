@@ -187,10 +187,66 @@ func aim_target(rng: float):
 func near_npc():
 	if P == null:
 		return null
+	var best = null
+	var bd := 95.0
 	for n in world.npcs:
-		if U.dist(n, P) < 95:
-			return n
-	return null
+		var q: float = U.dist(n, P)
+		if q < bd:
+			bd = q
+			best = n
+	return best
+
+## Köylüler evlerinin çevresinde (en fazla 55 px) dolaşır, köyden çıkmaz; oyuncu
+## yanına gelince durup ona döner ve selam verir. Ara ara kendi kendine konuşur.
+var _talk_t := 6.0
+func upd_npcs(dt: float) -> void:
+	_talk_t -= dt
+	for n in world.npcs:
+		if n.has("say_t"):
+			n.say_t -= dt
+			if n.say_t <= 0:
+				n.erase("say_t")
+				n.erase("say")
+		var near: bool = P != null and U.dist(n, P) < 80
+		n["moving"] = 0
+		if near:
+			n["face"] = atan2(P.y - n.y, P.x - n.x)
+			if not n.get("greet", false):
+				n["greet"] = true
+				npc_say(n, ("Hoş geldin, " + P.name + "!") if not n.get("amb", false) else U.pick(DB.TALK.amb))
+			continue
+		if P != null and U.dist(n, P) > 160:
+			n["greet"] = false
+		n["wt"] = n.get("wt", U.rnd(1, 4)) - dt
+		if n.wt <= 0:
+			var a := U.rnd(0, TAU)
+			var r := U.rnd(0, 55.0 if not n.get("amb", false) else 120.0)
+			n["tx"] = n.hx + cos(a) * r
+			n["ty"] = n.hy + sin(a) * r * .7
+			n.wt = U.rnd(3, 7)
+		if n.has("tx"):
+			var dx: float = n.tx - n.x
+			var dy: float = n.ty - n.y
+			var q: float = U.hyp(dx, dy)
+			if q > 3:
+				var sp := minf(32.0, q * 3)
+				n.x += dx / q * sp * dt
+				n.y += dy / q * sp * dt
+				n["face"] = atan2(dy, dx)
+				n.moving = 1
+	if _talk_t <= 0 and P != null:
+		_talk_t = U.rnd(6, 11)
+		var c := []
+		for n in world.npcs:
+			if U.dist(n, P) < 520 and not n.has("say_t"):
+				c.append(n)
+		if c.size() > 0:
+			var n = U.pick(c)
+			npc_say(n, U.pick(DB.TALK.get("amb" if n.get("amb", false) else n.id, DB.TALK.amb)))
+
+func npc_say(n: Dictionary, t: String) -> void:
+	n["say"] = t
+	n["say_t"] = 4.0
 
 func toggle_mount() -> void:
 	if P == null or not started or P.dead > 0:
@@ -714,6 +770,18 @@ func upd_drops(dt: float) -> void:
 			d.dead = true
 	drops = drops.filter(func(d): return not d.dead)
 
+## Oto toplama süzgecine göre bu ganimet toplanır mı?
+static func pick_ok(ap: Dictionary, d: Dictionary) -> bool:
+	var f: Dictionary = ap.get("f", {})
+	match d.type:
+		"gold":
+			return f.get("gold", true)
+		"hp", "mp":
+			return f.get("pot", true)
+		"item":
+			return f.get(str(int(d.v.r)), true)
+	return f.get("mat", true)
+
 func upd_pet(dt: float) -> void:
 	var p = pet
 	if p == null or P == null:
@@ -721,8 +789,12 @@ func upd_pet(dt: float) -> void:
 	var tx: float = P.x - 34
 	var ty: float = P.y + 16
 	var tgt = null
-	var bd = 320.0
+	var bd = 340.0
+	var ap = active_pet()
+	var can: bool = ap != null and int(ap.food) >= DB.FEED_AUTO
 	for d in drops:
+		if not can or not pick_ok(ap, d):
+			continue
 		if d.type == "item" and P.inv.size() >= DB.BAG:
 			continue
 		var q = U.hyp(d.x - P.x, d.y - P.y)
