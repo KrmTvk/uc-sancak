@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797424621|4052217';
+const CACHE_VERSION = '1797424799|3288610';
 /** @type {string} */
 const CACHE_PREFIX = 'Üç Sancak-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;

@@ -435,7 +435,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:

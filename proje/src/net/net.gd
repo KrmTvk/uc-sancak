@@ -100,6 +100,34 @@ func send_chat(m: String, ch := "g") -> void:
 	if m != "":
 		_send({"t": "chat", "msg": m.substr(0, 120), "ch": ch})
 
+## Tezgâhtaki eşyaların bir kopyası kayıtta tutulur. Sunucu yeniden başlayıp ilan
+## kaybolursa (satılmadıysa) eşya çantaya geri döner, böylece hiçbir eşya kaybolmaz.
+func _stall_drop(lid: int) -> void:
+	if sim.P == null:
+		return
+	for e in sim.P.stall:
+		if int(e.lid) == lid:
+			sim.P.stall.erase(e)
+			sim.events.append(["save", {}])
+			return
+
+func _stall_check() -> void:
+	if sim.P == null or sim.P.stall.is_empty():
+		return
+	var ids := {}
+	for l in listings.values():
+		if String(l.seller) == sim.P.name and int(l.race) == int(sim.P.race) and l.it is Dictionary:
+			ids[String(l.it.get("id", ""))] = true
+	var back := 0
+	for e in sim.P.stall.duplicate():
+		if not ids.has(String(e.it.get("id", ""))):
+			sim.P.stall.erase(e)
+			sim.P.inv.append(e.it)
+			back += 1
+	if back > 0:
+		sim.events.append(["save", {}])
+		sys.emit("Sunucu yenilendi: tezgâhındaki " + str(back) + " eşya çantana geri döndü")
+
 func clan_cmd(a: String, nm := "") -> void:
 	_send({"t": "clan", "a": a, "name": nm})
 
@@ -204,15 +232,20 @@ func _handle(m) -> void:
 			listings.clear()
 			for l in m.list:
 				listings[int(l.lid)] = l
+			_stall_check()
 			market_changed.emit()
 		"mk_new", "mk_ok":
 			listings[int(m.l.lid)] = m.l
+			if m.t == "mk_ok" and sim.P != null:
+				sim.P.stall.append({"lid": int(m.l.lid), "it": m.l.it})
+				sim.events.append(["save", {}])
 			market_changed.emit()
 		"mk_gone":
 			listings.erase(int(m.lid))
 			market_changed.emit()
 		"mk_back":
 			listings.erase(int(m.lid))
+			_stall_drop(int(m.lid))
 			if sim.P != null and m.it is Dictionary:
 				sim.P.inv.append(m.it)
 				sim.events.append(["save", {}])
@@ -232,6 +265,7 @@ func _handle(m) -> void:
 			market_changed.emit()
 		"mk_sold":
 			listings.erase(int(m.lid))
+			_stall_drop(int(m.lid))
 			if sim.P != null:
 				sim.P.gold += int(m.price)
 				sim.events.append(["save", {}])
@@ -242,6 +276,11 @@ func _handle(m) -> void:
 				sim.P.gold += int(m.gold)
 				sim.events.append(["save", {}])
 				sys.emit("Sen yokken tezgâhında satılanlar: +" + U.fmt(int(m.gold)) + " altın")
+				for nm in m.get("names", []):
+					for e in sim.P.stall:
+						if String(e.it.get("name", "")) == String(nm):
+							sim.P.stall.erase(e)
+							break
 		"sys":
 			sys.emit(str(m.msg))
 		"full":
