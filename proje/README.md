@@ -2,6 +2,15 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 5.1'de yenilikler
+
+- **Günlük giriş takvimi**: art arda gelinen her gün ödül büyür; 7. gün Nadir pet.
+- **Çevrimdışı kazanç**: sen yokken karakterin avlanır, en fazla 8 saatlik altın ve XP birikir.
+- **Savaş gücü (Güç)**: tek sayıyla güç; çantada gücü artıran eşyaların üstünde yeşil ok.
+- **Dünya boss'u**: her 15 dakikada bir duyurulur, haritada taçla işaretlenir; yenince özel ödül sandığı.
+- **Oto görev**: görev kutusuna dokun; oto av görevin istediği canavara ya da taşa gider.
+- **Çoklu karakter**: 4 yuva ve açılışta karakter seçim ekranı.
+
 ## Sürüm 5.0'da yenilikler
 
 - **Bozok ve Goblin ırkları**, her ırkta **Kız/Erkek** ve **Savaşçı, Okçu, Büyücü** sınıfları. Her ırk, sınıf ve cinsiyetin kendi unvanı var. Bozok adları eski Türkçeden ve Türk inanç geleneğinden: Alpagut / Alp Hatun (savaşçı), Mergen / Yaylı Kız (okçu), Kam / Udagan (büyücü). Goblin adları Türk halk inançlarındaki yaratıklardan: Karakoncolos / Albastı, Arçura / Çarşamba Karısı, Gulyabani / Cadı. 12 görünümün her biri farklı: Savaşçı ağır zırhlı ve iri, Okçu çevik ve hafif, Büyücü uzun cüppeli ve şapkalı.

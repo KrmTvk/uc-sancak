@@ -123,6 +123,8 @@ func _arrows(vp: Vector2) -> void:
 			tg.append([o, Color("#ff4a3a")])
 	if sim.war != null:
 		tg.append([sim.world.warp, Color("#ffb35c")])
+	if String(sim.wb.st) == "warn":
+		tg.append([{"x": sim.wb.x, "y": sim.wb.y}, Color("#ffd34d")])
 	var center = vp / 2
 	var m = 34.0
 	tg.sort_custom(func(a, b): return U.dist(a[0], P) < U.dist(b[0], P))

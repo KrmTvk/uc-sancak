@@ -34,6 +34,9 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 	if it.slot == "sil" and int(it.get("cls", P.cls)) != P.cls:
 		s += " · " + c("#ff8a8a", DB.CLASSES[int(it.cls)].name + " silahı")
 	s += "\n" + "\n".join(Sim.istats(it))
+	if not worn and (it.slot != "sil" or int(it.get("cls", P.cls)) == P.cls):
+		var dp: int = sim.power_with(it) - sim.power()
+		s += "\n" + b("Güç: ") + (c("#7dffb0", "▲ +" + U.fmt(dp)) if dp > 0 else (c("#ff8a8a", "▼ " + U.fmt(dp)) if dp < 0 else "değişmez"))
 	if not worn and cur != null:
 		var a = Sim.imap(it)
 		var bb = Sim.imap(cur)
@@ -316,11 +319,44 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	match tab:
 		"durum": out.append_array(_stats(sim))
 		"beceri": out.append_array(_skills(sim))
-		"gunluk": out.append_array(_daily(sim))
+		"gunluk":
+			out.append_array(_login(sim))
+			out.append_array(_daily(sim))
 		"basarim": out.append_array(_ach(sim))
 		"harita": out.append_array([{"map": true}, {"p": "Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Beyaz ok: sen."}])
 		"klan": out.append_array(_clan(sim, m))
 		_: out.append_array(_settings(sim, conf))
+	return out
+
+## Hoş geldin penceresi: çevrimdışı kazanç ve günlük giriş takvimi
+static func hello(sim: Sim, m := {}) -> Array:
+	var out: Array = [{"h": "Hoş geldin, " + esc(sim.P.name) + "!"}]
+	out.append_array(msg_part(m))
+	if not sim.offline.is_empty():
+		var o: Dictionary = sim.offline
+		var hh: int = int(o.sec) / 3600
+		var mm: int = (int(o.sec) % 3600) / 60
+		var yok: String = (str(hh) + " saat " if hh > 0 else "") + str(mm) + " dakika"
+		out.append({"h3": "Sen yokken"})
+		out.append({"row": ["Karakterin " + yok + " boyunca avlandı" + (" (en fazla 8 saat sayılır)" if float(o.h) >= DB.OFF_MAX_H else "") + ":\n" +
+			c("#f2c94c", b("+" + U.fmt(int(o.g)) + " altın")) + "  " + c("#7dd3ff", b("+" + U.fmt(int(o.xp)) + " XP")) + ("  +" + str(o.yem) + " Pet Yemi" if int(o.yem) > 0 else "") +
+			"\n[font_size=13]~" + str(o.k) + " canavar[/font_size]", ""], "btns": [btn("Topla", "offc", true, true)]})
+	out.append_array(_login(sim))
+	out.append({"acts": [btn("Oyuna dön", "close", true, sim.offline.is_empty() and not sim.login_can())]})
+	return out
+
+static func _login(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = [{"h3": "Günlük giriş ödülü"}, {"p": "Her gün gir, ödül büyüsün. Bir gün kaçırırsan 1. güne dönülür. Bugün: " + b(str(P.login_s) + ". gün")}]
+	for i in 7:
+		var day: int = i + 1
+		var done: bool = day < int(P.login_s) or (day == int(P.login_s) and bool(P.login_c))
+		var now: bool = day == int(P.login_s) and not bool(P.login_c)
+		var t: String = (c("#7dffb0", "✓ ") if done else "") + b(str(day) + ". gün") + "\n[font_size=13]" + Sim.login_text(DB.LOGIN_R[i], P.lv) + "[/font_size]"
+		if now:
+			out.append({"row": [c("#ffd34d", t), ""], "btns": [btn("Al", "login", true, true)]})
+		else:
+			out.append({"row": [t if not done else "[color=#9a8fb0]" + t + "[/color]", ""]})
 	return out
 
 static func _clan(sim: Sim, m: Dictionary) -> Array:

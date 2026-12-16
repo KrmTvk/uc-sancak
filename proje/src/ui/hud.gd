@@ -166,7 +166,10 @@ func set_accent(c: Color) -> void:
 class Status extends Control:
 	var sim: Sim
 	var accent = Color("#ff7a3d")
-	func _process(_d): queue_redraw()
+	func _process(_d):
+		if _pw_t > 0:
+			_pw_t -= _d
+		queue_redraw()
 	func _bar(r: Rect2, f: float, col: Color, txt: String, font: Font) -> void:
 		draw_style_box(_box(Color(0, 0, 0, .55)), r)
 		if f > 0:
@@ -181,6 +184,9 @@ class Status extends Control:
 		s.bg_color = c
 		s.set_corner_radius_all(5)
 		return s
+	var _pw_last := 0
+	var _pw_diff := 0
+	var _pw_t := 0.0
 	func _draw() -> void:
 		if sim == null or sim.P == null:
 			return
@@ -201,10 +207,21 @@ class Status extends Control:
 		_bar(Rect2(68, 20, bw, 15), P.hp / st.maxHp, Color("#e0453a"), str(ceili(P.hp)) + " / " + str(st.maxHp), font)
 		_bar(Rect2(68, 38, bw, 12), P.mp / st.maxMp, Color("#4a7ae8"), str(int(P.mp)) + " / " + str(st.maxMp), font)
 		_bar(Rect2(4, 62, size.x - 4, 5), xf, Color("#f2c94c"), "", font)
+		var pw: int = Sim.power_of(st)
+		if pw != _pw_last:
+			if _pw_last > 0 and absi(pw - _pw_last) >= 1:
+				_pw_diff = pw - _pw_last
+				_pw_t = 2.5
+			_pw_last = pw
+		var ps: String = "Güç " + U.fmt(pw) + ((" ▲" + U.fmt(_pw_diff) if _pw_diff > 0 else " ▼" + U.fmt(-_pw_diff)) if _pw_t > 0 else "")
+		var pcol: Color = Color("#ffe0a8") if _pw_t <= 0 else (Color("#7dffb0") if _pw_diff > 0 else Color("#ff8a8a"))
+		draw_string_outline(font, Vector2(6, 84), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
+		draw_string(font, Vector2(6, 84), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, pcol)
 		var g: String = U.fmt(P.gold) + " altın"
-		draw_string_outline(font, Vector2(6, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
-		draw_string(font, Vector2(6, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2c94c"))
-		var gw = font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		var px0: float = 16 + font.get_string_size(ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string_outline(font, Vector2(px0, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
+		draw_string(font, Vector2(px0, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2c94c"))
+		var gw = px0 - 6 + font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var sh: String = str(P.shards) + " parça"
 		draw_string_outline(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
 		draw_string(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#d6a6ff"))
@@ -230,7 +247,10 @@ func _build_hud() -> void:
 	quest_box = PanelContainer.new()
 	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b1690"), Color(0, 0, 0, 0), 8, 0, 6))
 	quest_box.position = Vector2(8, 96)
-	quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	quest_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	quest_box.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			cmd.emit({"c": "autoq"}))
 	quest_lbl = RichTextLabel.new()
 	quest_lbl.bbcode_enabled = true
 	quest_lbl.fit_content = true
@@ -519,6 +539,12 @@ func update_hud() -> void:
 		txt += "[color=#f2c94c]★ " + Panels.esc(sim.mq_text()) + "[/color]"
 	if q != null:
 		txt += ("\n" if txt != "" else "") + "[b]" + sim.quest_text(q) + " " + str(q.p) + "/" + str(q.n) + "[/b]"
+	var ws: String = String(sim.wb.st)
+	if ws == "warn" or ws == "live":
+		var tt: int = int(ceil(sim.wb.t if ws == "warn" else sim.wb.life))
+		txt += "\n[color=#ffb35c][b]Dünya Boss'u " + ("geliyor " if ws == "warn" else "savaşta ") + "%d:%02d" % [tt / 60, tt % 60] + "[/b] · " + sim.wb_place() + "[/color]"
+	elif txt != "" and not sim.auto.av:
+		txt += "\n[color=#9a8fb0][font_size=11]Dokun: oto görev[/font_size][/color]"
 	if quest_lbl.text != txt:
 		quest_lbl.text = txt
 		quest_box.reset_size()
@@ -661,6 +687,16 @@ func _tile(it, a: String, sel: bool, slot := "") -> Button:
 		b.add_theme_color_override("icon_normal_color", ic)
 		b.add_theme_color_override("icon_hover_color", ic.lightened(.2))
 		b.add_theme_color_override("icon_pressed_color", ic)
+		if a.begins_with("sel:") and sim.P != null and sim.P.eq.get(it.slot) != it and (it.slot != "sil" or int(it.get("cls", sim.P.cls)) == sim.P.cls) and sim.P.lv >= Sim.ireq(it):
+			if sim.power_with(it) > sim.power():
+				var up = Label.new()
+				up.text = "▲"
+				up.add_theme_font_size_override("font_size", 13)
+				up.add_theme_constant_override("outline_size", 4)
+				up.add_theme_color_override("font_outline_color", Color.BLACK)
+				up.add_theme_color_override("font_color", Color("#5dff8a"))
+				up.position = Vector2(34, 0)
+				b.add_child(up)
 		if int(it.get("p", 0)) > 0:
 			var pl = Label.new()
 			pl.text = "+" + str(it.p)

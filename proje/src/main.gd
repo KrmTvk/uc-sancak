@@ -344,6 +344,9 @@ func _begin() -> void:
 	hud.pad.reset()
 	panel_k = ""
 	save()
+	if not sim.offline.is_empty() or sim.login_can():
+		panel_k = "hello"
+		_render({}, false)
 	if cfg.get("server", "") != "":
 		net.connect_to(cfg.server)
 
@@ -541,6 +544,8 @@ func _render(m := {}, keep := true) -> void:
 	match panel_k:
 		"bag":
 			parts = Panels.bag(sim, sel_id, m)
+		"hello":
+			parts = Panels.hello(sim, m)
 		"pets":
 			parts = Panels.pets(sim, m)
 		"pickf":

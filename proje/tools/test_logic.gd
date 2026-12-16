@@ -224,6 +224,55 @@ func _init() -> void:
 	var np0: int = P.pets.size()
 	r = sim.act("buypet:0")
 	check("buy pet", P.pets.size() == np0 + 1, r)
+	# günlük giriş takvimi
+	P.login_d = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	P.login_s = 3
+	P.login_c = true
+	sim.login_check()
+	check("login streak", int(P.login_s) == 4 and sim.login_can(), [P.login_s, P.login_c])
+	var lg0: int = P.gold
+	var musk0: int = int(P.mat.get("musk", 0))
+	sim.act("login")
+	check("login claim", not sim.login_can() and int(P.mat.get("musk", 0)) == musk0 + 1, [P.gold - lg0])
+	P.login_d = "2020-01-01"
+	sim.login_check()
+	check("login reset", int(P.login_s) == 1)
+	# çevrimdışı kazanç
+	P.seen = Time.get_unix_time_from_system() - 7200
+	sim.calc_offline(true)
+	check("offline calc", int(sim.offline.get("g", 0)) > 0 and int(sim.offline.get("xp", 0)) > 0, sim.offline)
+	lg0 = P.gold
+	sim.act("offc")
+	check("offline claim", P.gold > lg0 and sim.offline.is_empty())
+	P.seen = Time.get_unix_time_from_system() - 99999
+	sim.calc_offline(true)
+	check("offline cap 8h", float(sim.offline.h) <= DB.OFF_MAX_H + .01)
+	sim.offline = {}
+	# savaş gücü
+	var big: Dictionary = sim.mk_item_for("sil", P.lv, 3, P.cls, P.race)
+	check("power compare", sim.power_with(big) > sim.power(), [sim.power_with(big), sim.power()])
+	# dünya boss'u
+	P.x = DB.CX + 1000
+	P.y = DB.CY - 400
+	sim.wb = {"st": "idle", "t": DB.WB_WARN + .05, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
+	for i in 10:
+		sim.update(1.0 / 30.0)
+	check("wb warn", String(sim.wb.st) == "warn", sim.wb.st)
+	sim.wb.t = .05
+	for i in 10:
+		sim.update(1.0 / 30.0)
+	check("wb live", String(sim.wb.st) == "live", sim.wb.st)
+	var wbm = null
+	for mm in sim.mobs:
+		if mm.get("wb", false):
+			wbm = mm
+	check("wb mob", wbm != null and wbm.maxHp > 0)
+	if wbm != null:
+		var nd0: int = sim.drops.size()
+		wbm.hp = 0
+		sim.kill_mob(wbm)
+		check("wb reward", String(sim.wb.st) == "idle" and sim.drops.size() > nd0 + 8, sim.drops.size() - nd0)
+	sim.events.clear()
 	# oto av: köy dışında en yakın canavara yürüyüp öldürmeli
 	P.x = DB.CX + 900
 	P.y = DB.CY - 300

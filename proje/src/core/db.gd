@@ -97,6 +97,19 @@ const WPN := [
 	[["asa", "Kayın Asa"], ["budakasa", "Budaklı Asa"], ["halkaasa", "Halkalı Asa"], ["elmasasa", "Elmas Asa"], ["buzkristal", "Ayaz Kristali"], ["guneskristal", "Gün Kristali"]],
 	[["karaasa", "Kara Asa"], ["yilanasa", "Yılan Asa"], ["halkaasa", "Bataklık Asası"], ["zehirkristal", "Zehir Kristali"], ["morkristal", "Mor Kristal"], ["ateskristal", "Ateş Kristali"]],
 ]
+## Günlük giriş takvimi: art arda gelinen her gün ödül büyür; 7. günden sonra başa döner.
+## g altın (seviyeyle artar), hp/mp iksir, yem, musk Koruma Muskası, sh mühür parçası,
+## it eşya nadirliği, pet pet nadirliği
+const LOGIN_R := [{"g": 300}, {"hp": 5, "mp": 5}, {"g": 700, "yem": 5}, {"musk": 1}, {"g": 1500, "sh": 2}, {"it": 1, "g": 1000}, {"pet": 1, "g": 3000, "sh": 3}]
+## Çevrimdışı kazanç en fazla bu kadar saat birikir.
+const OFF_MAX_H := 8.0
+## Dünya boss'u: ilk doğuş ve sonraki aralık (saniye), uyarı süresi, kalma süresi
+const WB_FIRST := 240.0
+const WB_EVERY := 900.0
+const WB_WARN := 60.0
+const WB_LIFE := 420.0
+const WB_MIN_LV := 4
+
 ## Köylülerin sözleri: yanlarına gelince ya da ara ara kendi kendilerine söylerler.
 const TALK := {
 	"demirci": ["Kılıcını bas, gücü katlansın!", "Nadir eşya yanabilir, muskanı unutma.", "Örs soğumadan gel, yiğit!", "+7'den sonrası yürek ister."],
@@ -225,7 +238,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "5.0"
+const VERSION := "5.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.

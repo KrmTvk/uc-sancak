@@ -126,7 +126,7 @@ func in_town(o = null) -> bool:
 # ---------- oyuncu ----------
 func new_player(nm: String, ban: int, cls: int, race := 0, gen := 0) -> Dictionary:
 	return {"name": nm, "ban": ban, "cls": cls, "race": race, "gen": gen, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
-		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
+		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "seen": 0.0, "login_d": "", "login_s": 0, "login_c": true, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
 		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
 
@@ -166,7 +166,7 @@ func init_player(p: Dictionary) -> Dictionary:
 		pp.lv = int(pp.lv)
 	var hm: Dictionary = world.home(p.race)
 	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": hm.x, "y": hm.y, "face": -PI / 2, "atkT": 0.0, "swing": 0.0,
-		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0,
+		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "moving": 0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0,
 		"combo": 0, "comboT": 0.0}, true)
 	P = p
 	p["st"] = stats()
@@ -624,6 +624,8 @@ func kill_mob(m: Dictionary) -> void:
 			drop(m.x, m.y, "shard", 1)
 		check_control()
 	if m.boss:
+		if m.get("wb", false):
+			wb_reward(m)
 		boss = null
 		P.bosses += 1
 		var T: int = DB.BOSS_T.find(m.type)
@@ -698,5 +700,6 @@ func add_mat(_k: String, _n := 1) -> void: pass
 func rnd_cry() -> String: return "kr_k"
 func roll_item(_lv: int, _boost := 0) -> Dictionary: return {}
 func mk_item(_slot: String, _il: int, _r: int, _cls: int) -> Dictionary: return {}
+func wb_reward(_m: Dictionary) -> void: pass
 func mk_item_for(_slot: String, _il: int, _r: int, _cls: int, _race: int) -> Dictionary: return {}
 func fix_item(_it: Dictionary, _p: Dictionary) -> void: pass

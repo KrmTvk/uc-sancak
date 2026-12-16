@@ -125,6 +125,18 @@ func _draw() -> void:
 
 func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> void:
 	var ok := func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
+	# dünya boss'u: yanıp sönen taç
+	if sim != null and (String(sim.wb.st) == "warn" or String(sim.wb.st) == "live"):
+		var wp: Vector2 = tp.call(sim.wb.x, sim.wb.y)
+		if clip_r > 0.0 and wp.distance_to(clip_c) > clip_r - 7:
+			wp = clip_c + (wp - clip_c).normalized() * (clip_r - 7)
+		var pul: float = .5 + .5 * sin(sim.t * 6.0)
+		var r0: float = s * 1.6 + 2
+		draw_circle(wp, r0 + 3 * pul, Color(1, .6, .2, .35))
+		var cr := PackedVector2Array([wp + Vector2(-r0, r0 * .6), wp + Vector2(-r0, -r0 * .4), wp + Vector2(-r0 * .5, r0 * .1), wp + Vector2(0, -r0 * .7),
+			wp + Vector2(r0 * .5, r0 * .1), wp + Vector2(r0, -r0 * .4), wp + Vector2(r0, r0 * .6)])
+		draw_colored_polygon(cr, Color("#ffd34d"))
+		draw_polyline(cr + PackedVector2Array([cr[0]]), Color(0, 0, 0, .8), 1.2)
 	if net != null:
 		for o in net.others.values():
 			if o.dg:

@@ -27,6 +27,17 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 				inp.y = mn.y
 				inp.atk = false
 			toast(("Oto Av" if k == "av" else "Oto Beceri") + (" açık" if auto[k] else " kapalı"), "#7dffb0" if auto[k] else "#cfc8d8")
+		"autoq":
+			# oto görev: görev kutusuna dokununca av ve beceri birlikte açılır
+			auto.av = true
+			auto.sk = true
+			auto_tgt = null
+			var what := "görev"
+			if quest != null and quest.k == "kill":
+				what = DB.MOBS[quest.m].name + " avı"
+			elif quest != null and quest.k == "stone":
+				what = "mühür taşı"
+			toast("Oto Görev: " + what, "#7dffb0")
 		"atk":
 			inp.atk = c.on
 		"face":
@@ -241,6 +252,10 @@ func act(a: String) -> Dictionary:
 			cash = 0
 			mk = mk.filter(func(l): return not l.sold)
 			beep(1200, .2, "triangle", .05, 300)
+		"login":
+			r = claim_login()
+		"offc":
+			r = claim_offline()
 		"enh":
 			var res = enhance(x)
 			if res.has("msg"):
@@ -401,6 +416,9 @@ func start_game(p: Dictionary, saved = null) -> void:
 	if quest == null:
 		new_quest()
 	daily_check()
+	calc_offline(saved != null)
+	login_check()
+	wb = {"st": "idle", "t": DB.WB_FIRST, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
 	mobs = mobs.filter(func(o): return not o.boss and not o.raid and U.hyp(o.x - P.x, o.y - P.y) > 500)
 	spawn_pet()
 	cam.x = P.x
@@ -435,12 +453,13 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
 	if P == null:
 		return {}
+	P["seen"] = Time.get_unix_time_from_system()
 	var o = {}
 	for k in SAVEK:
 		o[k] = P.get(k)
@@ -467,6 +486,7 @@ func update(dt: float) -> void:
 		upd_auto(dt)
 		upd_player(dt)
 		upd_npcs(dt)
+		upd_wb(dt)
 		upd_gather(dt)
 		if mercs.size() > 0:
 			upd_mercs(dt)
@@ -610,18 +630,29 @@ func upd_auto(dt: float) -> void:
 	if auto.sk and d < rng + 30:
 		_auto_skills(tg)
 
+## Hedef seçimi görevi bilir: görevin istediği canavar ya da taş ve dünya boss'u önceliklidir.
 func _auto_pick():
 	var best = null
 	var bd := 1400.0
+	var want_m: String = String(quest.m) if quest != null and quest.k == "kill" else ""
+	var want_s: bool = (quest != null and quest.k == "stone") or (mq.i < DB.MQ.size() and DB.MQ[mq.i].k == "stone")
 	for e in foes():
 		if dg == null and world.in_town(e.x, e.y):
 			continue
 		var d: float = U.hyp(e.x - P.x, e.y - P.y)
-		# boss'lar ve ongun bekçileri ancak çok yakınsa seçilir
-		if e.get("boss", false) and d > 300:
+		var is_wb: bool = e.get("wb", false)
+		# boss'lar ancak çok yakınsa seçilir (dünya boss'u hariç)
+		if e.get("boss", false) and d > 300 and not is_wb:
 			continue
-		if d < bd:
-			bd = d
+		var w := d
+		if is_wb:
+			w = d * .2
+		elif want_m != "" and String(e.get("type", "")) == want_m:
+			w = d * .3
+		elif want_s and e.get("isStone", false):
+			w = d * .35
+		if w < bd and d < 2600:
+			bd = w
 			best = e
 	return best
 
@@ -639,3 +670,200 @@ func _auto_skills(tg) -> void:
 			continue
 		use_skill(i)
 		return
+
+# ---------- günlük giriş takvimi ----------
+## Bugün ilk girişse seriyi ilerletir (dün de girdiyse +1, yoksa 1. güne döner).
+func login_check() -> void:
+	var today := Time.get_date_string_from_system()
+	if String(P.get("login_d", "")) == today:
+		return
+	var yday := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
+	var s: int = int(P.get("login_s", 0))
+	P["login_s"] = (s % 7) + 1 if String(P.get("login_d", "")) == yday else 1
+	P["login_d"] = today
+	P["login_c"] = false
+
+func login_can() -> bool:
+	return P != null and not bool(P.get("login_c", true)) and int(P.get("login_s", 0)) > 0
+
+func login_gold(g: int) -> int:
+	return int(round(g * (1.0 + P.lv * .15)))
+
+func claim_login() -> Dictionary:
+	if not login_can():
+		return {}
+	var r: Dictionary = DB.LOGIN_R[int(P.login_s) - 1]
+	P.login_c = true
+	if r.has("g"):
+		P.gold += login_gold(r.g)
+	P.hpPot += int(r.get("hp", 0))
+	P.mpPot += int(r.get("mp", 0))
+	P.shards += int(r.get("sh", 0))
+	if r.has("yem"):
+		add_mat("yem", int(r.yem))
+	if r.has("musk"):
+		add_mat("musk", int(r.musk))
+	if r.has("it"):
+		var it = mk_item(U.pick(DB.SLOTS).k, P.lv, int(r.it), P.cls)
+		if P.inv.size() < DB.BAG:
+			P.inv.append(it)
+	if r.has("pet"):
+		give_pet(mk_pet(randi() % 10, int(r.pet), P.race))
+	beep(1046, .4, "triangle", .06, 500)
+	ev("save", {})
+	return {"msg": str(P.login_s) + ". gün ödülü alındı!", "ok": true}
+
+static func login_text(r: Dictionary, lv: int) -> String:
+	var a := []
+	if r.has("g"):
+		a.append(U.fmt(int(round(r.g * (1.0 + lv * .15)))) + " altın")
+	if r.has("hp"):
+		a.append(str(r.hp) + " kırmızı + " + str(r.mp) + " mavi iksir")
+	if r.has("yem"):
+		a.append(str(r.yem) + " Pet Yemi")
+	if r.has("musk"):
+		a.append("Koruma Muskası")
+	if r.has("sh"):
+		a.append(str(r.sh) + " mühür parçası")
+	if r.has("it"):
+		a.append(DB.RAR[int(r.it)].n + " eşya")
+	if r.has("pet"):
+		a.append(DB.PET_R[int(r.pet)].n + " pet")
+	return ", ".join(a)
+
+# ---------- çevrimdışı kazanç ----------
+## Sen yokken karakterin avlanmaya devam eder: en fazla 8 saatlik XP ve altın birikir.
+var offline := {}
+
+func calc_offline(from_save: bool) -> void:
+	offline = {}
+	var seen: float = float(P.get("seen", 0.0))
+	if not from_save or seen <= 0:
+		return
+	var away: float = Time.get_unix_time_from_system() - seen
+	if away < 180:
+		return
+	var h: float = minf(away / 3600.0, DB.OFF_MAX_H)
+	var st: Dictionary = stats()
+	offline = {"sec": int(away), "h": h,
+		"xp": int(round(U.xp_need(P.lv) * .2 * h * (1 + st.xpB))),
+		"g": int(round((90 + P.lv * 30) * h * (1 + st.goldB))),
+		"k": int(round(h * 70)), "yem": int(h)}
+
+func claim_offline() -> Dictionary:
+	if offline.is_empty():
+		return {}
+	var o: Dictionary = offline
+	offline = {}
+	P.gold += int(o.g)
+	if int(o.yem) > 0:
+		add_mat("yem", int(o.yem))
+	gain_xp(float(o.xp))
+	beep(880, .3, "triangle", .05, 300)
+	ev("save", {})
+	return {"msg": "Çevrimdışı kazanç toplandı: +" + U.fmt(int(o.g)) + " altın, +" + U.fmt(int(o.xp)) + " XP", "ok": true}
+
+# ---------- savaş gücü ----------
+## Tek sayıyla karakterin gücü: saldırı (kritik ve hızla), dayanıklılık ve mana.
+static func power_of(st: Dictionary) -> int:
+	var off: float = st.atk * (1.0 + st.crit * .6) / maxf(.2, st.cd) * 2.2
+	var tank: float = st.maxHp / maxf(.05, st.dr) * .3
+	return int(round(off + tank + st.maxMp * .15 + st.ls * 400.0))
+
+func power() -> int:
+	return power_of(P.st) if P != null else 0
+
+## Bu eşya takılsaydı güç ne olurdu?
+func power_with(it: Dictionary) -> int:
+	var p2: Dictionary = P.duplicate()
+	var eq2: Dictionary = P.eq.duplicate()
+	eq2[it.slot] = it
+	p2.eq = eq2
+	return power_of(stats(p2))
+
+# ---------- dünya boss'u ----------
+var wb := {"st": "idle", "t": 9999.0, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
+
+func wb_place() -> String:
+	return DB.TIER_NAMES[clampi(world.tier_at(wb.x, wb.y), 0, 3)]
+
+func upd_wb(dt: float) -> void:
+	if P == null or P.lv < DB.WB_MIN_LV or dg != null:
+		return
+	match String(wb.st):
+		"idle":
+			wb.t -= dt
+			if wb.t <= DB.WB_WARN:
+				# yer seç: oyuncudan 700-1100 px uzakta, köy dışında
+				for k in 40:
+					var a := U.rnd(0, TAU)
+					var d := U.rnd(700, 1100)
+					var tx: float = P.x + cos(a) * d
+					var ty: float = P.y + sin(a) * d
+					if tx > 250 and ty > 250 and tx < W - 250 and ty < W - 250 and not world.near_town(tx, ty, 380) and not world.in_lake(tx, ty):
+						wb.x = tx
+						wb.y = ty
+						break
+				if wb.x == 0.0:
+					wb.x = DB.CX + 900
+					wb.y = DB.CY - 600
+				wb.st = "warn"
+				toast("Dünya Boss'u 1 dakika sonra " + wb_place() + "'da!", "#ffb35c")
+				log_("Dünya Boss'u geliyor! Haritadaki taç işaretine git.")
+		"warn":
+			wb.t -= dt
+			if wb.t <= 0:
+				_wb_spawn()
+		"live":
+			wb.life -= dt
+			var alive := false
+			for m in mobs:
+				if m.id == wb.id and not m.dead and m.hp > 0:
+					alive = true
+					break
+			if not alive:
+				wb.st = "idle"
+				wb.t = DB.WB_EVERY
+			elif wb.life <= 0:
+				for m in mobs:
+					if m.id == wb.id:
+						m.dead = true
+				if boss != null and boss.id == wb.id:
+					boss = null
+				toast("Dünya Boss'u çekip gitti…", "#cfc8d8")
+				wb.st = "idle"
+				wb.t = DB.WB_EVERY
+
+func _wb_spawn() -> void:
+	var tr: int = clampi(int(P.lv / 9), 0, 3)
+	var type: String = DB.BOSS_T[tr]
+	var lv: int = maxi(P.lv + 2, DB.BOSS_LV[tr])
+	var m = mk_mob(type, wb.x, wb.y, lv, {"boss": true, "wb": true, "fb": 3.0, "ch": 6.0, "sp": 8.0, "state": "chase"})
+	var b: Dictionary = DB.MOBS[type]
+	m.maxHp = int(round(b.hp * (1 + .22 * (lv - 1)) * 3.0))
+	m.hp = m.maxHp
+	m.atk = b.atk * (1 + .24 * (lv - 1)) * .9
+	m.name = "Dünya Boss'u: " + b.name
+	if boss == null:
+		boss = m
+	wb.id = m.id
+	wb.st = "live"
+	wb.life = DB.WB_LIFE
+	toast("Dünya Boss'u " + wb_place() + "'da doğdu!", "#ff7a3d")
+	shake(.5)
+	beep(110, .8, "sawtooth", .07, -40)
+
+## Dünya boss'u yenilince ek ödül sandığı
+func wb_reward(m: Dictionary) -> void:
+	for i in 8:
+		drop(m.x, m.y, "gold", int(round((300 + m.lv * 60) / 2.0)))
+	drop(m.x, m.y, "item", roll_item(m.lv, 3))
+	drop(m.x, m.y, "item", roll_item(m.lv, 2))
+	for i in 3:
+		drop(m.x, m.y, "shard", 1)
+	drop(m.x, m.y, "mat", "musk")
+	if randf() < .5:
+		drop(m.x, m.y, "pet", roll_pet(2))
+	toast("Dünya Boss'u yenildi! Ödül sandığı açıldı", "#ffd34d")
+	wb.st = "idle"
+	wb.t = DB.WB_EVERY
