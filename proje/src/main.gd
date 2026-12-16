@@ -29,6 +29,7 @@ var world_layer: CanvasLayer
 var world_vp: SubViewport
 var world_rect: TextureRect
 var world_mat: ShaderMaterial
+var _autosave_t := 0.0
 
 ## Telefonda arayüz daha büyük olsun: kısa kenar 400 birim (bilgisayarda 640).
 func _ui_scale() -> void:
@@ -127,24 +128,62 @@ func _ready() -> void:
 	_apply_sound()
 	sim.warm_up()
 	hud.set_playing(false)
-	hud.setup_start(_save_info())
+	if OS.has_feature("web"):
+		# tarayıcıdan kalıcı depolama iste (iOS'ta ana ekran uygulamasının kaydı silinmesin)
+		JavaScriptBridge.eval("try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}")
+	# kayıt varsa karakter ekranını atlayıp doğrudan oyuna gir
+	var sv = _load_save()
+	if sv != null:
+		sim.start_game(sv.p, sv)
+		_begin()
+	else:
+		hud.setup_start("")
 
 # ---------- kayıt ----------
+## Kayıt iki yerde tutulur: oyun dosyası ve (tarayıcıda) localStorage yedeği.
+## localStorage hemen yazılır; uygulama aniden kapansa bile son kayıt kaybolmaz.
+## Açılışta ikisinden daha yeni olanı kullanılır.
 func _load_save():
-	if not FileAccess.file_exists(SAVE_PATH):
-		return null
-	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
-		return null
-	var s = f.get_var()
-	return s if Sim.valid_save(s) else null
+	var s = null
+	if FileAccess.file_exists(SAVE_PATH):
+		var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
+		if f != null:
+			s = f.get_var()
+	if not Sim.valid_save(s):
+		s = null
+	if OS.has_feature("web"):
+		var b64 = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('ucs_save')||''}catch(e){return ''}})()", true)
+		if b64 is String and b64 != "":
+			var w = Marshalls.base64_to_variant(b64)
+			if Sim.valid_save(w) and (s == null or float(w.get("ts", 0)) > float(s.get("ts", 0))):
+				s = w
+	return s
+
+func _write_save(d: Dictionary) -> void:
+	d["ts"] = Time.get_unix_time_from_system()
+	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_var(d)
+		f.close()
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.setItem('ucs_save','" + Marshalls.variant_to_base64(d) + "')}catch(e){}")
+
+func _wipe_save() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.removeItem('ucs_save')}catch(e){}")
 
 func save() -> void:
 	if sim.P == null:
 		return
-	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_var(sim.save_dict())
+	_autosave_t = 0.0
+	_write_save(sim.save_dict())
+
+func _notification(what: int) -> void:
+	# uygulama arka plana atılınca ya da kapanınca kaydet
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		if sim != null and sim.started and sim.P != null:
+			save()
 
 func _save_info() -> String:
 	var s = _load_save()
@@ -244,6 +283,9 @@ func _process(delta: float) -> void:
 	var dt = minf(.05, delta)
 	_resize_world()
 	if sim.started and sim.P != null:
+		_autosave_t += delta
+		if _autosave_t > 15.0:
+			save()
 		var mv = Vector2.ZERO
 		if not hud.panel_open() and not hud.chat_focused():
 			var fpm := _mode() != "top"
@@ -562,7 +604,7 @@ func _on_ui(a: String) -> void:
 				"reset":
 					conf = true
 				"reset2":
-					DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+					_wipe_save()
 					sim.P = null
 					hud.close_panel()
 					sim.to_start()
@@ -597,9 +639,7 @@ func _on_ui(a: String) -> void:
 			var txt = hud.edit_text("imp").strip_edges()
 			var s = Marshalls.base64_to_variant(txt) if txt != "" else null
 			if Sim.valid_save(s):
-				var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-				f.store_var(s)
-				f = null
+				_write_save(s)
 				hud.close_panel()
 				sim.to_start()
 				hud.set_playing(false)
