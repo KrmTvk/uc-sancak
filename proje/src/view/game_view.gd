@@ -8,6 +8,7 @@ const SKY_D := Color("#9cc9e4")
 const SKY_N := Color("#141a30")
 
 var sim: Sim
+var net: Net
 var world: World
 var cam: Camera3D
 var env: Environment
@@ -39,7 +40,18 @@ var labels: Array = []     # HUD için: [{p: Vector3, t, c, hp, big}]
 var flash_mat: StandardMaterial3D
 var _cam_pos = Vector3.ZERO
 var _last_dg = false
-var fp := true                 # birinci şahıs görünüm
+var fp := true                 # eski alan (uyumluluk)
+var mode := "tp"               # "tp" arkadan, "fp" birinci şahıs, "top" üstten
+var cam_yaw := -PI / 2
+var cam_pitch := .42
+var cam_dist := 7.5
+var _tp_t := Vector3.ZERO
+var _tp_init := false
+var _hit_cd := {}
+var _eff_dist := 7.5
+var sky_mat: ProceduralSkyMaterial
+var grass_mi: MultiMeshInstance3D
+var _grass_c := Vector2(-1e9, -1e9)
 var pitch := -0.06
 var vm: Node3D                 # elde tutulan silah
 var vm_cls := -1
@@ -50,7 +62,10 @@ var scenery_mm: Array = []
 var far_vis := 95.0
 
 func fp_on() -> bool:
-	return fp and sim.started and sim.P != null
+	return mode == "fp" and sim.started and sim.P != null
+
+func tp_on() -> bool:
+	return mode == "tp" and sim.started and sim.P != null
 
 func setup(s: Sim) -> void:
 	sim = s
@@ -80,6 +95,7 @@ func p3(x: float, y: float, lift := 0.0) -> Vector3:
 func set_quality(lo: bool) -> void:
 	low = lo
 	sun.shadow_enabled = not lo
+	env.glow_enabled = not lo
 	far_vis = 60.0 if lo else 95.0
 	get_viewport().scaling_3d_scale = .6 if lo else 1.0
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if lo else Viewport.MSAA_2X
@@ -93,8 +109,21 @@ func set_quality(lo: bool) -> void:
 func _build_env() -> void:
 	var we = WorldEnvironment.new()
 	env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
+	env.background_mode = Environment.BG_SKY
 	env.background_color = SKY_D
+	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#3d7cc9")
+	sky_mat.sky_horizon_color = Color("#b9d8ec")
+	sky_mat.ground_bottom_color = Color("#3a4a3a")
+	sky_mat.ground_horizon_color = Color("#b9d8ec")
+	sky_mat.sun_angle_max = 20
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.glow_enabled = true
+	env.glow_intensity = .35
+	env.glow_bloom = .02
+	env.glow_hdr_threshold = 1.15
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#c8d4e8")
 	env.ambient_light_energy = .55
@@ -166,6 +195,17 @@ func _build_terrain() -> void:
 	while lv.size() < 32:
 		lv.append(Vector3(-9999, -9999, 1))
 	ground_mat.set_shader_parameter("lakes", lk)
+	ground_mat.set_shader_parameter("town_r", DB.TOWN_R)
+	ground_mat.set_shader_parameter("cobble", load("res://assets/textures/cobble.jpg"))
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	var fn := FastNoiseLite.new()
+	fn.frequency = .02
+	fn.fractal_octaves = 4
+	nt.noise = fn
+	ground_mat.set_shader_parameter("detail", nt)
 	ground_mat.set_shader_parameter("lavas", lv)
 	var mi = MeshInstance3D.new()
 	mi.mesh = mesh
@@ -278,33 +318,36 @@ func _place(name: String, x: float, y: float, s: float, rot := 0.0, parent: Node
 func _build_town() -> void:
 	var CX = DB.CX
 	var CY = DB.CY
+	var pieces := []
 	for h in world.houses:
-		var a = atan2(CY - h.y, CX - h.x)
-		_place(h.m, h.x, h.y - h.h / 2.0, 4.6, PI / 2 - a)
-	_place("building_blacksmith_red", CX - 205, CY + 30, 3.2, PI / 2)
+		pieces.append_array(_house_pieces(h))
+	# taş sur
+	for p in world.pali:
+		var th: float = PI / 2 - p.a
+		var o: Vector3 = p3(p.x, p.y, -.05)
+		pieces.append(["Wall_UnevenBrick_Straight", Transform3D(Basis(Vector3.UP, th), o)])
+	# kapı ayakları
+	for g in World.ROADS:
+		for sd in [-1, 1]:
+			var a: float = g + sd * .19
+			var o: Vector3 = p3(CX + cos(a) * DB.TOWN_R, CY + sin(a) * DB.TOWN_R)
+			pieces.append(["Corner_Exterior_Brick", Transform3D(Basis(Vector3.UP, PI / 2 - a).scaled(Vector3(1.8, 1.35, 1.8)), o)])
+	_merged(pieces, scenery)
 	_place("building_well_blue", CX + 60, CY + 70, 3.0, 0)
 	_place("building_market_red", CX - 30, CY + 258, 2.4, PI)
 	_place("tent", CX + 95, CY + 220, 3.2, -0.6)
 	_place("tent", CX - 140, CY + 205, 3.2, 0.5)
-	_place("building_tower_A_blue", CX - 60, CY - 330, 3.4, 0)
-	_place("building_tower_A_blue", CX + 60, CY - 330, 3.4, 0)
-	_place("building_windmill_red", CX + 470, CY - 330, 4.2, 0.8)
-	_place("building_tower_A_blue", CX - 430, CY + 470, 4.2, 0.3)
-	for p in [[-150, 70, "barrel"], [-160, 52, "barrel"], [-110, 70, "weaponrack"], [150, 70, "crate_A_big"], [165, 55, "crate_A_small"], [110, 72, "sack"],
+	_place("building_windmill_red", CX + 700, CY - 430, 4.2, 0.8)
+	_place("Prop_Wagon", CX + 150, CY - 120, 1.0, 1.1)
+	for p in [[-150, 70, "barrel"], [-160, 52, "barrel"], [-110, 70, "weaponrack"], [150, 70, "Prop_Crate"], [165, 52, "crate_A_small"], [110, 72, "sack"],
 		[-60, 230, "crate_A_big"], [40, 240, "barrel"], [-90, -150, "weaponrack"], [-45, -150, "barrel"], [70, 115, "bucket_water"], [-20, 160, "wheelbarrow"]]:
-		_place(p[2], CX + p[0], CY + p[1], 4.0, randf() * TAU)
-	for p in world.pali:
-		var n = _place("fence_wood_straight", p.x, p.y, 1.0, -p.a)
-		n.scale = Vector3(3.2, 3.0, 1.6)
-	for a in World.ROADS:
-		var x: float = CX + cos(a) * DB.TOWN_R
-		var y: float = CY + sin(a) * DB.TOWN_R
-		_place("wall_straight_gate", x, y, 1.9, PI / 2 - a)
+		_place(p[2], CX + p[0], CY + p[1], 1.0 if String(p[2]).begins_with("Prop_") else 4.0, randf() * TAU)
+	_place("anvil", CX - 165, CY + 20, 4.0, .3)
 	for t in world.torches:
 		_place("lantern_standing", t.x, t.y, .9, 0)
 		var l = OmniLight3D.new()
 		l.light_color = Color("#ffb85a")
-		l.omni_range = 7
+		l.omni_range = 8
 		l.light_energy = 0
 		l.position = p3(t.x, t.y, 1.0)
 		scenery.add_child(l)
@@ -333,6 +376,95 @@ func _build_town() -> void:
 		ch.position = p3(n.x, n.y)
 		ch.rotation.y = 0
 		actors_add_npc(ch, n)
+
+## Bir evi modüler parçalardan kurar: [[parça adı, Transform3D], ...]
+func _house_pieces(h: Dictionary) -> Array:
+	var out := []
+	var W: int = h.W
+	var D: int = h.D
+	var FL: int = h.fl
+	var th: float = PI / 2 - h.fa
+	var base: Transform3D = Transform3D(Basis(Vector3.UP, th), p3(h.x, h.y, -.05))
+	var v: int = h.v
+	var add := func(nm: String, x: float, y: float, z: float, r: float) -> void:
+		out.append([nm, base * Transform3D(Basis(Vector3.UP, r), Vector3(x, y, z))])
+	for f in FL:
+		var y0: float = f * 3.0
+		var ground: bool = f == 0
+		var sides := [[0.0, W, D, true], [PI, W, D, false], [-PI / 2, D, W, false], [PI / 2, D, W, false]]
+		for sd in sides:
+			var rot: float = sd[0]
+			var n: int = sd[1]
+			var off: float = sd[2]
+			var front: bool = sd[3]
+			for i in n:
+				var t: float = -n + 1 + 2 * i
+				var nm: String
+				var win := ""
+				if ground:
+					if front and i == n / 2:
+						nm = "Wall_UnevenBrick_Door_Round"
+					elif (i + v) % 2 == 0:
+						nm = "Wall_UnevenBrick_Window_Wide_Round"
+						win = "Window_Wide_Round1"
+					else:
+						nm = "Wall_UnevenBrick_Straight"
+				else:
+					if (i + v + f) % 3 == 0:
+						nm = "Wall_Plaster_WoodGrid"
+					elif (i + v) % 2 == 0:
+						nm = "Wall_Plaster_Window_Wide_Flat"
+						win = "Window_Wide_Flat1"
+					else:
+						nm = "Wall_Plaster_Window_Wide_Round"
+						win = "Window_Wide_Round1"
+				# yerel çerçevede kenar konumu
+				var lx: float = t * cos(rot) + off * sin(rot)
+				var lz: float = -t * sin(rot) + off * cos(rot)
+				add.call(nm, lx, y0, lz, rot)
+				if win != "":
+					add.call(win, lx, y0, lz, rot)
+					if (i + v) % 3 == 1:
+						add.call("WindowShutters_Wide_Round_Open" if "Round" in win else "WindowShutters_Wide_Flat_Open", lx, y0, lz, rot)
+				if nm.ends_with("Door_Round"):
+					add.call("Door_1_Round", lx - .53 * cos(rot), y0, lz + .53 * sin(rot) - .1 * cos(rot), rot)
+				if not ground:
+					add.call("Wall_BottomCover", lx, y0, lz, rot)
+		for cx in [-W, W]:
+			for cz in [-D, D]:
+				add.call("Corner_Exterior_Wood", cx, y0, cz, 0.0)
+	var top: float = FL * 3.0
+	add.call("Roof_RoundTiles_%dx%d" % [W * 2, D * 2], 0, top, 0, 0.0)
+	add.call("Roof_Front_Brick%d" % (W * 2), 0, top, D, 0.0)
+	add.call("Roof_Front_Brick%d" % (W * 2), 0, top, -D, PI)
+	add.call("Prop_Chimney", W - 1.2, top + .6, -D + 1.4, 0.0)
+	if v % 2 == 0:
+		add.call("Prop_Vine2", -W + .8, top - .1, D + .12, 0.0)
+	return out
+
+## Parçaları malzemeye göre tek mesh'te birleştirir (az çizim çağrısı = hızlı).
+func _merged(pieces: Array, parent: Node3D) -> MeshInstance3D:
+	var sts := {}
+	for e in pieces:
+		for mm in Models.prop_meshes(e[0]):
+			var mesh: Mesh = mm[0]
+			if mesh == null:
+				continue
+			for si in mesh.get_surface_count():
+				var mat: Material = mesh.surface_get_material(si)
+				var key = mat.get_instance_id() if mat else 0
+				if not sts.has(key):
+					var st := SurfaceTool.new()
+					st.set_material(mat)
+					sts[key] = st
+				sts[key].append_from(mesh, si, e[1] * mm[1])
+	var am := ArrayMesh.new()
+	for k in sts:
+		sts[k].commit(am)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	parent.add_child(mi)
+	return mi
 
 func actors_add_npc(ch: Node3D, n: Dictionary) -> void:
 	scenery.add_child(ch)
@@ -526,6 +658,20 @@ func on_event(kind: String, d: Dictionary) -> void:
 				if n.has_meta("anim") and not n.has_meta("fox"):
 					Models.play_once(n, "Death_A", 1.3)
 				dying.append({"node": n, "t": 1.2})
+		"hit":
+			if nodes.has(d.id):
+				var n: Node3D = nodes[d.id].node
+				var now := Time.get_ticks_msec()
+				if n.has_meta("anim") and not n.has_meta("fox") and now - int(_hit_cd.get(d.id, 0)) > 700:
+					var ap: AnimationPlayer = n.get_meta("anim")
+					if ap.current_animation in ["Idle", "Walking_A", "Running_A", ""]:
+						_hit_cd[d.id] = now
+						Models.play_once(n, "Hit_A", 1.4)
+		"phit":
+			if player_node and sim.P != null and not sim.P.mount and sim.P.swing <= 0:
+				var ap: AnimationPlayer = player_node.get_meta("anim")
+				if ap.current_animation in ["Idle", "Walking_A", "Running_A", ""]:
+					Models.play_once(player_node, "Hit_A", 1.5)
 		"stone_break":
 			if nodes.has(d.id):
 				nodes[d.id].node.queue_free()
@@ -549,6 +695,20 @@ func _player_sig() -> String:
 	var P = sim.P
 	var e: Dictionary = P.eq
 	return "%d|%d|%s|%s|%d" % [P.cls, P.ban, str(e.get("kas") != null), str(e.zir.r if e.get("zir") != null else -1), 1 if P.w >= 7 else 0]
+
+func _make_remote(o: Dictionary) -> Node3D:
+	var c: Dictionary = DB.CLASSES[o.cls]
+	var b: Dictionary = DB.BANNERS[o.ban]
+	var lk: PackedStringArray = str(o.look).split("|")
+	var show: Array = Models.GM[c.id].show.duplicate()
+	if c.id == "akinci" and lk.size() > 0 and lk[0] == "1":
+		show.append("Knight_Helmet")
+	var opt := {"show": show, "cape": b.col}
+	if lk.size() > 1 and int(lk[1]) >= 2:
+		opt["armor"] = ["#ffffff", "#bcd4ff", "#e0c8ff", "#ffd8a8"][clampi(int(lk[1]), 0, 3)]
+	if lk.size() > 2 and lk[2] == "1":
+		opt["wglow"] = b.col
+	return Models.make_char(c.id, opt)
 
 func _make_player() -> Node3D:
 	var P = sim.P
@@ -596,7 +756,12 @@ func sync(dt: float) -> void:
 			_face(mount_node, P.face, dt)
 			Models.play(mount_node, "run" if P.moving else "idle", 1.4)
 			inner.position.y = .75
-			Models.play(player_node, "Sit_Chair_Idle")
+			var apm: AnimationPlayer = player_node.get_meta("anim")
+			if P.fa != "" and sim.t - P.faS < .05:
+				Models.play_once(player_node, P.fa, 1.3)
+				P.fa = ""
+			elif apm.current_animation == "" or apm.current_animation in ["Idle", "Walking_A", "Running_A", "Sit_Chair_Idle"] or not apm.is_playing():
+				Models.play(player_node, "Sit_Chair_Idle")
 		else:
 			if mount_node:
 				mount_node.visible = false
@@ -726,8 +891,49 @@ func sync(dt: float) -> void:
 		_face(n, m.face, dt)
 		_anim(n, m, rec, 240)
 		labels.append({"p": n.position + Vector3(0, 3.2, 0), "t": m.d.n + " · " + str(ceili(m.t / 60.0)) + " dk", "c": "#bfe6ff"})
+	# diğer oyuncular (çok oyunculu)
+	if net != null and live:
+		for id in net.others:
+			var o: Dictionary = net.others[id]
+			var key: String = "net%d" % id
+			var sig: String = "%d|%d|%s" % [o.cls, o.ban, o.look]
+			if nodes.has(key) and nodes[key].get("sig", "") != sig:
+				nodes[key].node.queue_free()
+				nodes.erase(key)
+			var n = _node_for(key, func(): return _make_remote(o))
+			var rec: Dictionary = nodes[key]
+			rec["sig"] = sig
+			rec.seen = true
+			var vis: bool = (o.dg == 1) == in_dg and (in_dg or U.dist(o, P) < far_vis * 26.0 + 200)
+			n.visible = vis
+			n.position = p3(o.x, o.y)
+			n.rotation.y = PI / 2 - o.f
+			var inner2: Node3D = n.get_meta("inner")
+			if o.mnt:
+				var mk: String = "netm%d" % id
+				var mn = _node_for(mk, func(): return Models.make_char("mount"))
+				nodes[mk].seen = true
+				mn.visible = vis
+				mn.position = n.position
+				mn.rotation.y = n.rotation.y
+				Models.play(mn, "run" if o.mv else "idle", 1.4)
+				inner2.position.y = .75
+			else:
+				inner2.position.y = 0
+			if net.act_recent(o) and o.act != "":
+				Models.play_once(n, o.act, 1.3)
+			else:
+				var ap2: AnimationPlayer = n.get_meta("anim")
+				var busy2: bool = ap2.is_playing() and not (ap2.current_animation in ["Idle", "Walking_A", "Running_A", "Sit_Chair_Idle"]) and ap2.current_animation_position < ap2.current_animation_length - .05
+				if not busy2:
+					if o.mnt:
+						Models.play(n, "Sit_Chair_Idle")
+					else:
+						Models.play(n, "run" if o.mv else "idle")
+			if vis:
+				labels.append({"p": n.position + Vector3(0, 3.3 + (.75 if o.mnt else 0.0), 0), "t": o.name + " Lv." + str(o.lv), "c": DB.BANNERS[o.ban].col, "hp": o.hp / o.mhp, "npc": true})
 	# temizlik
-	var gone = []
+	var gone := []
 	for k in nodes:
 		if not nodes[k].seen:
 			gone.append(k)
@@ -784,6 +990,7 @@ func sync(dt: float) -> void:
 		cm.albedo_color = Color(DB.BANNERS[P.ban].col)
 	pole_cloth.rotation.y = sin(sim.t * 2.2) * .25
 	fx.process(dt, Vector3.ZERO)
+	_update_grass()
 	_update_light()
 	_update_cam(dt)
 
@@ -874,9 +1081,9 @@ func _proj_node(p: Dictionary) -> Node3D:
 			var col = Color("#d8c8a8") if p.k == "arrow" else Color(p.get("col", "#d0d6de") if p.get("col", "") != "" else "#d0d6de")
 			n.add_child(Models.mesh_node(b, Models.flat(col, .5)))
 		"orb":
-			var s = SphereMesh.new()
-			s.radius = .22
-			s.height = .44
+			var s := SphereMesh.new()
+			s.radius = .34 if p.get("big", false) else .22
+			s.height = s.radius * 2
 			n.add_child(Models.mesh_node(s, Models.flat(Color("#9fd0ff"), 2.5, true)))
 		"flask":
 			n.add_child(Models.make_bottle(Color("#ff8a2a")))
@@ -895,6 +1102,7 @@ func _proj_node(p: Dictionary) -> Node3D:
 func _update_light() -> void:
 	var L = sim.light()
 	if sim.dg != null:
+		env.background_mode = Environment.BG_COLOR
 		env.background_color = Color("#0e0b16")
 		env.fog_light_color = env.background_color
 		env.ambient_light_energy = .45
@@ -902,9 +1110,14 @@ func _update_light() -> void:
 		for l in torch_lights:
 			l.light_energy = 0
 		return
-	var sky = SKY_N.lerp(SKY_D, L)
+	var sky := SKY_N.lerp(SKY_D, L)
 	env.background_color = sky
-	env.fog_light_color = sky
+	env.background_mode = Environment.BG_SKY
+	sky_mat.sky_top_color = Color("#0a1028").lerp(Color("#3d7cc9"), L)
+	sky_mat.sky_horizon_color = Color("#1c2440").lerp(Color("#b9d8ec"), L)
+	sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+	sky_mat.ground_bottom_color = Color("#0a0c14").lerp(Color("#3a4a3a"), L)
+	env.fog_light_color = sky_mat.sky_horizon_color
 	env.ambient_light_energy = .32 + .3 * L
 	env.ambient_light_color = Color("#6a78b0").lerp(Color("#c8d4e8"), L)
 	sun.light_energy = .25 + .8 * L
@@ -919,6 +1132,10 @@ func _update_cam(dt: float) -> void:
 	if fp_on():
 		_fp_cam(dt, asp)
 		return
+	if tp_on():
+		_tp_cam(dt, asp)
+		return
+	_tp_init = false
 	cam.near = .5
 	if vm:
 		vm.visible = false
@@ -941,6 +1158,173 @@ func _update_cam(dt: float) -> void:
 	sun.directional_shadow_max_distance = cam_d * K * 1.6
 	var sp = Vector3(cx, gh, cy) * K
 	sun.position = sp
+
+# ---------- arkadan kamera (Metin2 tarzı) ----------
+func _tp_cam(dt: float, asp: float) -> void:
+	var P = sim.P
+	var tgt: Vector3 = p3(P.x, P.y, 1.9 + (.75 if P.mount else 0.0))
+	if not _tp_init:
+		_tp_t = tgt
+		_tp_init = true
+	_tp_t = _tp_t.lerp(tgt, minf(1, dt * 12))
+	var hd := Vector3(cos(cam_yaw), 0, sin(cam_yaw))
+	var want: float = cam_dist * cos(cam_pitch) * 26.0
+	var clear: float = _cam_clear(P.x, P.y, cam_yaw, want) if sim.dg == null else want
+	var eff: float = clampf(clear / 26.0 / maxf(cos(cam_pitch), .2), 1.6, cam_dist)
+	_eff_dist = eff if eff < _eff_dist else lerpf(_eff_dist, eff, minf(1, dt * 3))
+	var pos: Vector3 = _tp_t - hd * _eff_dist * cos(cam_pitch) + Vector3.UP * _eff_dist * sin(cam_pitch)
+	if sim.dg != null:
+		var G: Dictionary = world.dg
+		pos.x = clampf(pos.x, (G.x - G.h + 30) * K, (G.x + G.h - 30) * K)
+		pos.z = clampf(pos.z, (G.y - G.h + 30) * K, (G.y + G.h + 200) * K)
+	var gy: float = world.h_at(pos.x / K, pos.z / K) * K + .5
+	if pos.y < gy:
+		pos.y = gy
+	if shake_t > 0:
+		shake_t = maxf(0, shake_t - dt * 1.6)
+		pos += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake_t * .5
+	cam.fov = 72.0 if asp < 1 else 60.0
+	cam.near = .2
+	cam.position = pos
+	cam.look_at(_tp_t)
+	env.fog_depth_begin = far_vis * .35
+	env.fog_depth_end = far_vis * .95
+	cam.far = far_vis + 15
+	sun.directional_shadow_max_distance = 40
+	sun.position = _tp_t
+	if vm:
+		vm.visible = false
+
+## Kameranın arkasında ev, ağaç ya da sur varsa kamerayı onların önüne çeker (mantık birimiyle).
+func _cam_clear(px: float, py: float, yaw: float, want: float) -> float:
+	var dx: float = -cos(yaw)
+	var dy: float = -sin(yaw)
+	var best: float = want
+	for h in world.houses:
+		var ox: float = px - h.x
+		var oy: float = py - h.y
+		if absf(ox) > want + 300 or absf(oy) > want + 300:
+			continue
+		var c: float = cos(h.fa)
+		var s: float = sin(h.fa)
+		var ou: float = ox * c + oy * s
+		var ov: float = -ox * s + oy * c
+		var du: float = dx * c + dy * s
+		var dv: float = -dx * s + dy * c
+		var hu: float = h.hd + 18
+		var hv: float = h.hw + 18
+		var t0: float = -1e9
+		var t1: float = 1e9
+		var ok := true
+		for ax in [[ou, du, hu], [ov, dv, hv]]:
+			if absf(ax[1]) < 1e-5:
+				if absf(ax[0]) > ax[2]:
+					ok = false
+			else:
+				var a: float = (-ax[2] - ax[0]) / ax[1]
+				var b: float = (ax[2] - ax[0]) / ax[1]
+				t0 = maxf(t0, minf(a, b))
+				t1 = minf(t1, maxf(a, b))
+		if ok and t0 <= t1 and t0 > 0:
+			best = minf(best, t0 - 10)
+	for tr in world.trees:
+		var ox: float = tr.x - px
+		var oy: float = tr.y - py
+		if absf(ox) > want + 40 or absf(oy) > want + 40:
+			continue
+		var tt: float = ox * dx + oy * dy
+		if tt < 30 or tt > best:
+			continue
+		var R: float = 22.0 * tr.s + 10
+		var q: float = absf(ox * dy - oy * dx)
+		if q < R:
+			best = minf(best, tt - sqrt(R * R - q * q) - 6)
+	var cx: float = px - DB.CX
+	var cy: float = py - DB.CY
+	var r0: float = U.hyp(cx, cy)
+	if r0 < DB.TOWN_R - 10:
+		var Rt: float = DB.TOWN_R - 28
+		var b2: float = cx * dx + cy * dy
+		var cc: float = r0 * r0 - Rt * Rt
+		var disc: float = b2 * b2 - cc
+		if disc > 0:
+			best = minf(best, -b2 + sqrt(disc))
+	return maxf(best, 40.0)
+
+## Oyuncunun çevresinde rüzgârda sallanan çimen (yalnızca yüksek kalitede).
+func _update_grass() -> void:
+	if low or sim.P == null or sim.dg != null or mode == "top":
+		if grass_mi:
+			grass_mi.visible = false
+		return
+	var P = sim.P
+	if grass_mi == null:
+		_make_grass()
+	grass_mi.visible = true
+	if Vector2(P.x, P.y).distance_to(_grass_c) < 160:
+		return
+	_grass_c = Vector2(P.x, P.y)
+	var mm: MultiMesh = grass_mi.multimesh
+	var n := 0
+	var R := 560.0
+	var step := 20.0
+	var cols := [Color(.36, .55, .24), Color(.62, .56, .32), Color(.42, .38, .48), Color(.28, .23, .23)]
+	var gx: float = floor((P.x - R) / step) * step
+	while gx < P.x + R and n < mm.instance_count:
+		var gy: float = floor((P.y - R) / step) * step
+		while gy < P.y + R and n < mm.instance_count:
+			var hsh: float = fposmod(sin(gx * 12.9898 + gy * 78.233) * 43758.5453, 1.0)
+			var x: float = gx + hsh * step
+			var y: float = gy + fposmod(hsh * 91.7, 1.0) * step
+			gy += step
+			if (x - P.x) * (x - P.x) + (y - P.y) * (y - P.y) > R * R:
+				continue
+			if U.hyp(x - DB.CX, y - DB.CY) < DB.TOWN_R + 25 or world.road_dist(x, y) < 34 or world.in_lake(x, y, 8) or world.in_lava(x, y, 20):
+				continue
+			var t := world.tier_at(x, y)
+			if t == 3 and hsh > .3:
+				continue
+			var s: float = (.7 + hsh * .6) * (1.2 if t == 0 else 1.0)
+			mm.set_instance_transform(n, Transform3D(Basis(Vector3.UP, hsh * TAU).scaled(Vector3(s, s * (.8 + fposmod(hsh * 7.3, 1.0) * .6), s)), p3(x, y, -.02)))
+			mm.set_instance_color(n, cols[t] * (.85 + fposmod(hsh * 3.1, 1.0) * .3))
+			n += 1
+		gx += step
+	mm.visible_instance_count = n
+
+func _make_grass() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 5:
+		var a: float = k * TAU / 5.0 + .3
+		var ox: float = cos(a * 1.7) * .12
+		var oz: float = sin(a * 2.3) * .12
+		var d := Vector3(cos(a), 0, sin(a)) * .05
+		var h: float = .32 + .1 * sin(k * 2.1)
+		var lean := Vector3(cos(a + 1.2), 0, sin(a + 1.2)) * .1
+		var p0 := Vector3(ox, 0, oz) - d
+		var p1 := Vector3(ox, 0, oz) + d
+		var p2 := Vector3(ox, h, oz) + lean
+		var n := (p1 - p0).cross(p2 - p0).normalized()
+		for v in [[p0, 0.0], [p1, 0.0], [p2, 1.0]]:
+			st.set_normal(Vector3.UP.lerp(n, .3).normalized())
+			st.set_uv(Vector2(0, v[1]))
+			st.set_color(Color(.5, .62, .42).lerp(Color(1.0, 1.05, .85), v[1]))
+			st.add_vertex(v[0])
+	var mesh := st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://src/view/shaders/grass.gdshader")
+	mesh.surface_set_material(0, mat)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = 3400
+	mm.visible_instance_count = 0
+	grass_mi = MultiMeshInstance3D.new()
+	grass_mi.multimesh = mm
+	grass_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	grass_mi.custom_aabb = AABB(Vector3(-1e4, -1e3, -1e4), Vector3(2e4, 2e3, 2e4))
+	add_child(grass_mi)
 
 # ---------- birinci şahıs ----------
 func _fp_cam(dt: float, asp: float) -> void:

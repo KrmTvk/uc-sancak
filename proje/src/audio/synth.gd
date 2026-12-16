@@ -73,7 +73,7 @@ func _process(_dt: float) -> void:
 		var f: float = v.f
 		var d: float = v.d
 		var f2: float = maxf(30.0, f + v.s)
-		var ratio: float = f2 / f
+		var ratio: float = f2 / f if f > 0 else 1.0
 		var amp: float = v.v
 		var att: float = v.att
 		var w: String = v.w
@@ -95,6 +95,8 @@ func _process(_dt: float) -> void:
 						s = asin(sin(ph)) * .6366
 					"sawtooth":
 						s = fmod(ph / TAU, 1.0) * 2.0 - 1.0
+					"noise":
+						s = randf() * 2.0 - 1.0
 					_:
 						s = sin(ph)
 				acc[i] += s * env

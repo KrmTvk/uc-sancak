@@ -1,0 +1,10 @@
+{
+  "name": "uc-sancak-sunucu",
+  "version": "1.0.0",
+  "description": "Üç Sancak çok oyunculu aktarma sunucusu",
+  "main": "relay.js",
+  "scripts": { "start": "node relay.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}

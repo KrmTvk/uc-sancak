@@ -122,8 +122,9 @@ func init_player(p: Dictionary) -> Dictionary:
 		p[k] = int(p[k])
 	if not p.eq.has("sil") or p.eq.sil == null:
 		p.eq["sil"] = mk_item("sil", 1, 0, p.cls)
-	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": CX, "y": CY + 90, "face": PI / 2, "atkT": 0.0, "swing": 0.0,
-		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0}, true)
+	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": CX, "y": CY + 90, "face": -PI / 2, "atkT": 0.0, "swing": 0.0,
+		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0,
+		"combo": 0, "comboT": 0.0}, true)
 	P = p
 	p["st"] = stats()
 	p.hp = p.st.maxHp
@@ -351,7 +352,13 @@ func hurt(e: Dictionary, mult: float, o := {}) -> void:
 		e.state = "chase"
 	txt(e.x + U.rnd(-8, 8), e.y, int(round(d)), "#ffd34d" if crit else "#ffffff", crit)
 	burst(e.x, e.y, "#c07bff" if is_stone else "#fff4e0", 8 if crit else 4, 140, 2.5)
+	fx("spark", e.x, e.y, {"life": .22, "R": 40 if crit else 26, "col": "#ffd34d" if crit else "#fff4e0"})
 	beep(520 if crit else 300, .05, "square", .025, -120)
+	beep(0, .06 if crit else .04, "noise", .05 if crit else .03)
+	if crit or o.get("heavy", false):
+		ev("hitstop", {"t": .07 if crit else .05})
+		if crit:
+			shake(.12)
 	ev("hit", {"id": e.id})
 	if e.hp <= 0:
 		if is_stone:

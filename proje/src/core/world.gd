@@ -21,12 +21,9 @@ var pali: Array = []
 var torches: Array = []
 var hgt := PackedFloat32Array()
 
-var houses := [
-	{"x": CX - 200, "y": CY - 110, "w": 96, "h": 56, "m": "building_home_A_red"},
-	{"x": CX + 110, "y": CY - 150, "w": 110, "h": 60, "m": "building_tavern_blue"},
-	{"x": CX - 225, "y": CY + 130, "w": 84, "h": 52, "m": "building_home_B_blue"},
-	{"x": CX + 165, "y": CY + 160, "w": 90, "h": 52, "m": "building_home_A_green"},
-]
+## Köy evleri: [açı (derece), genişlik, derinlik (2 m'lik karo), kat]
+const HOUSE_SPEC := [[25, 3, 3, 2], [65, 2, 3, 2], [115, 3, 4, 2], [155, 2, 2, 1], [205, 3, 3, 2], [245, 2, 3, 1], [295, 3, 3, 2], [335, 2, 2, 2]]
+var houses := []
 var npcs := [
 	{"id": "demirci", "name": "Demirci Ural", "x": CX - 130, "y": CY + 40},
 	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 130, "y": CY + 40},
@@ -45,6 +42,11 @@ func _sr() -> float:
 	return float(_seed) / 2147483647.0
 
 func _init() -> void:
+	for i in HOUSE_SPEC.size():
+		var s: Array = HOUSE_SPEC[i]
+		var a := deg_to_rad(s[0])
+		var r := 330.0
+		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": a + PI, "W": s[1], "D": s[2], "fl": s[3], "hw": s[1] * 26.0, "hd": s[2] * 26.0, "v": i})
 	_gen_lava()
 	_gen_deco()
 	_gen_height()
@@ -209,7 +211,7 @@ func _gen_deco() -> void:
 	while a < TAU:
 		if not is_gate_angle(a):
 			pali.append({"x": CX + cos(a) * TOWN_R, "y": CY + sin(a) * TOWN_R, "a": a})
-		a += 44.0 / TOWN_R
+		a += 52.0 / TOWN_R
 	for g in ROADS:
 		for s in [-1, 1]:
 			var b: float = g + s * .22

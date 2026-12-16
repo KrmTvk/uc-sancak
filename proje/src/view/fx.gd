@@ -77,9 +77,29 @@ func spawn(d: Dictionary) -> void:
 		"ring":
 			_ring(x, y, d.get("R", 100), Color(d.get("col", "#c07bff")), life, "grow")
 		"slash":
-			_ring(x, y, d.get("R", 80) + 10, Color("#fff2d6"), life, "fade", {"inner": .55, "arc": 2.6, "rot": -d.a, "lift": .9})
+			var big: bool = d.get("big", false)
+			_ring(x, y, d.get("R", 80) + 10, Color("#ffe9b8") if big else Color("#fff2d6"), life, "fade", {"inner": .45 if big else .55, "arc": 3.4 if big else 2.6, "rot": -d.a, "lift": .9})
+			if big:
+				_ring(x, y, d.get("R", 80) + 30, Color("#ffb35c"), life, "grow", {"inner": .8, "arc": 3.4, "rot": -d.a, "lift": 1.0})
+		"spark":
+			var col := Color(d.get("col", "#fff4e0"))
+			var base := Vector3(x * K, gh(x, y) + 1.2, y * K)
+			for i in 7:
+				if parts.size() >= MAXP:
+					parts.pop_front()
+				var a := randf() * TAU
+				var v := randf_range(3, 8)
+				parts.append({"p": base, "v": Vector3(cos(a) * v, randf_range(1, 6), sin(a) * v), "life": randf_range(.12, .25), "age": 0.0, "col": col, "sz": randf_range(.5, 1.0)})
+			_ring(x, y, d.get("R", 26), col, life, "grow", {"inner": .55, "lift": 1.2})
+		"shock":
+			_ring(x, y, d.get("R", 120), Color("#3a2a1a"), life, "fade", {"inner": 0.0})
+			_ring(x, y, d.get("R", 120) * 1.15, Color("#ffd8a0"), life, "grow", {"inner": .82})
+			burst({"x": x, "y": y, "c": "#b89a70", "n": 18, "sp": 260, "sz": 4})
 		"spin":
 			_ring(x, y, d.get("R", 140), Color("#fff2d6"), life, "spin", {"inner": .6, "lift": .6})
+			_ring(x, y, d.get("R", 140) * .8, Color("#ffd8a0"), life, "spin", {"inner": .7, "lift": 1.2})
+			_ring(x, y, d.get("R", 140) * 1.1, Color("#b89a70"), life * 1.2, "grow", {"inner": .86})
+			burst({"x": x, "y": y, "c": "#d8c8a8", "n": 24, "sp": 320, "sz": 3})
 		"ice":
 			_ring(x, y, d.get("R", 170), Color("#9fe0ff"), life, "fade", {"inner": 0.0})
 			for i in 3:
@@ -87,6 +107,8 @@ func spawn(d: Dictionary) -> void:
 		"boom":
 			_ring(x, y, d.get("R", 95), Color(d.get("col", "#ff9a3d")), life, "fade", {"inner": 0.0})
 			_ring(x, y, d.get("R", 95) * 1.1, Color("#ffd36a"), life, "grow", {"inner": .85})
+			burst({"x": x, "y": y, "c": d.get("col", "#ff9a3d"), "n": 16, "sp": 240, "sz": 3.5})
+			burst({"x": x, "y": y, "c": "#ffe08a", "n": 10, "sp": 140, "sz": 2.5})
 		"rain":
 			_ring(x, y, d.get("R", 125), Color("#bdf5d9"), life, "rain", {"inner": .9})
 		"lvl":

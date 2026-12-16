@@ -1,6 +1,8 @@
 extends "res://src/core/sim_base.gd"
 ## Oyuncu eylemleri, canavar yapay zekâsı ve güncelleme döngüleri.
 
+const COMBO_ANIM := {"akinci": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Jump_Chop"],
+	"yayci": ["2H_Ranged_Shoot", "2H_Ranged_Shoot", "2H_Ranged_Shooting"], "simya": ["Spellcast_Shoot", "Spellcast_Shoot", "Spellcast_Long"]}
 const SKILL_ANIM := {"akinci0": "1H_Melee_Attack_Chop", "akinci1": "2H_Melee_Attack_Spin", "akinci2": "Cheer", "yayci0": "2H_Ranged_Shoot",
 	"yayci1": "2H_Ranged_Shoot", "yayci2": "Cheer", "simya0": "Throw", "simya1": "Spellcast_Shoot", "simya2": "Spellcast_Shoot"}
 
@@ -9,9 +11,9 @@ func shoot(a: float, mult: float, pierce: int) -> void:
 	proj.append({"id": uid(), "k": "arrow", "x": P.x + cos(a) * 18, "y": P.y + sin(a) * 18, "vx": cos(a) * 760, "vy": sin(a) * 760, "life": .5,
 		"mult": mult, "pierce": pierce, "hit": {}, "enemy": false, "aoe": 0.0, "dead": false})
 
-func orb(a: float) -> void:
+func orb(a: float, mult := 1.0, aoe_r := 45.0) -> void:
 	proj.append({"id": uid(), "k": "orb", "x": P.x + cos(a) * 18, "y": P.y + sin(a) * 18, "vx": cos(a) * 460, "vy": sin(a) * 460, "life": .62,
-		"mult": 1.1, "pierce": 0, "hit": {}, "enemy": false, "aoe": 45.0, "dead": false})
+		"mult": 1.1 * mult, "pierce": 0, "hit": {}, "enemy": false, "aoe": aoe_r, "dead": false, "big": aoe_r > 50})
 
 func lob(tx: float, ty: float, pw := 1.0) -> void:
 	var d = U.hyp(tx - P.x, ty - P.y)
@@ -21,31 +23,47 @@ func lob(tx: float, ty: float, pw := 1.0) -> void:
 func attack() -> void:
 	if P.atkT > 0 or P.dead > 0 or P.dash != null:
 		return
-	P.mount = false
-	P.fa = ""
 	var c: Dictionary = DB.CLASSES[P.cls]
-	P.atkT = P.st.cd
+	# 3'lü kombo: süre içinde art arda vuruşlar güçlenir
+	var cb: int = (P.combo % 3) + 1 if P.comboT > 0 else 1
+	P.combo = cb
+	var cm: float = [1.0, 1.15, 1.75][cb - 1]
+	P.atkT = P.st.cd * (1.25 if cb == 3 else 1.0)
+	P.comboT = P.atkT + .75
 	P.swing = .25
+	P.fa = COMBO_ANIM[c.id][cb - 1]
+	P.faS = t
 	var tg = aim_target(c.range + (60 if c.id == "akinci" else 40))
 	var aim: float = P.face
 	if tg != null:
 		aim = atan2(tg.y - P.y, tg.x - P.x)
 		if not inp.get("fp", false):
 			P.face = aim
+	if cb == 3:
+		txt(P.x, P.y, "KOMBO x3", "#ffd34d", true)
 	if c.id == "akinci":
-		fx("slash", P.x, P.y, {"a": aim, "life": .2, "R": c.range})
+		var rng: float = c.range * (1.3 if cb == 3 else 1.0)
+		fx("slash", P.x, P.y, {"a": aim, "life": .22 if cb < 3 else .3, "R": rng, "big": cb == 3})
 		for e in foes():
 			var d = U.hyp(e.x - P.x, e.y - P.y)
-			if d > c.range + e.r:
+			if d > rng + e.r:
 				continue
-			if U.ang_diff(atan2(e.y - P.y, e.x - P.x), aim) < 1.25 or d < e.r + 12:
-				hurt(e, 1.0, {"kb": 120})
+			if U.ang_diff(atan2(e.y - P.y, e.x - P.x), aim) < (1.25 if cb < 3 else 1.6) or d < e.r + 12:
+				hurt(e, cm, {"kb": 320 if cb == 3 else 120, "heavy": cb == 3})
+		beep(0, .12, "noise", .022)
 		beep(200, .06, "sawtooth", .025, -60)
+		if cb == 3:
+			fx("shock", P.x + cos(aim) * 55, P.y + sin(aim) * 55, {"life": .5, "R": 120})
+			shake(.18)
 	elif c.id == "yayci":
-		shoot(aim, 1.0, 0)
+		shoot(aim, cm, 1 if cb == 3 else 0)
+		if cb == 3:
+			shoot(aim - .12, cm * .6, 0)
+			shoot(aim + .12, cm * .6, 0)
 		beep(700, .05, "triangle", .025, -300)
+		beep(0, .05, "noise", .015)
 	else:
-		orb(aim)
+		orb(aim, cm, 75.0 if cb == 3 else 45.0)
 		beep(500, .08, "sine", .03, 200)
 
 func use_skill(i: int) -> void:
@@ -68,7 +86,9 @@ func use_skill(i: int) -> void:
 	var du = 1 + .05 * (sl - 1)
 	P.skCd[i] = sk.cd * (1 - .03 * (mini(sl, 20) - 1))
 	P.swing = .25
-	P.mount = false
+	if i == 0 and c.id == "akinci":
+		P.mount = false
+	ev("hitstop", {"t": .04})
 	var tg = aim_target(360)
 	var aim: float = P.face
 	if tg != null:
@@ -212,18 +232,23 @@ func collide_p() -> void:
 			P.x = tr.x + dx / d * R
 			P.y = tr.y + dy / d * R
 	for h in world.houses:
-		var x0: float = h.x - h.w / 2.0 - 12
-		var x1: float = h.x + h.w / 2.0 + 12
-		var y0: float = h.y - h.h - 4
-		var y1: float = h.y + 8
-		if P.x > x0 and P.x < x1 and P.y > y0 and P.y < y1:
-			var m = [P.x - x0, x1 - P.x, P.y - y0, y1 - P.y]
-			var i = m.find(m.min())
-			match i:
-				0: P.x = x0
-				1: P.x = x1
-				2: P.y = y0
-				_: P.y = y1
+		var hx: float = P.x - h.x
+		var hy: float = P.y - h.y
+		if absf(hx) > 260 or absf(hy) > 260:
+			continue
+		var c: float = cos(h.fa)
+		var s: float = sin(h.fa)
+		var u: float = hx * c + hy * s
+		var v: float = -hx * s + hy * c
+		var hd: float = h.hd + 12
+		var hw: float = h.hw + 12
+		if absf(u) < hd and absf(v) < hw:
+			if hd - absf(u) < hw - absf(v):
+				u = signf(u) * hd
+			else:
+				v = signf(v) * hw
+			P.x = h.x + u * c - v * s
+			P.y = h.y + u * s + v * c
 	var dx: float = P.x - CX
 	var dy: float = P.y - CY
 	var r = U.hyp(dx, dy)
@@ -261,6 +286,7 @@ func upd_player(dt: float) -> void:
 	for i in 3:
 		P.skCd[i] = maxf(0, P.skCd[i] - dt)
 	P.atkT -= dt
+	P.comboT -= dt
 	P.ivt -= dt
 	P.swing -= dt
 	P.hurt -= dt
@@ -293,6 +319,13 @@ func upd_player(dt: float) -> void:
 			var rt: float = mx
 			dx = cos(f) * fwd - sin(f) * rt
 			dy = sin(f) * fwd + cos(f) * rt
+		elif inp.get("tp", false):
+			# arkadan kamera: çubuk yukarı = kameranın baktığı yön
+			var cy: float = inp.get("cy", 0.0)
+			var fwd2: float = -my
+			var rt2: float = mx
+			dx = cos(cy) * fwd2 - sin(cy) * rt2
+			dy = sin(cy) * fwd2 + cos(cy) * rt2
 		P.x += dx * sp * dt
 		P.y += dy * sp * dt
 		if P.swing <= 0 and not inp.get("fp", false):

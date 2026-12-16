@@ -24,6 +24,11 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 				P.face = fposmod(float(c.a), TAU)
 		"fp":
 			inp["fp"] = bool(c.on)
+		"view":
+			inp["fp"] = c.m == "fp"
+			inp["tp"] = c.m == "tp"
+		"cam":
+			inp["cy"] = float(c.a)
 		"skill":
 			use_skill(c.i)
 		"pot":

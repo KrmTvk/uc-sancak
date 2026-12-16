@@ -10,10 +10,17 @@ var errs := 0
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	call_deferred("_hq")
 	if args.size() > 0:
 		prefix = args[0]
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+
+func _hq() -> void:
+	main.cfg["auto"] = true
+	main._auto_q = true
+	main.cfg.q = "high"
+	main.view.set_quality(false)
 
 func snap(nm: String) -> void:
 	var img := root.get_texture().get_image()
@@ -44,6 +51,7 @@ func _process(_dt: float) -> bool:
 			P.x = DB.CX + 700
 			P.y = DB.CY + 200
 			P.face = 0.2
+			main.view.cam_yaw = 0.2
 			sim.cam.x = P.x
 			sim.cam.y = P.y
 			var s = sim.spawn_stone(false)
@@ -78,6 +86,7 @@ func _process(_dt: float) -> bool:
 			P.x = sim.world.warp.x + 60
 			P.y = sim.world.warp.y + 320
 			P.face = -PI / 2
+			main.view.cam_yaw = -PI / 2
 			sim.cam.x = P.x
 			sim.cam.y = P.y
 			sim.start_war()
@@ -93,6 +102,7 @@ func _process(_dt: float) -> bool:
 			P.x = DB.CX + 900
 			P.y = DB.CY + 900
 			P.face = 0.0
+			main.view.cam_yaw = 0.0
 			sim.cam.x = P.x
 			sim.cam.y = P.y
 			sim.spawn_boss(3, P.x + 200, P.y)
@@ -107,6 +117,7 @@ func _process(_dt: float) -> bool:
 			sim.P.x = DB.CX + 30
 			sim.P.y = DB.CY + 160
 			sim.P.face = -PI / 2
+			main.view.cam_yaw = -PI / 2
 			sim.day = 190
 			stage = 8
 			wait = 40
@@ -121,6 +132,7 @@ func _process(_dt: float) -> bool:
 			P.ivt = 999.0
 			sim.act("dg:1")
 			sim.P.face = -PI / 2
+			main.view.cam_yaw = -PI / 2
 			stage = 9
 			wait = 90
 		9:
@@ -140,6 +152,7 @@ func _process(_dt: float) -> bool:
 			sim.P.x = DB.CX - 130
 			sim.P.y = DB.CY + 110
 			sim.P.face = -PI / 2
+			main.view.cam_yaw = -PI / 2
 			sim.cam.x = sim.P.x
 			sim.cam.y = sim.P.y
 			stage = 11

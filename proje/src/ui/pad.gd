@@ -4,6 +4,7 @@ extends Control
 
 signal cmd(c: Dictionary)
 signal look(d: Vector2)
+signal zoom(f: float)
 
 var sim: Sim
 var font: Font
@@ -16,6 +17,9 @@ var mouse_joy := false
 var fp := false
 var look_id := -1
 var look_last := Vector2.ZERO
+var pinch_id := -1
+var pinch_pos := Vector2.ZERO
+var pinch_d := 0.0
 var accent = Color("#ff7a3d")
 
 func _ready() -> void:
@@ -69,6 +73,7 @@ func reset() -> void:
 	joy_v = Vector2.ZERO
 	mouse_joy = false
 	look_id = -1
+	pinch_id = -1
 	for k in held:
 		_release(held[k])
 	held.clear()
@@ -95,9 +100,18 @@ func handle(e: InputEvent) -> bool:
 				look_id = e.index
 				look_last = e.position
 				return true
+			if fp and look_id != -1 and pinch_id == -1:
+				pinch_id = e.index
+				pinch_pos = e.position
+				pinch_d = maxf(10.0, (pinch_pos - look_last).length())
+				return true
 		else:
+			if e.index == pinch_id:
+				pinch_id = -1
+				return true
 			if e.index == look_id:
 				look_id = -1
+				pinch_id = -1
 				return true
 			if e.index == joy_id:
 				joy_id = -1
@@ -112,7 +126,16 @@ func handle(e: InputEvent) -> bool:
 			var d: Vector2 = e.position - joy_o
 			joy_v = d.limit_length(50) / 50.0
 			return true
-		if e.index == look_id:
+		if e.index == look_id or e.index == pinch_id:
+			if pinch_id != -1:
+				if e.index == look_id:
+					look_last = e.position
+				else:
+					pinch_pos = e.position
+				var nd: float = maxf(10.0, (pinch_pos - look_last).length())
+				zoom.emit(pinch_d / nd)
+				pinch_d = nd
+				return true
 			look.emit(e.position - look_last)
 			look_last = e.position
 			return true

@@ -10,8 +10,9 @@
 
 ## Kontroller
 
-- Klavye: WASD ya da oklar yürür, Boşluk saldırır, 1-2-3 beceriler, Q kırmızı iksir, E mavi iksir, F etkileşim, I çanta, R binek, M harita, C karakter, Esc kapat.
-- Dokunmatik: ekranın sol yarısında parmağını sürükle, sağ alttaki düğmelerle saldır.
+- Klavye: WASD yürür, sağ tıkla sürükleyince kamera döner, tekerlek yakınlaştırır. Boşluk ya da sol tık saldırır (art arda 3'lü kombo), 1-2-3 beceriler, Q kırmızı iksir, E mavi iksir, F etkileşim, I çanta, R binek, M harita, C karakter, Enter sohbet, Esc kapat.
+- Dokunmatik: sol yarıda parmağını sürükleyerek yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır.
+- Görüş Menü → Ayar'dan değişir: Arkadan (varsayılan), Birinci şahıs, Üstten.
 
 ## Dışa aktarma
 
@@ -30,6 +31,8 @@ Android için Godot'nun Android ayarlarını (Android SDK ve JDK) kurman gerekir
 | `src/view` | 3D görüntü: arazi, modeller, efektler, gölgelendiriciler. |
 | `src/ui` | Arayüz: göstergeler, dokunmatik kontroller, menüler, başlangıç ekranı. |
 | `src/audio` | Kodla üretilen ses efektleri ve müzik. |
+| `src/net` | Çok oyunculu bağlantı (WebSocket istemcisi). |
+| `server` | Çok oyunculu sunucu (Node.js). Kurulumu `server/README.md` dosyasında. |
 | `assets/models` | KayKit modelleri (CC0) ve tilki modeli (CC BY 4.0). |
 | `tools` | Testler: `test_logic.gd` (ekransız mantık testi), `shots.gd` (ekran görüntüsü), `soak.gd` (uzun oyun testi). |
 
@@ -49,5 +52,6 @@ godot --headless --path . --script tools/test_logic.gd
 
 - Oyun motoru: Godot Engine (MIT).
 - 3D modeller: KayKit Character Pack Adventures, Skeletons, Medieval Hexagon Pack, Dungeon Remastered ve Halloween Bits, Kay Lousberg (kaylousberg.com), CC0.
+- Köy evleri ve arnavut kaldırımı dokusu: Medieval Village MegaKit, Quaternius (quaternius.com), CC0.
 - Tilki modeli: PixelMannen (CC0). Canlandırma: tomkranis (CC BY 4.0). glTF dönüşümü: AsoboStudio ve scurest (CC BY 4.0).
 - Kod, ses ve arayüz simgeleri bu proje için yazıldı.

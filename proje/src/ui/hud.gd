@@ -7,6 +7,7 @@ signal cmd(c: Dictionary)
 signal ui_act(a: String)
 signal start_new(nm: String, ban: int, cls: int)
 signal start_continue
+signal chat_send(text: String)
 
 const OverlayScript := preload("res://src/ui/overlay.gd")
 const PadScript := preload("res://src/ui/pad.gd")
@@ -56,7 +57,11 @@ var sel_cls = 0
 var confirm_new = false
 var icons = {}
 var edit_nodes = {}
-var bag_new = false
+var bag_new := false
+var net: Net
+var b_chat: Button
+var chat_bar: PanelContainer
+var chat_in: LineEdit
 
 func build(s: Sim, v: GameView) -> void:
 	sim = s
@@ -241,8 +246,30 @@ func _build_hud() -> void:
 	b_exit.pressed.connect(func(): cmd.emit({"c": "leave_dg"}))
 	b_snd = _icon_btn("snd")
 	b_snd.pressed.connect(func(): ui_act.emit("snd"))
-	for b in [b_bag, b_menu, b_horse, b_exit, b_snd]:
+	b_chat = _icon_btn("", "Sohbet")
+	b_chat.add_theme_font_size_override("font_size", 12)
+	b_chat.pressed.connect(toggle_chat)
+	for b in [b_bag, b_menu, b_horse, b_exit, b_chat, b_snd]:
 		top_btns.add_child(b)
+	chat_bar = PanelContainer.new()
+	var ch := HBoxContainer.new()
+	chat_in = LineEdit.new()
+	chat_in.placeholder_text = "Mesajını yaz"
+	chat_in.max_length = 120
+	chat_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chat_in.custom_minimum_size.y = 42
+	chat_in.text_submitted.connect(func(t):
+		_send_chat())
+	var sb := Button.new()
+	sb.text = "Gönder"
+	sb.focus_mode = Control.FOCUS_NONE
+	sb.custom_minimum_size = Vector2(80, 42)
+	sb.pressed.connect(_send_chat)
+	ch.add_child(chat_in)
+	ch.add_child(sb)
+	chat_bar.add_child(ch)
+	chat_bar.visible = false
+	root.add_child(chat_bar)
 	boss_box = VBoxContainer.new()
 	boss_box.add_theme_constant_override("separation", 2)
 	boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -288,8 +315,30 @@ func _build_hud() -> void:
 	root.add_child(tip_box)
 	set_accent(accent)
 
+func toggle_chat() -> void:
+	chat_bar.visible = not chat_bar.visible
+	if chat_bar.visible:
+		chat_in.grab_focus()
+	else:
+		chat_in.release_focus()
+
+func chat_focused() -> bool:
+	return chat_bar.visible and chat_in.has_focus()
+
+func _send_chat() -> void:
+	var t := chat_in.text.strip_edges()
+	chat_in.text = ""
+	if t != "":
+		chat_send.emit(t)
+	chat_bar.visible = false
+	chat_in.release_focus()
+
 func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
+	var cw := minf(520, s.x - 40)
+	chat_bar.position = Vector2((s.x - cw) / 2, s.y * .42)
+	chat_bar.size = Vector2(cw, 0)
+	chat_bar.custom_minimum_size.x = cw
 	var portrait = s.x < s.y
 	mini.position = Vector2(s.x - 128, 10)
 	zone_lbl.position = Vector2(s.x - 250, 130)
@@ -327,6 +376,9 @@ func update_hud() -> void:
 	var P = sim.P
 	var zn: String = "Mühür Kulesi" if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else "Köy")
 	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
+	if net != null and net.online():
+		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
+	b_chat.visible = net != null and net.online()
 	zone_lbl.add_theme_color_override("font_color", Color(DB.TIER_COL[P.zone]) if P.zone >= 0 else Color.WHITE)
 	b_horse.visible = P.horse and sim.dg == null
 	b_horse.text = "İn" if P.mount else "Bin"
@@ -383,15 +435,16 @@ func on_event(kind: String, d: Dictionary) -> void:
 			toast_lbl.add_theme_color_override("font_color", Color(d.c))
 			toast_lbl.modulate.a = 1
 			toast_t = 2.6
-		"log":
-			logs.append(d.t)
+		"log", "chat":
+			logs.append([d.t, Color(d.get("c", "#ffffff"))])
 			if logs.size() > 4:
 				logs.pop_front()
 			for c in log_box.get_children():
 				c.queue_free()
 			for i in logs.size():
 				var l = Label.new()
-				l.text = logs[i]
+				l.text = logs[i][0]
+				l.add_theme_color_override("font_color", logs[i][1])
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				l.add_theme_font_size_override("font_size", 13)
 				l.add_theme_constant_override("outline_size", 4)

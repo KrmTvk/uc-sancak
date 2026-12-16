@@ -3,7 +3,8 @@ extends Control
 
 static var tex: ImageTexture
 var sim: Sim
-var big = false
+var net: Net
+var big := false
 var font: Font
 const N := 160
 
@@ -103,7 +104,15 @@ func _draw() -> void:
 	draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, .55), 2, true)
 
 func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> void:
-	var ok = func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
+	var ok := func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
+	if net != null:
+		for o in net.others.values():
+			if o.dg:
+				continue
+			var p: Vector2 = tp.call(o.x, o.y)
+			if ok.call(p):
+				draw_circle(p, s * .8 + 1, Color(DB.BANNERS[o.ban].col))
+				draw_arc(p, s * .8 + 1, 0, TAU, 12, Color.WHITE, 1.0)
 	for st in sim.stones:
 		var p: Vector2 = tp.call(st.x, st.y)
 		if ok.call(p):

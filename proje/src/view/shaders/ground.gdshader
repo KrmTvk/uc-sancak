@@ -5,6 +5,8 @@ uniform vec3 lakes[7];
 uniform vec3 lavas[32];
 uniform float town_r = 300.0;
 uniform float night = 0.0;
+uniform sampler2D cobble : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
 varying vec2 wp;
 varying float hh;
 
@@ -31,6 +33,9 @@ void fragment() {
 	vec3 col = mix(mix(mix(c0, c1, smoothstep(760.0, 940.0, r)), c2, smoothstep(1260.0, 1440.0, r)), c3, smoothstep(1860.0, 2040.0, r));
 	float v = 1.0 + nz(vec2(wp.x * 4.3 + 99.0, wp.y * 3.9)) * 0.09 + (hash(floor(wp / 6.0)) - 0.5) * 0.07;
 	col *= v;
+	float dn = texture(detail, wp / 140.0).r;
+	float dn2 = texture(detail, wp / 37.0 + vec2(0.37, 0.11)).r;
+	col *= 0.86 + dn * 0.2 + dn2 * 0.12;
 	// dağ eteği
 	col = mix(col, vec3(0.42, 0.38, 0.36), smoothstep(160.0, 340.0, hh));
 	// yollar
@@ -43,7 +48,8 @@ void fragment() {
 		if (t > town_r - 40.0) rd = min(rd, abs(p - road_off(t)));
 	}
 	col = mix(col, vec3(80.0, 62.0, 40.0) / 255.0, smoothstep(34.0, 30.0, rd) * 0.45);
-	col = mix(col, vec3(176.0, 146.0, 98.0) / 255.0 * (0.95 + hash(floor(wp / 9.0)) * 0.1), smoothstep(26.0, 22.0, rd) * 0.92);
+	vec3 cob = texture(cobble, wp / 52.0).rgb;
+	col = mix(col, mix(vec3(176.0, 146.0, 98.0) / 255.0, cob * vec3(1.05, 0.98, 0.9), 0.55), smoothstep(26.0, 22.0, rd) * 0.92);
 	float tr0 = length(d);
 	// göl kıyısı (yalnızca iç bölgelerde)
 	if (tr0 < 1750.0) for (int i = 0; i < 7; i++) {
@@ -77,8 +83,7 @@ void fragment() {
 	}
 	// köy meydanı
 	float tr = length(d);
-	vec3 plaza = mix(vec3(189.0, 177.0, 155.0) / 255.0, vec3(169.0, 156.0, 133.0) / 255.0, smoothstep(0.0, town_r, tr));
-	plaza *= (0.94 + hash(floor(wp / 14.0)) * 0.08) * 0.88;
+	vec3 plaza = cob * 1.05 * mix(1.0, 0.9, smoothstep(0.0, town_r, tr));
 	col = mix(col, plaza, smoothstep(town_r + 24.0, town_r + 4.0, tr));
 	ALBEDO = col;
 	ROUGHNESS = 0.95;

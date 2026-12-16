@@ -233,7 +233,7 @@ static func _stats(sim: Sim) -> Array:
 	out.append({"bar": sim.control / 100.0, "c": bn.col})
 	out.append({"p": "Bölgeler: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 · Kor Vadisi Lv.22-34. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
 	out.append({"p": "Canavar adının rengi seviye farkını gösterir: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli. Gece canavarlar %30 güçlü ama %50 fazla XP ve altın verir. Kor Vadisi lav gölleriyle dolu; lavın üstünde durma."})
-	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Telefonda sol yarıda yürü, sağ yarıda parmağını kaydırarak bak.[/font_size]"})
+	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Arkadan görünümde sağ tıkla sürükleyerek kamerayı çevir, tekerlekle yakınlaştır. Telefonda sol yarıda yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır. Saldırıya art arda basınca 3'lü kombo yaparsın.[/font_size]"})
 	return out
 
 static func _skills(sim: Sim) -> Array:
@@ -287,8 +287,13 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	var out: Array = []
 	for e in [["music", "Müzik"], ["sfx", "Ses efektleri"]]:
 		out.append({"row": [e[1], ""], "btns": [btn("Açık" if cfg.get(e[0], true) else "Kapalı", "cfg:" + e[0], true, cfg.get(e[0], true))]})
-	out.append({"row": ["Görüş\n[font_size=13]Birinci şahıs: karakterin gözünden. Üstten: eski kamera.[/font_size]", ""], "btns": [btn("Birinci şahıs" if cfg.get("view", "fp") == "fp" else "Üstten", "cfg:view", true, true)]})
+	var vn: String = {"tp": "Arkadan", "fp": "Birinci şahıs", "top": "Üstten"}[cfg.get("view2", "tp")]
+	out.append({"row": ["Görüş\n[font_size=13]Arkadan: Metin2 gibi, karakterin arkasından. Birinci şahıs: karakterin gözünden. Üstten: eski kamera. Dokundukça değişir.[/font_size]", ""], "btns": [btn(vn, "cfg:view", true, true)]})
 	out.append({"row": ["Grafik kalitesi\n[font_size=13]Telefonda takılma olursa Düşük seç[/font_size]", ""], "btns": [btn("Düşük" if cfg.get("q", "high") == "low" else "Yüksek", "cfg:q", true, true)]})
+	out.append({"h3": "Çok oyunculu"})
+	out.append({"p": "Sunucu adresini yazıp Bağlan'a bas. Bağlanınca diğer oyuncuları görür, sohbet edersin. Canavarlar ve ganimet şimdilik herkesin kendi dünyasında. Durum: " + b(sim.get_meta("net_status", "Kapalı"))})
+	out.append({"edit": "srv", "text": cfg.get("server", "")})
+	out.append({"acts": [btn("Bağlan", "net:on", true, true), btn("Bağlantıyı kes", "net:off")]})
 	out.append({"h3": "Kayıt"})
 	out.append({"p": "Oyun bu cihazda otomatik kaydedilir. Başka cihaza taşımak için kodu kopyala, orada bu alana yapıştırıp yükle."})
 	out.append({"acts": [btn("Kayıt kodunu kopyala", "exp:1")]})
@@ -301,7 +306,7 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	else:
 		out.append({"acts": [btn("Ana menüye dön", "home:1"), btn("Karakteri sil", "cfg:reset")]})
 	out.append({"p": "Üç Sancak · Sürüm " + DB.VERSION})
-	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). 3D modeller: KayKit karakter, iskelet, ortaçağ, zindan ve Halloween paketleri, Kay Lousberg (kaylousberg.com, CC0). Tilki: PixelMannen (CC0), canlandırma tomkranis, glTF dönüşümü AsoboStudio ve scurest (CC BY 4.0).[/font_size]"})
+	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). 3D modeller: KayKit karakter, iskelet, ortaçağ, zindan ve Halloween paketleri, Kay Lousberg (kaylousberg.com, CC0). Köy evleri: Medieval Village MegaKit, Quaternius (quaternius.com, CC0). Tilki: PixelMannen (CC0), canlandırma tomkranis, glTF dönüşümü AsoboStudio ve scurest (CC BY 4.0).[/font_size]"})
 	return out
 
 static func ending(sim: Sim) -> Array:

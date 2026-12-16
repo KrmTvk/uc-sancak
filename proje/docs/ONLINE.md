@@ -1,6 +1,8 @@
-# Online sürüme geçiş planı
+# Online sürüm
 
-Oyun şu an tek oyunculu, ama mantık baştan sunucuda çalışacak şekilde ayrıldı.
+**Şu an çalışan (1. aşama):** `server/relay.js` sunucusu ve `src/net/net.gd` istemcisi. Oyuncular birbirini görür (konum, sınıf, sancak, zırh görünüşü, binek, saldırı hareketleri) ve sohbet eder. Canavarlar, taşlar ve ganimet her oyuncunun kendi dünyasındadır. Kurulum: `server/README.md`.
+
+Aşağıdaki plan 2. aşama içindir: dünyanın tamamen ortak olması.
 
 ## Bugünkü yapı
 

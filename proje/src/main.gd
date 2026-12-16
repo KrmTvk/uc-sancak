@@ -9,7 +9,11 @@ var sim: Sim
 var view: GameView
 var hud: Hud
 var audio: Synth
-var cfg := {"music": true, "sfx": true, "q": "high", "snd": true, "view": "fp"}
+var cfg := {"music": true, "sfx": true, "q": "high", "snd": true, "view2": "tp"}
+var hitstop := 0.0
+var net: Net
+var _last_faS := -1.0
+var _rdrag := false
 var panel_k = ""
 var npc_k = ""
 var sel_id = ""
@@ -35,11 +39,25 @@ func _ready() -> void:
 	hud.build(sim, view)
 	audio = Synth.new()
 	add_child(audio)
+	net = Net.new()
+	net.sim = sim
+	add_child(net)
+	view.net = net
+	hud.net = net
+	hud.mini.net = net
+	net.chat.connect(func(nm, ban, msg): hud.on_event("chat", {"t": nm + ": " + msg, "c": Color(DB.BANNERS[ban].col).lightened(.35).to_html()}))
+	net.sys.connect(func(msg): hud.on_event("chat", {"t": msg, "c": "#bfe6ff"}))
+	net.status_changed.connect(func():
+		sim.set_meta("net_status", net.status_text())
+		if hud.panel_open() and panel_k == "menu" and m_tab == "ayar":
+			_render())
+	hud.chat_send.connect(func(t): net.send_chat(t))
 	hud.cmd.connect(_on_cmd)
 	hud.ui_act.connect(_on_ui)
 	hud.start_new.connect(_on_start_new)
 	hud.start_continue.connect(_on_continue)
 	hud.pad.look.connect(_on_look)
+	hud.pad.zoom.connect(_on_zoom)
 	view.set_quality(cfg.q == "low")
 	_apply_sound()
 	sim.warm_up()
@@ -101,34 +119,54 @@ func _on_continue() -> void:
 func _is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
 
+func _mode() -> String:
+	return cfg.get("view2", "tp")
+
 func _fp() -> bool:
-	return cfg.get("view", "fp") == "fp"
+	return _mode() == "fp"
 
 func _apply_view() -> void:
+	view.mode = _mode()
 	view.fp = _fp()
-	hud.pad.fp = _fp()
+	hud.pad.fp = _mode() != "top"
 	if sim.P != null:
-		sim.apply_cmd({"c": "fp", "on": _fp()})
+		sim.apply_cmd({"c": "view", "m": _mode()})
+		sim.apply_cmd({"c": "cam", "a": view.cam_yaw})
 	if not _fp():
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
+func _on_zoom(f: float) -> void:
+	view.cam_dist = clampf(view.cam_dist * f, 3.0, 15.0)
+
 ## Sağ yarıda parmak kaydırma ya da fare: etrafa bak.
 func _on_look(d: Vector2, k := .0065) -> void:
-	if sim.P == null or not _fp() or hud.panel_open():
+	if sim.P == null or hud.panel_open():
+		return
+	if _mode() == "tp":
+		view.cam_yaw = fposmod(view.cam_yaw + d.x * k, TAU)
+		view.cam_pitch = clampf(view.cam_pitch + d.y * k, .06, 1.25)
+		sim.apply_cmd({"c": "cam", "a": view.cam_yaw})
+		return
+	if not _fp():
 		return
 	sim.apply_cmd({"c": "face", "a": sim.P.face + d.x * k})
 	view.pitch = clampf(view.pitch - d.y * k, -1.0, .7)
 
 func _begin() -> void:
+	view.cam_yaw = sim.P.face
+	view._tp_init = false
 	_apply_view()
 	hud.set_playing(true)
 	hud.set_accent(Color(DB.BANNERS[sim.P.ban].col))
 	hud.pad.reset()
 	panel_k = ""
 	save()
+	if cfg.get("server", "") != "":
+		net.connect_to(cfg.server)
 
 func _to_start() -> void:
 	save()
+	net.disconnect_net()
 	hud.close_panel()
 	sim.to_start()
 	hud.set_playing(false)
@@ -139,8 +177,8 @@ func _process(delta: float) -> void:
 	var dt = minf(.05, delta)
 	if sim.started and sim.P != null:
 		var mv = Vector2.ZERO
-		if not hud.panel_open():
-			var fpm := _fp()
+		if not hud.panel_open() and not hud.chat_focused():
+			var fpm := _mode() != "top"
 			if Input.is_key_pressed(KEY_A) or (Input.is_key_pressed(KEY_LEFT) and not fpm):
 				mv.x -= 1
 			if Input.is_key_pressed(KEY_D) or (Input.is_key_pressed(KEY_RIGHT) and not fpm):
@@ -152,7 +190,10 @@ func _process(delta: float) -> void:
 				if Input.is_key_pressed(KEY_RIGHT):
 					turn += 1
 				if turn != 0:
-					sim.apply_cmd({"c": "face", "a": sim.P.face + turn * 2.4 * dt})
+					if _fp():
+						sim.apply_cmd({"c": "face", "a": sim.P.face + turn * 2.4 * dt})
+					else:
+						_on_look(Vector2(turn * 2.4 * dt / .0065, 0))
 			if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
 				mv.y -= 1
 			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
@@ -163,8 +204,13 @@ func _process(delta: float) -> void:
 			sim.apply_cmd({"c": "move", "x": mv.x, "y": mv.y})
 		_auto_quality(dt)
 	sim.paused = hud.panel_open()
-	if not sim.paused:
+	if hitstop > 0:
+		hitstop -= dt
+	elif not sim.paused:
 		sim.update(dt)
+	if sim.P != null and sim.P.fa != "" and sim.P.faS != _last_faS:
+		_last_faS = sim.P.faS
+		net.send_act(sim.P.fa)
 	_drain()
 	view.sync(dt)
 	view.clear_tele()
@@ -201,6 +247,8 @@ func _drain() -> void:
 				audio.beep(d)
 			"save":
 				save()
+			"hitstop":
+				hitstop = minf(.09, maxf(hitstop, d.t))
 			"ending":
 				panel_k = "ending"
 				hud.open_panel(Panels.ending(sim))
@@ -216,18 +264,30 @@ func _input(e: InputEvent) -> void:
 		_on_look(e.relative, .0032)
 		get_viewport().set_input_as_handled()
 		return
+	if e is InputEventMouseMotion and _rdrag:
+		_on_look(e.relative, .006)
+		get_viewport().set_input_as_handled()
+		return
 	if sim.started and not hud.panel_open() and (e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion):
 		if hud.pad.handle(e):
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and sim.started and _fp() and not hud.panel_open() and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			_on_cmd({"c": "atk", "on": true})
-		else:
-			_on_cmd({"c": "atk", "on": false})
-		return
+	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and sim.started and not hud.panel_open() and _mode() != "top":
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed and _fp():
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			_on_cmd({"c": "atk", "on": e.pressed})
+			return
+		if e.button_index == MOUSE_BUTTON_RIGHT:
+			_rdrag = e.pressed
+			return
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_on_zoom(.9)
+			return
+		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_on_zoom(1.1)
+			return
 	if not (e is InputEventKey) or not sim.started:
 		return
 	var k: int = e.keycode
@@ -236,6 +296,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not e.pressed:
 		if k == KEY_SPACE or k == KEY_J:
 			_on_cmd({"c": "atk", "on": false})
+		return
+	if (k == KEY_ENTER or k == KEY_KP_ENTER) and net.online() and not hud.panel_open():
+		hud.toggle_chat()
 		return
 	if k == KEY_ESCAPE and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -360,7 +423,7 @@ func _on_ui(a: String) -> void:
 					cfg["q_set"] = true
 					view.set_quality(cfg.q == "low")
 				"view":
-					cfg["view"] = "top" if _fp() else "fp"
+					cfg["view2"] = {"tp": "fp", "fp": "top", "top": "tp"}[_mode()]
 					_apply_view()
 				"reset":
 					conf = true
@@ -377,6 +440,17 @@ func _on_ui(a: String) -> void:
 					_apply_sound()
 			_save_cfg()
 			_render({"conf": conf})
+			return
+		"net":
+			if p[1] == "on":
+				cfg["server"] = hud.edit_text("srv").strip_edges()
+				net.connect_to(cfg.server)
+			else:
+				cfg["server"] = ""
+				net.disconnect_net()
+			_save_cfg()
+			sim.set_meta("net_status", net.status_text())
+			_render({"msg": "Bağlanılıyor: " + Net.normalize(cfg.server) if cfg.server != "" else "Çok oyunculu kapatıldı", "ok": true})
 			return
 		"exp":
 			save()

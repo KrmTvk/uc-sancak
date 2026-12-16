@@ -60,7 +60,7 @@ static func load_all() -> void:
 		if lib.has_animation(nm):
 			lib.get_animation(nm).loop_mode = Animation.LOOP_LINEAR
 	a.free()
-	for b in ["town", "nature", "dark", "dungeon", "skweapons"]:
+	for b in ["town", "nature", "dark", "dungeon", "skweapons", "village"]:
 		var root: Node3D = load("res://assets/models/%s.glb" % b).instantiate()
 		_keep.append(root)
 		for c in root.get_children():
@@ -215,7 +215,7 @@ static func play(holder: Node3D, name: String, speed := 1.0) -> void:
 
 static func play_once(holder: Node3D, name: String, speed := 1.0) -> void:
 	var ap: AnimationPlayer = holder.get_meta("anim")
-	if holder.has_meta("fox"):
+	if holder.has_meta("fox") or not ap.has_animation(name):
 		return
 	ap.play(name, .08)
 	ap.seek(0, true)
@@ -234,6 +234,24 @@ static func prop_mesh(name: String) -> Mesh:
 	if props[name] is MeshInstance3D:
 		return props[name].mesh
 	return mis[0].mesh if mis.size() > 0 else null
+
+## Bir objenin bütün mesh'leri ve objeye göre konumları: [[mesh, transform], ...]
+static func prop_meshes(name: String) -> Array:
+	var out := []
+	if not props.has(name):
+		return out
+	var root: Node3D = props[name]
+	var list: Array = root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		list.append(root)
+	for mi in list:
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			xf = n.transform * xf
+			n = n.get_parent()
+		out.append([mi.mesh, xf])
+	return out
 
 static func prop_aabb(name: String) -> AABB:
 	var m = prop_mesh(name)
