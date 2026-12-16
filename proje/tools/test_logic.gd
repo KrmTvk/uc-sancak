@@ -226,17 +226,19 @@ func _init() -> void:
 	check("buy pet", P.pets.size() == np0 + 1, r)
 	# günlük giriş takvimi
 	P.login_d = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
-	P.login_s = 3
-	P.login_c = true
+	P.login_m = Time.get_date_string_from_system().substr(0, 7)
+	P.login_n = 6
 	sim.login_check()
-	check("login streak", int(P.login_s) == 4 and sim.login_can(), [P.login_s, P.login_c])
+	check("login month", int(P.login_s) == 7 and sim.login_can(), [P.login_s, P.login_n])
 	var lg0: int = P.gold
 	var musk0: int = int(P.mat.get("musk", 0))
 	sim.act("login")
-	check("login claim", not sim.login_can() and int(P.mat.get("musk", 0)) == musk0 + 1, [P.gold - lg0])
-	P.login_d = "2020-01-01"
+	check("login claim", not sim.login_can() and int(P.mat.get("musk", 0)) == musk0 + 1 and int(P.login_n) == 7, [P.gold - lg0])
+	P.login_m = "2020-01"
+	P.login_d = "2020-01-31"
 	sim.login_check()
-	check("login reset", int(P.login_s) == 1)
+	check("login new month", int(P.login_n) == 0 and sim.login_can())
+	check("login big days", Sim.login_big(7) and Sim.login_big(Sim.month_days()) and not Sim.login_big(8))
 	# çevrimdışı kazanç
 	P.seen = Time.get_unix_time_from_system() - 7200
 	sim.calc_offline(true)
@@ -446,6 +448,110 @@ func _init() -> void:
 		ro.raid.t = .1
 		run(.5)
 		check("raid lost", int(ro.own) == 0 and ro.raid == null)
+	# ---------- 7.0 ----------
+	sim.to_start()
+	sim.start_game(back.p, back)
+	P = sim.P
+	P.ivt = 999.0
+	# kanal
+	sim.set_kanal(0)
+	var m0: Dictionary = sim.mk_mob("kurt", P.x + 3000, P.y, 5)
+	sim.set_kanal(2)
+	var m2: Dictionary = sim.mk_mob("kurt", P.x + 3000, P.y, 5)
+	check("kanal mob power", m2.maxHp > m0.maxHp * 1.6 and sim.rw_mul("xp") > 1.5, [m0.maxHp, m2.maxHp])
+	sim.set_kanal(1)
+	# etkinlik
+	sim.evt = {"k": "gold", "t": 30.0, "i": 1}
+	check("event gold x2", absf(sim.rw_mul("gold") - 2.3) < .01 and sim.rw_mul("xp") < 1.2, sim.rw_mul("gold"))
+	sim.evt = {"k": "", "t": 0.01, "i": -1}
+	run(.1)
+	check("event starts", sim.evt.k != "" and sim.evt.t > 100, sim.evt)
+	# seviye yolu
+	P.cls = 0
+	P.lv = 9
+	var g9: Dictionary = sim.gear(P)
+	P.lv = 10
+	var g10: Dictionary = sim.gear(P)
+	check("level road", g10.atkP - g9.atkP > 3.9, [g9.atkP, g10.atkP])
+	# koleksiyon kitabı
+	P.book = {}
+	P.book_t = 0
+	P.kt = {}
+	var bi: Dictionary = sim.mk_item_for("zir", 5, 2, P.cls, P.race)
+	bi.erase("set")
+	P.inv.append(bi)
+	var gain: int = sim.book_gain(bi)
+	var gold_b: int = P.gold
+	r = sim.act("bk:" + bi.id)
+	check("book add", r.get("ok", false) and gain == 6 and P.book.size() == 1 and sim._inv_idx(bi.id) < 0, [r, gain])
+	var bi2: Dictionary = sim.mk_item_for("zir", 5, 1, P.cls, P.race)
+	bi2.erase("set")
+	bi2.bn = bi.bn
+	check("book no downgrade", sim.book_gain(bi2) == 0)
+	for k in 30:
+		sim.stat_hook("kill", "kurt")
+	check("book monsters", int(P.kt.kurt) == 30 and sim.mob_stars(30) == 2, P.kt)
+	P.inv.append(sim.mk_item_for("sil", 5, 3, P.cls, P.race))
+	sim.act("bk:" + P.inv[-1].id)
+	check("book tier reward", int(P.book_t) >= 1 and P.gold > gold_b, [P.book_pts, P.book_t])
+	check("book bonus", sim.gear(P).gold >= 3.0, sim.gear(P).gold)
+	var old_key: Dictionary = {"slot": "sil", "name": "Keskin Ay Yatağanı", "r": 0, "p": 0}
+	check("book key legacy", Sim.book_key(old_key) == "s:Ay Yatağanı", Sim.book_key(old_key))
+	# elementler
+	var em: Dictionary = sim.mk_mob("golem", P.x + 120, P.y, 30)
+	em.maxHp = 100000
+	em.hp = 100000
+	sim.hurt(em, 1.0, {"el": "fire"})
+	var h1: float = em.hp
+	sim.el_tick(em, 1.0)
+	check("burn tick", em.hp < h1 and int(em.brn_n) == 1, [h1, em.hp])
+	for k in 3:
+		sim.hurt(em, 1.0, {"el": "ice"})
+	check("freeze", float(em.get("frz", 0.0)) > 0, em.get("ice_c"))
+	sim.hurt(em, 1.0, {"el": "poison"})
+	sim.hurt(em, 1.0, {"el": "poison"})
+	check("poison stack", int(em.psn_n) == 2)
+	em.dead = true
+	sim.mobs = sim.mobs.filter(func(m): return not m.dead)
+	# oto av ayarları
+	sim.aset_act("r", "")
+	check("aset radius", int(sim.aset().r) == 2)
+	sim.aset_act("up", "1")
+	check("aset order", sim.aset().so[0] == 1, sim.aset().so)
+	sim.aset_act("reset", "")
+	for m in sim.mobs:
+		m.dead = true
+	sim.mobs = []
+	P.lv = 10
+	P.x = DB.CX + 1500
+	P.y = DB.CY
+	var strong: Dictionary = sim.mk_mob("kurt", P.x + 100, P.y, 20)
+	sim.auto_home = Vector2(P.x, P.y)
+	sim.aset().stone = false
+	sim.aset().wb = false
+	sim.stones = []
+	check("avoid strong", sim._auto_pick() == null)
+	sim.aset().strong = false
+	check("strong off", sim._auto_pick() == strong)
+	sim.aset().strong = true
+	strong.dead = true
+	sim.mobs = []
+	# yürüyerek git
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
+	sim.inp.man = Vector2.ZERO
+	sim.goto(P.x + 300, P.y, "Deneme")
+	run(3)
+	check("goto arrives", sim.go == null and absf(P.x - (DB.CX + 1800)) < 90, P.x - DB.CX)
+	# çanta sırala
+	P.inv = [sim.mk_item_for("tak", 3, 0, P.cls, P.race), sim.mk_item_for("sil", 3, 3, P.cls, P.race)]
+	sim.act("sort")
+	check("bag sort", int(P.inv[0].r) == 3)
+	# kayıt
+	sim.set_kanal(2)
+	var sv7 := sim.save_dict()
+	sim.to_start()
+	sim.start_game(sv7.p, sv7)
+	check("save 7.0", int(sim.P.kanal) == 2 and sim.P.book.size() >= 2 and sim.P.kt.has("kurt") and sim.P.aset is Dictionary)
 	# uzun çalışma
 	sim.to_start()
 	sim.start_game(back.p, back)

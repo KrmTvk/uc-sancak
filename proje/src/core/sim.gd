@@ -1,5 +1,5 @@
 class_name Sim
-extends "res://src/core/sim_sys.gd"
+extends "res://src/core/sim_x.gd"
 ## Oyunun tamamı. Tek giriş noktaları:
 ##   apply_cmd(komut)  -> oyuncunun her isteği (yürü, saldır, beceri, menü eylemi)
 ##   update(dt)        -> dünyayı ilerletir
@@ -24,6 +24,10 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 			if k == "av":
 				# Oto Av becerileri de kendiliğinden kullanır
 				auto.sk = auto.av
+				if auto.av:
+					auto_home = Vector2(P.x, P.y)
+					auto_ss = {"t": 0.0, "k": 0, "xp": 0, "g": 0}
+					go = null
 			if k == "av" and not auto.av:
 				var mn: Vector2 = inp.get("man", Vector2.ZERO)
 				inp.x = mn.x
@@ -37,6 +41,9 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 			auto.av = true
 			auto.sk = true
 			auto_tgt = null
+			go = null
+			auto_home = Vector2(P.x, P.y)
+			auto_ss = {"t": 0.0, "k": 0, "xp": 0, "g": 0}
 			var what := "görev"
 			if quest != null and quest.k == "kill":
 				what = DB.MOBS[quest.m].name + " avı"
@@ -262,6 +269,22 @@ func act(a: String) -> Dictionary:
 			beep(1200, .2, "triangle", .05, 300)
 		"login":
 			r = claim_login()
+		"kanal":
+			r = set_kanal(int(x))
+		"bk":
+			if x == "low":
+				r = book_add_low()
+			else:
+				r = book_add(x)
+		"as":
+			r = aset_act(x, y)
+		"sort":
+			r = sort_bag()
+		"goto":
+			var gx := float(y)
+			var gy := float(p[3]) if p.size() > 3 else 0.0
+			goto(gx, gy, x)
+			return {"close": true}
 		"tit":
 			if x == "" or x in P.titles:
 				P.title = x
@@ -377,17 +400,6 @@ func spent() -> int:
 		s += P.at[k]
 	return s
 
-func _inv_idx(id: String) -> int:
-	for i in P.inv.size():
-		if P.inv[i].id == id:
-			return i
-	return -1
-
-func _ok(s: String) -> Dictionary:
-	return {"msg": s, "ok": true}
-
-func _bad(s: String) -> Dictionary:
-	return {"msg": s, "ok": false}
 
 # ---------- oyun başlat / bitir ----------
 func start_game(p: Dictionary, saved = null) -> void:
@@ -438,6 +450,14 @@ func start_game(p: Dictionary, saved = null) -> void:
 	calc_offline(saved != null)
 	login_check()
 	wb = {"st": "idle", "t": DB.WB_FIRST, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
+	evt = {"k": "", "t": DB.EVT_FIRST, "i": -1}
+	auto = {"av": false, "sk": false}
+	auto_tgt = null
+	auto_home = Vector2.ZERO
+	auto_ss = {"t": 0.0, "k": 0, "xp": 0, "g": 0}
+	go = null
+	aset()
+	book_check()
 	bots = []
 	bmk = []
 	_bmk_t = 0.0
@@ -475,7 +495,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -505,6 +525,8 @@ func update(dt: float) -> void:
 	var live: bool = started and P != null
 	if live:
 		P.st = stats()
+		upd_evt(dt)
+		upd_go()
 		upd_auto(dt)
 		upd_player(dt)
 		upd_npcs(dt)
@@ -551,7 +573,7 @@ func update(dt: float) -> void:
 		if dg == null:
 			next_raid -= dt
 			if next_raid <= 0:
-				next_raid = U.rnd(100, 160)
+				next_raid = U.rnd(100, 160) * rw_mul("raid")
 				spawn_raid()
 		P.time += dt
 		_mq_t -= dt
@@ -601,26 +623,28 @@ func warm_up() -> void:
 # ---------- oto av, oto beceri, oto iksir ----------
 ## Oyuncu yön vermediği sürece en yakın düşmana yürür ve saldırır; açıksa
 ## becerileri hazır oldukça kullanır, can ve mana azalınca iksir içer.
-var auto := {"av": false, "sk": false}
-var auto_tgt = null
-var _auto_pot := 0.0
 
 func upd_auto(dt: float) -> void:
 	if P.dead > 0:
 		return
 	_auto_pot -= dt
 	var st: Dictionary = P.st
+	var A: Dictionary = aset()
 	if (auto.av or auto.sk) and _auto_pot <= 0:
-		if P.hp < st.maxHp * .38 and P.hpPot > 0:
+		if P.hp < st.maxHp * float(A.hp) / 100.0 and P.hpPot > 0:
 			use_pot("hp")
 			_auto_pot = 1.2
-		elif P.mp < st.maxMp * .2 and P.mpPot > 0:
+		elif P.mp < st.maxMp * float(A.mp) / 100.0 and P.mpPot > 0:
 			use_pot("mp")
 			_auto_pot = 1.2
 	var man: Vector2 = inp.get("man", Vector2.ZERO)
 	if not auto.av:
 		if auto.sk:
 			_auto_skills(nearest(P.x, P.y, DB.CLASSES[P.cls].range + 30))
+		return
+	auto_ss.t += dt
+	if go != null:
+		auto_st = "Yolda"
 		return
 	if man != Vector2.ZERO or (dg == null and world.in_town(P.x, P.y) and auto_tgt == null):
 		# elle yön verilince oto av bekler; köyde av yok
@@ -629,23 +653,45 @@ func upd_auto(dt: float) -> void:
 			inp.y = 0.0
 			inp.atk = false
 		auto_tgt = null
+		auto_st = "Bekliyor" if man != Vector2.ZERO else "Köyde"
 		return
+	var R: float = float(DB.AV_R[clampi(int(A.r), 0, 2)][0])
+	if auto_home == Vector2.ZERO or dg != null:
+		auto_home = Vector2(P.x, P.y)
 	var tg = auto_tgt
 	if tg == null or tg.get("dead", false) or float(tg.get("hp", 0)) <= 0 or U.hyp(tg.x - P.x, tg.y - P.y) > 1500:
 		tg = _auto_pick()
 		auto_tgt = tg
 	if tg == null:
-		inp.x = 0.0
-		inp.y = 0.0
+		# alanın dışına çıktıysa başladığı yere döner
+		var hd: float = U.hyp(auto_home.x - P.x, auto_home.y - P.y)
+		if hd > 90 and dg == null:
+			inp.x = (auto_home.x - P.x) / hd
+			inp.y = (auto_home.y - P.y) / hd
+			auto_st = "Alana dönüyor"
+		else:
+			inp.x = 0.0
+			inp.y = 0.0
+			auto_st = "Canavar bekliyor"
 		inp.atk = false
 		return
 	var rng: float = DB.CLASSES[P.cls].range
 	var dx: float = tg.x - P.x
 	var dy: float = tg.y - P.y
-	var d: float = U.hyp(dx, dy) - float(tg.get("r", 16))
-	if d > rng * .8:
-		inp.x = dx / maxf(1.0, U.hyp(dx, dy))
-		inp.y = dy / maxf(1.0, U.hyp(dx, dy))
+	var dd: float = maxf(1.0, U.hyp(dx, dy))
+	var d: float = dd - float(tg.get("r", 16))
+	auto_st = "Savaşıyor" if d < rng else "Hedefe gidiyor"
+	var kite: bool = bool(A.kite) and rng > 200 and not tg.get("isStone", false) and P.hp < st.maxHp * .95 and d < 90 and not tg.get("ranged", false)
+	if kite:
+		# menzilli sınıf: canavar dibine girince geri çekil
+		inp.x = -dx / dd
+		inp.y = -dy / dd
+		inp.atk = true
+		P.face = atan2(dy, dx)
+		auto_st = "Mesafe koruyor"
+	elif d > rng * .8:
+		inp.x = dx / dd
+		inp.y = dy / dd
 		inp.atk = d < rng
 	else:
 		inp.x = 0.0
@@ -655,28 +701,40 @@ func upd_auto(dt: float) -> void:
 	if auto.sk and d < rng + 30:
 		_auto_skills(tg)
 
-## Hedef seçimi görevi bilir: görevin istediği canavar ya da taş ve dünya boss'u önceliklidir.
+## Hedef seçimi görevi bilir ve oto av ayarlarına uyar: av alanı, boss, taş, dünya boss'u, güçlü canavar.
 func _auto_pick():
+	var A: Dictionary = aset()
+	var R: float = float(DB.AV_R[clampi(int(A.r), 0, 2)][0])
 	var best = null
-	var bd := 1400.0
-	var want_m: String = String(quest.m) if quest != null and quest.k == "kill" else ""
-	var want_s: bool = (quest != null and quest.k == "stone") or (mq.i < DB.MQ.size() and DB.MQ[mq.i].k == "stone")
+	var bd := 1e9
+	var want_m: String = String(quest.m) if bool(A.q) and quest != null and quest.k == "kill" else ""
+	var want_s: bool = bool(A.q) and ((quest != null and quest.k == "stone") or (mq.i < DB.MQ.size() and DB.MQ[mq.i].k == "stone"))
+	var home: Vector2 = auto_home if auto_home != Vector2.ZERO else Vector2(P.x, P.y)
 	for e in foes():
 		if dg == null and world.in_town(e.x, e.y):
 			continue
 		var d: float = U.hyp(e.x - P.x, e.y - P.y)
 		var is_wb: bool = e.get("wb", false)
-		# boss'lar ancak çok yakınsa seçilir (dünya boss'u hariç)
-		if e.get("boss", false) and d > 300 and not is_wb:
+		var is_st: bool = e.get("isStone", false)
+		if is_wb:
+			if not bool(A.wb):
+				continue
+		elif dg == null and U.hyp(e.x - home.x, e.y - home.y) > R:
+			continue
+		if is_st and not bool(A.stone):
+			continue
+		if e.get("boss", false) and not is_wb and (not bool(A.boss) or d > 300):
+			continue
+		if bool(A.strong) and not is_st and not is_wb and int(e.get("lv", 1)) >= P.lv + 5:
 			continue
 		var w := d
 		if is_wb:
 			w = d * .2
 		elif want_m != "" and String(e.get("type", "")) == want_m:
 			w = d * .3
-		elif want_s and e.get("isStone", false):
+		elif want_s and is_st:
 			w = d * .35
-		if w < bd and d < 2600:
+		if w < bd and (d < 2600 or is_wb):
 			bd = w
 			best = e
 	return best
@@ -685,8 +743,12 @@ func _auto_skills(tg) -> void:
 	if tg == null:
 		return
 	var c: Dictionary = DB.CLASSES[P.cls]
+	var A: Dictionary = aset()
 	var hpk: float = P.hp / float(P.st.maxHp)
-	for i in 3:
+	for ii in A.so:
+		var i: int = int(ii)
+		if not bool(A.sk[i]):
+			continue
 		var sk: Dictionary = c.sk[i]
 		if P.lv < sk.lv or P.skCd[i] > 0 or P.mp < sk.mp:
 			continue
@@ -696,48 +758,7 @@ func _auto_skills(tg) -> void:
 		use_skill(i)
 		return
 
-# ---------- günlük giriş takvimi ----------
-## Bugün ilk girişse seriyi ilerletir (dün de girdiyse +1, yoksa 1. güne döner).
-func login_check() -> void:
-	var today := Time.get_date_string_from_system()
-	if String(P.get("login_d", "")) == today:
-		return
-	var yday := Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) - 86400)
-	var s: int = int(P.get("login_s", 0))
-	P["login_s"] = (s % 7) + 1 if String(P.get("login_d", "")) == yday else 1
-	P["login_d"] = today
-	P["login_c"] = false
-
-func login_can() -> bool:
-	return P != null and not bool(P.get("login_c", true)) and int(P.get("login_s", 0)) > 0
-
-func login_gold(g: int) -> int:
-	return int(round(g * (1.0 + P.lv * .15)))
-
-func claim_login() -> Dictionary:
-	if not login_can():
-		return {}
-	var r: Dictionary = DB.LOGIN_R[int(P.login_s) - 1]
-	P.login_c = true
-	if r.has("g"):
-		P.gold += login_gold(r.g)
-	P.hpPot += int(r.get("hp", 0))
-	P.mpPot += int(r.get("mp", 0))
-	P.shards += int(r.get("sh", 0))
-	if r.has("yem"):
-		add_mat("yem", int(r.yem))
-	if r.has("musk"):
-		add_mat("musk", int(r.musk))
-	if r.has("it"):
-		var it = mk_item(U.pick(DB.SLOTS).k, P.lv, int(r.it), P.cls)
-		if P.inv.size() < DB.BAG:
-			P.inv.append(it)
-	if r.has("pet"):
-		give_pet(mk_pet(randi() % 10, int(r.pet), P.race))
-	beep(1046, .4, "triangle", .06, 500)
-	ev("save", {})
-	return {"msg": str(P.login_s) + ". gün ödülü alındı!", "ok": true}
-
+# ---------- günlük giriş takvimi (sim_x) ----------
 static func login_text(r: Dictionary, lv: int) -> String:
 	var a := []
 	if r.has("g"):
@@ -933,11 +954,6 @@ func title_check() -> void:
 			if String(P.get("title", "")) == "":
 				P.title = u[0]
 
-static func bon_text(b: Dictionary) -> String:
-	var a := []
-	for k in b:
-		a.append("+%" + str(b[k]) + " " + DB.BON_N.get(k, k))
-	return ", ".join(a)
 
 # ---------- arena ----------
 func arena_init() -> void:

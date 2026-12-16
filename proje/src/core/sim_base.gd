@@ -68,8 +68,13 @@ func ev(kind: String, d := {}) -> void:
 func toast(s: String, c := "#ffffff") -> void:
 	ev("toast", {"t": s, "c": c})
 
-func log_(s: String) -> void:
-	ev("log", {"t": s})
+func log_(s: String, c := "", ann := false) -> void:
+	var d := {"t": s}
+	if c != "":
+		d["c"] = c
+	if ann:
+		d["ann"] = true
+	ev("log", d)
 
 func txt(x: float, y: float, s, c := "#ffffff", big := false) -> void:
 	ev("txt", {"x": x, "y": y, "t": str(s), "c": c, "big": big})
@@ -128,7 +133,7 @@ func new_player(nm: String, ban: int, cls: int, race := 0, gen := 0) -> Dictiona
 	return {"name": nm, "ban": ban, "cls": cls, "race": race, "gen": gen, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
 		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "seen": 0.0, "login_d": "", "login_s": 0, "login_c": true, "titles": [], "wbk": 0, "arena": {}, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
-		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
+		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": "", "login_m": "", "login_n": 0, "kanal": 1, "kanal_set": false, "book": {}, "book_t": 0, "kt": {}}
 
 func init_player(p: Dictionary) -> Dictionary:
 	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)), int(p.get("race", 0)), int(p.get("gen", 0)))
@@ -175,7 +180,8 @@ func init_player(p: Dictionary) -> Dictionary:
 	return p
 
 func gear(p: Dictionary) -> Dictionary:
-	var g = {"atk": 0.0, "hp": 0.0, "def": 0.0, "crit": 0.0, "aspd": 0.0, "spd": 0.0, "hpP": 0.0, "atkP": 0.0, "ls": 0.0, "mp": 0.0, "xp": 0.0, "gold": 0.0, "skp": 0.0}
+	var g = {"atk": 0.0, "hp": 0.0, "def": 0.0, "crit": 0.0, "aspd": 0.0, "spd": 0.0, "hpP": 0.0, "atkP": 0.0, "ls": 0.0, "mp": 0.0, "xp": 0.0, "gold": 0.0, "skp": 0.0,
+		"defP": 0.0, "luck": 0.0, "enh": 0.0}
 	for k in p.eq:
 		var it = p.eq[k]
 		if it == null:
@@ -214,7 +220,15 @@ func gear(p: Dictionary) -> Dictionary:
 			if u[0] == tt:
 				for bk in u[4]:
 					g[bk] += u[4][bk]
+	_xbon(p, g)
 	return g
+
+## Alt sınıfta: seviye yolu ve koleksiyon kitabı bonusları
+func _xbon(_p: Dictionary, _g: Dictionary) -> void: pass
+## Alt sınıfta: kanal ve etkinlik çarpanları ("xp", "gold", "drop", "mob", "pen")
+func rw_mul(_k: String) -> float: return 1.0
+## Alt sınıfta: oto av oturumu ve koleksiyon sayaçları
+func stat_hook(_k: String, _v = 0) -> void: pass
 
 func stats(p = null) -> Dictionary:
 	if p == null:
@@ -231,7 +245,7 @@ func stats(p = null) -> Dictionary:
 		"maxMp": int(round((c.mp + c.mpL * (L - 1)) * (1 + g.mp / 100.0) * (1 + .02 * A.zek))),
 		"skm": (1 + .02 * A.zek) * (1 + g.skp / 100.0),
 		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + g.atkP / 100.0) * (1 + .015 * A.guc),
-		"dr": 100.0 / (100.0 + g.def),
+		"dr": 100.0 / (100.0 + g.def * (1 + g.defP / 100.0)),
 		"spd": c.speed * b.spd * (1.35 if wind else 1.0) * (1 + g.spd / 100.0),
 		"crit": .08 + (.3 if wind else 0.0) + g.crit / 100.0 + .003 * A.cev,
 		"cd": c.cd * (.7 if wind else 1.0) / (1 + g.aspd / 100.0 + .005 * A.cev),
@@ -244,7 +258,7 @@ func lv_mul(l: int) -> float:
 # ---------- varlıklar ----------
 func mk_mob(type: String, x: float, y: float, lv: int, o := {}) -> Dictionary:
 	var b: Dictionary = DB.MOBS[type]
-	var n = 1.3 if is_night() else 1.0
+	var n = (1.3 if is_night() else 1.0) * (rw_mul("mob") if dg == null else 1.0)
 	var s = 1 + .34 * (lv - 1)
 	var m = {"id": uid(), "type": type, "x": x, "y": y, "lv": lv, "hx": x, "hy": y, "r": b.r, "maxHp": int(round(b.hp * s * n)),
 		"atk": b.atk * (1 + .24 * (lv - 1)) * n, "spd": b.spd, "xp": int(round(b.xp * (1 + .32 * (lv - 1)) * (1.5 if is_night() else 1.0))),
@@ -456,6 +470,10 @@ func hurt(e: Dictionary, mult: float, o := {}) -> void:
 	var st: Dictionary = P.st
 	var crit = randf() < st.crit
 	var d: float = st.atk * mult * U.rnd(.85, 1.15) * (1.8 if crit else 1.0)
+	if float(e.get("shk", 0.0)) > 0:
+		d *= 1.15
+	if float(e.get("frz", 0.0)) > 0:
+		d *= 1.2
 	e.hp -= d
 	e.hit = .12
 	if st.ls > 0:
@@ -479,6 +497,8 @@ func hurt(e: Dictionary, mult: float, o := {}) -> void:
 		if crit:
 			shake(.12)
 	ev("hit", {"id": e.id})
+	if not is_stone and String(o.get("el", "")) != "":
+		el_apply(e, d, String(o.el))
 	if e.hp <= 0:
 		if is_stone:
 			break_stone(e)
@@ -486,6 +506,69 @@ func hurt(e: Dictionary, mult: float, o := {}) -> void:
 			kill_mob(e)
 	elif is_stone:
 		stone_hit(e)
+
+## Element etkileri: ateş yanma, buz don, yıldırım şok ve sıçrama, zehir yığını.
+func el_apply(e: Dictionary, d: float, el: String) -> void:
+	match el:
+		"fire":
+			e["brn_n"] = mini(5, int(e.get("brn_n", 0)) + 1) if float(e.get("brn_t", 0.0)) > 0 else 1
+			e["brn_t"] = 4.0
+			e["brn_d"] = maxf(float(e.get("brn_d", 0.0)) if float(e.get("brn_t", 0.0)) > 0 else 0.0, d * .06)
+		"poison":
+			e["psn_n"] = mini(6, int(e.get("psn_n", 0)) + 1) if float(e.get("psn_t", 0.0)) > 0 else 1
+			e["psn_t"] = 5.0
+			e["psn_d"] = maxf(float(e.get("psn_d", 0.0)), d * .05)
+		"ice":
+			e.slow = maxf(float(e.slow), 2.0)
+			e["ice_c"] = int(e.get("ice_c", 0)) + 1
+			if e.ice_c >= 3 and float(e.get("frz", 0.0)) <= 0:
+				e.ice_c = 0
+				e["frz"] = .5 if e.boss else 1.2
+				txt(e.x, e.y - 20, "Dondu", "#9fe0ff")
+		"shock":
+			e["shk"] = 5.0
+			var n := 0
+			for o in foes():
+				if n >= 2:
+					break
+				if o.id == e.id or o.get("isStone", false) or o.hp <= 0:
+					continue
+				if U.hyp(o.x - e.x, o.y - e.y) < 140:
+					n += 1
+					fx("spark", o.x, o.y, {"life": .25, "R": 30, "col": "#ffe066"})
+					o.hp -= d * .3
+					o.hit = .12
+					o["shk"] = maxf(float(o.get("shk", 0.0)), 2.5)
+					txt(o.x, o.y, int(round(d * .3)), "#ffe066")
+					if o.hp <= 0:
+						kill_mob(o)
+
+## Süreli element hasarları (yanma ve zehir) ve durum süreleri. Canavar ölürse true.
+func el_tick(m: Dictionary, dt: float) -> bool:
+	if m.has("shk") and m.shk > 0:
+		m.shk -= dt
+	if m.has("frz") and m.frz > 0:
+		m.frz -= dt
+	var dmg := 0.0
+	if float(m.get("brn_t", 0.0)) > 0:
+		m.brn_t -= dt
+		dmg += m.brn_n * m.brn_d * dt * (1.25 if m.hp < m.maxHp * .3 else 1.0)
+	if float(m.get("psn_t", 0.0)) > 0:
+		m.psn_t -= dt
+		dmg += m.psn_n * m.psn_d * dt
+	if dmg <= 0:
+		return false
+	m.hp -= dmg
+	m["dot_a"] = float(m.get("dot_a", 0.0)) + dmg
+	m["dot_k"] = float(m.get("dot_k", 0.0)) - dt
+	if m.dot_k <= 0:
+		m.dot_k = 1.0
+		txt(m.x + U.rnd(-10, 10), m.y, int(round(m.dot_a)), "#ff9a3d" if float(m.get("brn_t", 0.0)) > 0 else "#8ee06a")
+		m.dot_a = 0.0
+	if m.hp <= 0 and not m.dead and P != null:
+		kill_mob(m)
+		return true
+	return false
 
 func aoe(x: float, y: float, R: float, mult: float, o := {}) -> void:
 	for e in foes():
@@ -516,10 +599,17 @@ func hurt_p(amount: float) -> void:
 		mine = null
 		inp.atk = false
 		toast("Yenildin… köyde dirileceksin", "#ff8a8a")
-		var loss = int(floor(U.xp_need(P.lv) * .05))
+		var pen: float = rw_mul("pen")
+		var loss = int(floor(U.xp_need(P.lv) * .05 * pen))
 		P.xp = maxi(0, P.xp - loss)
 		if loss > 0:
 			log_(str(loss) + " XP kaybettin")
+		if pen > 2.0:
+			var gl: int = int(floor(P.gold * .03))
+			P.gold -= gl
+			if gl > 0:
+				log_("Kıyamet: " + U.fmt(gl) + " altın kaybettin")
+		stat_hook("death")
 		for m in mobs:
 			if m.state == "chase" and not m.boss:
 				m.state = "return"
@@ -527,6 +617,7 @@ func hurt_p(amount: float) -> void:
 func gain_xp(v: float) -> void:
 	var g = int(round(v * (1.5 if bless_t > 0 else 1.0) * (1 + P.st.xpB)))
 	P.xp += g
+	stat_hook("xp", g)
 	while P.lv < DB.MAX_LV and P.xp >= U.xp_need(P.lv):
 		P.xp -= U.xp_need(P.lv)
 		P.lv += 1
@@ -569,6 +660,7 @@ func pickup(d: Dictionary) -> void:
 		"gold":
 			var g = int(round(d.v * (1 + P.st.goldB)))
 			P.gold += g
+			stat_hook("gold", g)
 			txt(d.x, d.y, "+" + str(g), "#f2c94c")
 		"item":
 			if P.inv.size() >= DB.BAG:
@@ -617,8 +709,10 @@ func check_control() -> void:
 func kill_mob(m: Dictionary) -> void:
 	m.dead = true
 	var b: Dictionary = DB.MOBS[m.type]
-	var n = 1.5 if is_night() else 1.0
-	gain_xp(m.xp * lv_mul(m.lv))
+	var n = (1.5 if is_night() else 1.0) * rw_mul("gold")
+	gain_xp(m.xp * lv_mul(m.lv) * rw_mul("xp"))
+	stat_hook("kill", m.type)
+	var dk: float = rw_mul("drop")
 	P.kills += 1
 	if is_night():
 		P.nk += 1
@@ -634,9 +728,9 @@ func kill_mob(m: Dictionary) -> void:
 		drop(m.x, m.y, "hp", 1)
 	if randf() < .05:
 		drop(m.x, m.y, "mp", 1)
-	if not m.boss and randf() < (.3 if m.raid else .07):
+	if not m.boss and randf() < (.3 if m.raid else .07) * dk:
 		drop(m.x, m.y, "item", roll_item(m.lv, 1 if m.raid or world.tier_at(m.x, m.y) == 3 else 0))
-	if not m.boss and randf() < (.02 if m.raid else .004):
+	if not m.boss and randf() < (.02 if m.raid else .004) * minf(dk, 2.0):
 		drop(m.x, m.y, "pet", roll_pet(0))
 	if randf() < .035:
 		drop(m.x, m.y, "mat", "yem")

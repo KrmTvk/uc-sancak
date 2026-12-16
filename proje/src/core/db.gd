@@ -18,8 +18,10 @@ const BANNERS := [
 ## Irklar: her ırkın ayrı köyü var; ongun taşları için birbirleriyle savaşırlar.
 const RACES := [
 	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Kurt soylu bozkır boyu", "pl": "Bozoklar",
+		"lore": "Atalarını bir boz dişi kurdun yolu dağ geçitlerinden çıkarmış. Bozoklar obalarını Ak Yurt'ta kurdu; at, yay ve töre onlar için kutsaldır. Mühür taşları çatladığından beri bozkıra gölge düştü; Bozok alpleri ongun taşlarını korumak için yeniden sancak açtı.",
 		"sk": "b"},
 	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Kurnaz bataklık halkı", "pl": "Goblinler",
+		"lore": "Bataklığın sisinde doğdular; küçük ama inatçı, kurnaz ve hiç durmayan bir halk. Yeşil Oba'yı sazdan ve taştan kendi elleriyle ördüler. Bozoklar onlara bataklık cini der, onlar da bozkırlılara kibirli uzun bacaklılar. Ongun taşları kimin elindeyse bataklığın bereketi de onundur.",
 		"sk": "g"},
 ]
 const OBA_D := 1350.0
@@ -105,7 +107,7 @@ const SETS := {
 	"batak": {"n": "Bataklık Takımı", "w": "Bataklık", "race": 1, "c": "#6fd36a", "b": [[2, {"hpP": 8}], [3, {"atkP": 10}], [4, {"ls": 3}]]},
 	"golge": {"n": "Gölge Takımı", "w": "Gölge", "race": 1, "c": "#b48cff", "b": [[2, {"spd": 6}], [3, {"aspd": 10}], [4, {"crit": 5}]]},
 }
-const BON_N := {"hpP": "can", "atkP": "saldırı", "crit": "kritik", "mp": "mana", "skp": "beceri gücü", "aspd": "saldırı hızı", "ls": "can çalma", "spd": "hareket hızı", "gold": "altın", "xp": "XP"}
+const BON_N := {"defP": "zırh", "luck": "nadir eşya bulma", "enh": "basma şansı", "hpP": "can", "atkP": "saldırı", "crit": "kritik", "mp": "mana", "skp": "beceri gücü", "aspd": "saldırı hızı", "ls": "can çalma", "spd": "hareket hızı", "gold": "altın", "xp": "XP"}
 
 ## Unvanlar: [ad, nasıl alınır, ölçüt, eşik, bonus]. Takılı unvanın bonusu işler ve adının üstünde görünür.
 const UNVAN := [
@@ -302,7 +304,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "6.1"
+const VERSION := "7.0"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -325,3 +327,79 @@ static func sheet(cls: int, race: int, gen: int) -> String:
 static func def_wpn(cls: int, race: int, k := 0) -> String:
 	var L: Array = WPN[cls * 2 + race]
 	return L[clampi(k, 0, L.size() - 1)][0]
+
+# ---------- 7.0 ----------
+## Kanallar (dünya modu): karakter ve eşyalar ortak; her kanalın canavar gücü, ödülü ve ölüm cezası ayrı.
+## mob: canavar can ve saldırı çarpanı · rw: XP, altın ve ganimet çarpanı · pen: ölüm cezası çarpanı · raid: akın aralığı çarpanı
+const KANAL := [
+	{"n": "Barış", "c": "#7dffb0", "mob": .85, "rw": 1.0, "pen": 0.0, "raid": 1.5,
+		"d": ["Canavarlar biraz daha yumuşak", "Ölünce hiçbir şey kaybetmezsin", "Düşman akınları seyrek gelir"]},
+	{"n": "Macera", "c": "#ffd34d", "mob": 1.0, "rw": 1.15, "pen": 1.0, "raid": 1.0,
+		"d": ["Canavarlardan %15 fazla XP, altın ve eşya", "Ölünce biraz XP gider", "Akın ve dünya boss'u olağan sıklıkta"]},
+	{"n": "Kıyamet", "c": "#ff6b8a", "mob": 1.5, "rw": 1.6, "pen": 2.5, "raid": .5,
+		"d": ["Canavarlar %50 daha sert ve dayanıklı", "En yüksek ödül: %60 fazla XP, altın ve eşya", "Düşman ırkın akınları iki kat sık", "Ölüm cezası ağır: XP'nin yanında altının %3'ü gider"]},
+]
+
+## Etkinlik saatleri: belli aralıklarla bütün dünyada geçerli kısa süreli bonuslar
+const EVTS := [
+	{"k": "xp", "n": "Bereket Saati", "d": "Canavarlar iki kat XP veriyor", "c": "#7dffb0"},
+	{"k": "gold", "n": "Altın Yağmuru", "d": "Canavarlar iki kat altın düşürüyor", "c": "#f2c94c"},
+	{"k": "drop", "n": "Şans Rüzgârı", "d": "Eşya düşme şansı iki kat, nadir eşya daha sık", "c": "#c07bff"},
+]
+const EVT_FIRST := 150.0
+const EVT_EVERY := 540.0
+const EVT_LIFE := 180.0
+
+## Seviye yolu: her sınıfın belli seviyelerde açılan kalıcı bonusları
+const LVROAD := [
+	[[5, {"hpP": 5}], [10, {"atkP": 4}], [15, {"defP": 10}], [20, {"crit": 2}], [25, {"hpP": 6}], [30, {"aspd": 6}], [35, {"ls": 2}], [40, {"atkP": 8}]],
+	[[5, {"atkP": 4}], [10, {"crit": 2}], [15, {"aspd": 6}], [20, {"spd": 4}], [25, {"atkP": 6}], [30, {"crit": 3}], [35, {"skp": 8}], [40, {"atkP": 8}]],
+	[[5, {"mp": 8}], [10, {"skp": 6}], [15, {"hpP": 5}], [20, {"crit": 2}], [25, {"skp": 8}], [30, {"mp": 10}], [35, {"hpP": 6}], [40, {"skp": 10}]],
+]
+
+## Sınıf tanıtımı
+const CINFO := [
+	{"rol": "Yakın dövüş · ön saf", "zor": "Kolay", "guc": "Canı ve zırhı yüksek, kalabalığa dalar", "dik": "Uzaktan vuranlara koşmak zorunda",
+		"nas": ["Hücum ile kalabalığın içine atıl, Kasırga ile etrafını temizle.", "Canın azalınca Demir Deri'yi aç: hasar yarıya iner.", "Saldırıya art arda basınca 3'lü kombo yaparsın."]},
+	{"rol": "Uzak menzil · nişancı", "zor": "Orta", "guc": "Menzili en uzun, güvenle uzaktan vurur", "dik": "Düşman dibine girince zayıflar",
+		"nas": ["Mesafeni koru: Oto Av'da Mesafe Koru açıkken kendiliğinden geri çekilir.", "Ok Yağmuru kalabalığı yavaşlatır, Üçlü Ok zehirler.", "Sıkışınca Rüzgâr Adımı ile hızlanıp uzaklaş."]},
+	{"rol": "Alan hasarı · destek", "zor": "Orta", "guc": "Kalabalığı yakar, kendini iyileştirir", "dik": "Canı az, manasını iyi kullanmalı",
+		"nas": ["Ateş Topu yakar, Buz Çemberi dondurur: önce dondur sonra yak.", "Şifa Işığı can yeniler; mavi iksiri eksik etme.", "Zekâ puanı hem manayı hem beceri gücünü artırır."]},
+]
+
+## Becerilerin elementi: [sınıf][beceri]
+const SK_EL := [["shock", "fire", ""], ["poison", "ice", ""], ["fire", "ice", ""]]
+const ELEM := {
+	"fire": {"n": "Ateş", "c": "#ff8a3d", "e": "Yanma", "d": "Her yığın saniyede vuruşun %6'sı kadar yakar (4 sn, en çok 5 yığın). Canı %30'un altındaki düşmanda yanma %25 sert."},
+	"ice": {"n": "Buz", "c": "#7dd3ff", "e": "Don", "d": "Vurduğunu yavaşlatır. Her 3. buz vuruşu 1,2 sn dondurur (boss 0,5 sn); donan canavar saldıramaz ve %20 fazla hasar alır."},
+	"shock": {"n": "Yıldırım", "c": "#ffe066", "e": "Şok", "d": "5 sn boyunca %15 fazla hasar alır. Vuruşun %30'u yakındaki 2 canavara sıçrar."},
+	"poison": {"n": "Zehir", "c": "#8ee06a", "e": "Zehirlenme", "d": "Her yığın saniyede vuruşun %5'i kadar işler (5 sn, en çok 6 yığın). Her yığın canavarın saldırısını %3 düşürür."},
+}
+
+## Koleksiyon kitabı
+## Yıldız: nadirlik (Normal 1 … Efsanevi 4), +5 ve üstü +1, +9 +1 → en çok 6 yıldız.
+const BOOK_SV := [0, 1, 3, 6, 10, 16, 24]   # yıldıza göre toplam puan
+const BOOK_SET := 10                         # takımın 4 parçası da kitapta: ek puan
+const BOOK_MK := [1, 25, 100, 400, 1500]     # canavar yıldızları için kesim sayısı
+const BOOK_MP := 2                           # canavar yıldızı başına puan
+## Basamaklar: [puan, kalıcı bonus, altın ödülü, ek ödül]
+const BOOK_T := [
+	[10, {"gold": 3}, 2000, ""], [25, {"hpP": 2}, 4000, "yem"], [45, {"luck": 3}, 6000, ""], [70, {"atkP": 2}, 8000, "musk"],
+	[100, {"defP": 4}, 10000, ""], [135, {"gold": 4}, 13000, "yem"], [175, {"enh": 2}, 16000, ""], [220, {"hpP": 3}, 20000, "musk"],
+	[270, {"luck": 3}, 24000, ""], [330, {"atkP": 2}, 28000, "yem"], [400, {"xp": 4}, 33000, ""], [480, {"defP": 5}, 38000, "musk"],
+	[570, {"gold": 5}, 44000, ""], [670, {"enh": 3}, 50000, "yem"], [780, {"hpP": 3}, 57000, ""], [900, {"atkP": 3}, 65000, "musk"],
+	[1030, {"luck": 4}, 74000, ""], [1170, {"xp": 5}, 84000, "yem"], [1320, {"defP": 6}, 95000, ""], [1500, {"atkP": 4, "hpP": 4}, 120000, "musk"],
+]
+
+## Oto av alanı (birim) ve ayar varsayılanları
+const AV_R := [[700, "Dar"], [1400, "Orta"], [2600, "Geniş"]]
+const AV_DEF := {"r": 1, "boss": true, "stone": true, "wb": true, "strong": true, "kite": true, "hp": 40, "mp": 20, "sk": [true, true, true], "so": [0, 1, 2], "q": true}
+
+## Menü: kategorili düğme ızgarası [bölüm, [[ad, eylem, renk]]]
+const HUB := [
+	["Karakter", [["Durum", "mt:durum", "#ffd34d"], ["Beceriler", "mt:beceri", "#ff8a3d"], ["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"]]],
+	["Gelişim", [["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Günlük", "mt:gunluk", "#7dffb0"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"], ["Petler", "pets:1", "#e8c890"]]],
+	["Savaş", [["Oto Av", "mt:otoav", "#5dff8a"], ["Etkinlik", "mt:etkinlik", "#f2c94c"], ["Kanal", "mt:kanal", "#ff9a3d"], ["Harita", "mt:harita", "#a8e88a"]]],
+	["Sosyal", [["Klan", "mt:klan", "#b892ff"], ["Ayarlar", "mt:ayar", "#cfc8d8"]]],
+]
+const SET_TABS := [["ses", "Ses"], ["goruntu", "Görüntü"], ["ekran", "Ekran"], ["kontrol", "Kontroller"], ["genel", "Genel"]]

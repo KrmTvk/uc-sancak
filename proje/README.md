@@ -2,6 +2,20 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.0
+
+- **Ekran yönü**: Ayarlar > Ekran > Dikey / Yatay / Otomatik. Varsayılan dikey. Telefon istenen yönde değilse (ör. ekran döndürme kilidi açık değilse) oyun ekranın içinde 90° çevrilir; dokunuşlar da buna göre çevrilir. Yatayda menü çubuğu ortada, sohbet ve görev kutusu yanlarda.
+- **Ayarlar bölümleri**: Ses (ana ses), Görüntü (kalite, yumuşatma, FPS sınırı, yakınlık), Ekran (yön, arayüz boyutu, hasar sayıları, sohbet kutusu, arayüz saydamlığı), Kontroller (solak düzen, sabit yön çubuğu, yön çubuğu boyu, düğme saydamlığı), Genel.
+- **Oto Av paneli**: av alanı (Dar / Orta / Geniş, başladığın yerin çevresi), görev odaklı, mühür taşı, bölge boss'u, dünya boss'u, güçlü canavardan uzak dur, okçu ve büyücüde mesafe koru, beceri sırası ve aç/kapa, can ve mana iksiri eşiği, oturum istatistikleri (saatlik kesim, XP, altın).
+- **Koleksiyon kitabı**: eşyayı kitaba ekle (çantadan gider, kitapta yıldız olarak kalır). Nadirlik ve + seviyesine göre 1-6 yıldız. Takımın 4 parçası ek puan. Avlanan canavar türleri kendiliğinden yazılır (1, 25, 100, 400, 1.500 kesim). 20 basamak: her biri kalıcı bonus (altın, nadir eşya bulma, can, saldırı, zırh, basma şansı, XP) ve ödül.
+- **Kanallar**: Barış (yumuşak canavar, ölüm cezası yok), Macera (+%15 ödül), Kıyamet (%50 sert canavar, +%60 ödül, iki kat akın, ağır ceza). İlk girişte sorulur, Menü > Kanal'dan değişir.
+- **Elementler**: Ateş yanma, Buz yavaşlatma ve dondurma, Yıldırım şok ve sıçrama, Zehir yığını ve saldırı düşürme. Her sınıfın iki saldırı becerisinin bir elementi var. Etkilenen canavar renkli parlar.
+- **Etkinlik saatleri**: 9 dakikada bir 3 dakikalık Bereket Saati (2x XP), Altın Yağmuru (2x altın) ya da Şans Rüzgârı (2x eşya, nadir daha sık). Sohbette duyurulur, görev kutusunda süresi görünür.
+- **Seviye yolu**: her sınıfın 5, 10, 15 … 40. seviyede açılan kalıcı bonusları. Menü > Sınıf; rol, zorluk ve nasıl oynanır da orada.
+- **Aylık giriş takvimi**: 31 gün; 7, 14, 21, 28 ve ayın son günü büyük ödül.
+- **Dünya haritası**: bölgeler, köylüler, ongun taşları ve dünya boss'u listesi; Git'e dokununca oraya kendin yürürsün.
+- **Menü** kategorili ızgara oldu (Karakter, Gelişim, Savaş, Sosyal). Çantada Sırala ve Kitaba ekle; sohbette Kayıt sekmesi; ırk seçiminde kısa hikâye.
+
 ## Sürüm 6.1
 
 - **Yapay zekâ oyuncular**: 14 oyuncu (Bozok ve Goblin) köyde dolaşır, seviyelerine uygun bölgelerde avlanır, dünya boss'una koşar, sohbette konuşur ve sen yazınca cevap verir. Klanları vardır; çevrimdışıyken onların klanlarına katılabilir, Oyuncu Pazarı'nda onların tezgâhlarından alışveriş yapabilirsin. Ganimet ve XP almazlar, senin vurduğun canavara dokunmazlar.

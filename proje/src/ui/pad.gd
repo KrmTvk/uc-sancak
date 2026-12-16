@@ -25,6 +25,9 @@ var bar_rect := Rect2()          # alt menü çubuğu: dokunuşlar ona kalır
 var bar_h := 0.0                 # dikeyde savaş tuşları bu kadar yukarı kayar
 var block_rects: Array = []      # sohbet ve görev kutusu: dokunuşlar onlara kalır
 var ic := {}
+var lefty := false               # solak düzen: savaş tuşları solda, yön çubuğu sağda
+var joy_fixed := false           # yön çubuğu hep aynı yerde
+var joy_k := 1.0                 # yön çubuğu boyu
 const ATK_IC := {"akinci": "i_sword", "yayci": "i_bow", "simya": "i_staff"}
 const SK_IC := {"akinci": ["i_charge", "i_whirl", "i_shield"], "yayci": ["i_triple", "i_rain", "i_wind"], "simya": ["i_fire", "i_frost", "i_heal"]}
 
@@ -59,6 +62,18 @@ func _layout() -> void:
 		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
 		var cy: float = ay - (290 if portrait else 186)
 		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - (70 if portrait else 16), cy), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
+	if lefty:
+		for b in buttons:
+			b.c = Vector2(s.x - b.c.x, b.c.y)
+
+func joy_home() -> Vector2:
+	var s = get_viewport_rect().size
+	var x: float = 96.0 * joy_k
+	return Vector2(s.x - x if lefty else x, s.y - bar_h - 120.0 * joy_k)
+
+func _in_joy_zone(p: Vector2, split: float) -> bool:
+	var s = get_viewport_rect().size
+	return (p.x > s.x * (1.0 - split)) if lefty else (p.x < s.x * split)
 
 func _hit(p: Vector2):
 	for b in buttons:
@@ -118,10 +133,10 @@ func handle(e: InputEvent) -> bool:
 				_press(id)
 				return true
 			var split: float = .45 if fp else .55
-			if e.position.x < get_viewport_rect().size.x * split and joy_id == -1:
+			if _in_joy_zone(e.position, split) and joy_id == -1:
 				joy_id = e.index
-				joy_o = e.position
-				joy_v = Vector2.ZERO
+				joy_o = joy_home() if joy_fixed else e.position
+				joy_v = (e.position - joy_o).limit_length(50 * joy_k) / (50.0 * joy_k) if joy_fixed else Vector2.ZERO
 				return true
 			if fp and look_id == -1:
 				look_id = e.index
@@ -151,7 +166,7 @@ func handle(e: InputEvent) -> bool:
 	elif e is InputEventScreenDrag:
 		if e.index == joy_id:
 			var d: Vector2 = e.position - joy_o
-			joy_v = d.limit_length(50) / 50.0
+			joy_v = d.limit_length(50 * joy_k) / (50.0 * joy_k)
 			return true
 		if e.index == look_id or e.index == pinch_id:
 			if pinch_id != -1:
@@ -175,9 +190,9 @@ func handle(e: InputEvent) -> bool:
 				return true
 			if fp:
 				return false
-			if e.position.x < get_viewport_rect().size.x * .55:
+			if _in_joy_zone(e.position, .55):
 				mouse_joy = true
-				joy_o = e.position
+				joy_o = joy_home() if joy_fixed else e.position
 				joy_v = Vector2.ZERO
 				return true
 		else:
@@ -190,7 +205,7 @@ func handle(e: InputEvent) -> bool:
 				held.erase(-1)
 				return true
 	elif e is InputEventMouseMotion and mouse_joy and e.device != InputEvent.DEVICE_ID_EMULATION:
-		joy_v = (e.position - joy_o).limit_length(50) / 50.0
+		joy_v = (e.position - joy_o).limit_length(50 * joy_k) / (50.0 * joy_k)
 		return true
 	return false
 
@@ -225,8 +240,12 @@ func _draw() -> void:
 	var P = sim.P
 	var cl: Dictionary = DB.CLASSES[P.cls]
 	if joy_active():
-		_circle(joy_o, 56, Color(1, 1, 1, .08), Color(1, 1, 1, .35))
-		_circle(joy_o + joy_v * 50, 24, Color(1, 1, 1, .35), Color(1, 1, 1, .6))
+		_circle(joy_o, 56 * joy_k, Color(1, 1, 1, .08), Color(1, 1, 1, .35))
+		_circle(joy_o + joy_v * 50 * joy_k, 24 * joy_k, Color(1, 1, 1, .35), Color(1, 1, 1, .6))
+	elif joy_fixed:
+		var jh := joy_home()
+		_circle(jh, 56 * joy_k, Color(1, 1, 1, .05), Color(1, 1, 1, .22))
+		_circle(jh, 24 * joy_k, Color(1, 1, 1, .14), Color(1, 1, 1, .3))
 	for b in buttons:
 		var pressed = b.id in held.values()
 		match b.id:

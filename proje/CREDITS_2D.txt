@@ -1503,3 +1503,7 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
    Kurttan türetilen petler (Bozkurt, Tilki, Kaplan, Pars, Kar Parsı, Çakal, Ayı) aynı sayfanın yeniden boyanmış hâlidir.
 
 5) Çit direği, kapı kulesi, bayrak direği, ongun taşı, otağ (keçe çadır), At ve Akrep petleri ve silah simgeleri oyun için çizildi (CC0).
+
+Yazı tipi (semboller)
+- assets/fonts/semboller.ttf: DejaVu Sans Bold'dan alınmış küçük bir alt küme (ok, yıldız, onay, üçgen).
+  DejaVu Fonts, Bitstream Vera lisansı ve kamu malı değişiklikler. https://dejavu-fonts.github.io/

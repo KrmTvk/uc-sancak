@@ -67,6 +67,11 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 			else:
 				sk.append(c(DB.MATS[cr][1], DB.MATS[cr][0] + " (+%" + str(DB.CRY[cr][1]) + " " + DB.CRY[cr][2] + ")"))
 		s += "\nKristal yuvaları: " + " · ".join(sk)
+	var bk: String = Sim.book_key(it)
+	var bgain: int = sim.book_gain(it)
+	if bk != "":
+		var have: int = int(P.get("book", {}).get(bk, 0))
+		s += "\n" + c("#7dd3ff", b("Koleksiyon: ")) + (stars(have) + " kitapta" if have > 0 else "kitapta yok") + " · bu eşya " + stars(Sim.istar(it)) + (c("#7dffb0", " (+" + str(bgain) + " puan)") if bgain > 0 else "")
 	out.append({"p": s, "box": R.c})
 	if it.r >= 1 and sim.socks(it).has(null):
 		var bs = []
@@ -85,6 +90,8 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 	else:
 		acts.append(btn("Giy", "eq:" + it.id, ok, true))
 		acts.append(btn("Sat: " + U.fmt(Sim.ival(it) * .3) + " altın", "sell:" + it.id))
+		if bgain > 0:
+			acts.append(btn("Kitaba ekle +" + str(bgain), "bk:" + it.id))
 	out.append({"acts": acts})
 	return out
 
@@ -108,7 +115,11 @@ static func bag(sim: Sim, sel: String, m := {}) -> Array:
 	else:
 		out.append({"p": "Bir eşyaya dokun: karşılaştır, giy ya da sat."})
 	out.append_array(msg_part(m))
-	out.append({"acts": [btn("Sıradanları sat", "bulk:0"), btn("Nadire kadar sat", "bulk:1")]})
+	var addable := 0
+	for it in P.inv:
+		if sim.book_gain(it) > 0:
+			addable += 1
+	out.append({"acts": [btn("Sırala", "sort", P.inv.size() > 1), btn("Sıradanları sat", "bulk:0"), btn("Nadire kadar sat", "bulk:1"), btn("Koleksiyon" + (" (" + str(addable) + ")" if addable > 0 else ""), "go:kitap", true, addable > 0)]})
 	out.append({"h3": "Malzemeler"})
 	var any = false
 	for k in DB.MATS:
@@ -322,26 +333,286 @@ static func dungeon(sim: Sim, m := {}) -> Array:
 	return out
 
 # ---------- karakter menüsü ----------
+static func stars(n: int, mx := 6) -> String:
+	if n <= 0:
+		return c("#6a6078", "☆")
+	var col: String = ["#d6d2dc", "#d6d2dc", "#4fa3ff", "#c07bff", "#ff9a3d", "#ff6b8a", "#ffd34d"][clampi(n, 0, 6)]
+	return c(col, "★".repeat(n)) + ("" if mx <= 0 else "")
+
+const PAGE_T := {"durum": "Durum", "beceri": "Beceriler", "gunluk": "Günlük Görevler", "basarim": "Unvanlar ve Başarımlar", "harita": "Dünya Haritası",
+	"klan": "Klan", "ayar": "Ayarlar", "sinif": "Sınıf", "kitap": "Koleksiyon Kitabı", "otoav": "Oto Av", "kanal": "Kanal Seç", "etkinlik": "Etkinlikler", "giris": "Giriş Ödülleri"}
+
 static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	var P = sim.P
-	var tabs = []
-	for e in DB.MT:
-		var dot: bool = (e[0] == "durum" and P.sp > 0) or (e[0] == "beceri" and P.kp > 0)
-		tabs.append([e[1] + (" •" if dot else ""), "mt:" + e[0], tab == e[0]])
-	var out: Array = [{"h": ((P.title + " ") if P.title != "" else "") + P.name}, {"tabs": tabs}]
+	if tab == "hub" or not PAGE_T.has(tab):
+		return hub(sim, m)
+	var out: Array = [{"back": PAGE_T[tab]}]
 	out.append_array(msg_part(m))
 	match tab:
 		"durum": out.append_array(_stats(sim))
 		"beceri": out.append_array(_skills(sim))
-		"gunluk":
-			out.append_array(_login(sim))
-			out.append_array(_daily(sim))
+		"gunluk": out.append_array(_daily(sim))
 		"basarim":
 			out.append_array(_titles(sim))
 			out.append_array(_ach(sim))
-		"harita": out.append_array([{"map": true}, {"p": "Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Beyaz ok: sen."}])
+		"harita": out.append_array(_map(sim))
 		"klan": out.append_array(_clan(sim, m))
+		"sinif": out.append_array(_class(sim))
+		"kitap": out.append_array(_book(sim))
+		"otoav": out.append_array(_otoav(sim))
+		"kanal": out.append_array(_kanal(sim))
+		"etkinlik": out.append_array(_events(sim))
+		"giris": out.append_array(_login(sim, true))
 		_: out.append_array(_settings(sim, conf))
+	return out
+
+## Menü ana sayfası: kategorili düğme ızgarası
+static func hub(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	var K: Dictionary = sim.kanal()
+	var out: Array = [{"h": ((P.title + " ") if P.title != "" else "") + P.name},
+		{"p": "Lv." + str(P.lv) + " " + DB.title(P.race, P.cls, P.gen) + " · " + c("#ffd34d", b("Güç " + U.fmt(sim.power()))) + " · " + c(K.c, "Kanal " + str(int(P.get("kanal", 1)) + 1) + " " + K.n)}]
+	out.append_array(msg_part(m))
+	var addable := 0
+	for it in P.inv:
+		if sim.book_gain(it) > 0:
+			addable += 1
+	var badge := {"mt:durum": P.sp, "mt:beceri": P.kp, "mt:giris": 1 if sim.login_can() else 0, "mt:kitap": addable, "mt:etkinlik": 1 if sim.evt.k != "" else 0}
+	for sec in DB.HUB:
+		out.append({"h3": sec[0]})
+		var items := []
+		for e in sec[1]:
+			var a: String = e[1]
+			var lbl: String = e[0]
+			if a == "mt:otoav":
+				lbl += "\n" + ("Açık" if sim.auto.av else "Kapalı")
+			elif a == "mt:kanal":
+				lbl += "\n" + K.n
+			elif a == "mt:kitap":
+				lbl += "\nBasamak " + str(int(P.get("book_t", 0)))
+			elif a == "mt:etkinlik" and sim.evt.k != "":
+				var ed = sim.evt_def()
+				lbl += "\n" + (String(ed.n) if ed != null else "")
+			items.append([lbl, a, e[2], int(badge.get(a, 0))])
+		out.append({"hub": items})
+	out.append({"acts": [btn("Kapat", "close")]})
+	return out
+
+## Sınıf: rol, nasıl oynanır, seviye yolu ve elementler
+static func _class(sim: Sim) -> Array:
+	var P = sim.P
+	var cl: Dictionary = DB.CLASSES[P.cls]
+	var ci: Dictionary = DB.CINFO[P.cls]
+	var out: Array = [{"p": c(DB.RACES[P.race].col, b(DB.title(P.race, P.cls, P.gen))) + " · " + DB.RACES[P.race].name + " " + cl.name + "\n" +
+		"[font_size=13]" + DB.TITLES[P.race][P.cls][P.gen][1] + "[/font_size]", "box": DB.RACES[P.race].col}]
+	var info := ""
+	for r in [["Rol", ci.rol], ["Zorluk", ci.zor], ["Güçlü yanı", ci.guc], ["Dikkat", ci.dik]]:
+		info += ("\n" if info != "" else "") + c("#b8aec8", r[0] + ": ") + b(r[1])
+	out.append({"p": info})
+	out.append({"h3": "Nasıl oynanır?"})
+	var tips := ""
+	for i in ci.nas.size():
+		tips += ("\n" if i > 0 else "") + c("#7dd3ff", b(str(i + 1) + ".")) + " " + ci.nas[i]
+	out.append({"p": tips})
+	out.append({"h3": "Seviye Yolu"})
+	var road: Array = DB.LVROAD[P.cls]
+	var open := 0
+	for e in road:
+		if P.lv >= int(e[0]):
+			open += 1
+	out.append({"p": "Açık basamak: " + b(str(open) + " / " + str(road.size())) + ". Bu bonuslar kalıcıdır ve kendiliğinden işler."})
+	out.append({"bar": float(open) / road.size(), "c": "#7dffb0"})
+	for e in road:
+		var ok: bool = P.lv >= int(e[0])
+		out.append({"row": [(c("#7dffb0", "✓ ") if ok else "") + b("Lv." + str(e[0])) + " · " + Sim.bon_text(e[1]), "Açık" if ok else str(int(e[0]) - P.lv) + " seviye kaldı"], "dim": not ok})
+	out.append({"h3": "Elementler"})
+	out.append({"p": "Her saldırı becerisinin bir elementi var: vuruşun yanında o elementin etkisini de bırakır."})
+	for i in 3:
+		var el: String = DB.SK_EL[P.cls][i]
+		var sk: Dictionary = cl.sk[i]
+		if el == "":
+			out.append({"row": [b(sk.n), "Destek"]})
+		else:
+			var E: Dictionary = DB.ELEM[el]
+			out.append({"row": [b(sk.n) + "\n[font_size=13]" + E.d + "[/font_size]", c(E.c, b(E.n + " · " + E.e))]})
+	return out
+
+## Koleksiyon kitabı
+static func _book(sim: Sim) -> Array:
+	var P = sim.P
+	var bt: String = sim.get_meta("btab", "ozet")
+	var pts: int = int(P.get("book_pts", 0))
+	var tier: int = int(P.get("book_t", 0))
+	var out: Array = []
+	var nx = DB.BOOK_T[tier] if tier < DB.BOOK_T.size() else null
+	var prev: int = int(DB.BOOK_T[tier - 1][0]) if tier > 0 else 0
+	var head: String = b("Basamak " + str(tier) + " / " + str(DB.BOOK_T.size())) + " · " + c("#7dd3ff", b(U.fmt(pts) + " puan"))
+	if nx != null:
+		head += "\nSonraki basamak: " + U.fmt(int(nx[0])) + " puan (" + str(int(nx[0]) - pts) + " kaldı)\n[font_size=13]Açacağı bonus: " + c("#7dffb0", Sim.bon_text(nx[1])) + " · " + U.fmt(int(nx[2])) + " altın" + (" · " + DB.MATS[nx[3]][0] if String(nx[3]) != "" else "") + "[/font_size]"
+	else:
+		head += "\nBütün basamaklar açık!"
+	out.append({"p": head, "box": "#7dd3ff"})
+	if nx != null:
+		out.append({"bar": clampf(float(pts - prev) / maxf(1, int(nx[0]) - prev), 0, 1), "c": "#7dd3ff"})
+	var tabs := []
+	for e in [["ozet", "Özet"], ["sil", "Silahlar"], ["ekip", "Zırh ve takı"], ["set", "Takımlar"], ["canavar", "Canavarlar"]]:
+		tabs.append([e[1], "btab:" + e[0], bt == e[0]])
+	out.append({"tabs": tabs})
+	var bk: Dictionary = P.get("book", {})
+	match bt:
+		"ozet":
+			var tot := {}
+			for i in tier:
+				for k in DB.BOOK_T[i][1]:
+					tot[k] = float(tot.get(k, 0)) + float(DB.BOOK_T[i][1][k])
+			out.append({"h3": "Kalıcı bonusların"})
+			out.append({"p": Sim.bon_text(tot) if not tot.is_empty() else "Henüz yok. İlk basamak 10 puanda."})
+			out.append({"h3": "Çantandan ekle"})
+			var any := false
+			for it in P.inv:
+				var gn: int = sim.book_gain(it)
+				if gn > 0:
+					any = true
+					out.append({"irow": it, "l": c(DB.RAR[it.r].c, b(esc(Sim.iname(it)))) + "\n" + stars(Sim.istar(it)) + "  " + c("#7dffb0", "+" + str(gn) + " puan"), "btns": [btn("Ekle", "bk:" + it.id, true, true)]})
+			if not any:
+				out.append({"p": "Çantanda kitabı büyütecek eşya yok. Taktıkların eklenmez; çıkarıp ekleyebilirsin."})
+			else:
+				out.append({"acts": [btn("Normal ve Nadirlerin hepsini ekle", "bk:low")]})
+			out.append({"h3": "Nasıl çalışır?"})
+			out.append({"p": "[font_size=13]Çantandaki silah, zırh, kask ve takıyı kitaba ekle; eklenen eşya çantadan gider, kitapta yıldız olarak kalır. Nadirlik yıldızı belirler: Normal 1, Nadir 2, Destansı 3, Efsanevi 4; +5 ve üstü 1, +9 bir yıldız daha verir. Daha iyisini ekleyerek yıldızı büyütürsün. Bir takımın 4 parçasını da eklersen ek " + str(DB.BOOK_SET) + " puan. Avladığın canavarlar kitaba kendiliğinden yazılır. Puan biriktikçe basamaklar açılır: her basamak kalıcı bir bonus ve bir kerelik ödül verir.[/font_size]"})
+		"sil", "ekip", "set":
+			var E: Array = sim.book_entries(bt)
+			var n := 0
+			var tiles := []
+			for e in E:
+				var st: int = int(bk.get(e[0], 0))
+				if st > 0:
+					n += 1
+				tiles.append({"slot": e[2], "vis": e[3], "st": st, "n": e[1], "a": "bsel:" + e[0]})
+			out.append({"p": "Kayıtlı: " + b(str(n) + " / " + str(E.size()))})
+			var sel: String = sim.get_meta("bsel", "")
+			for e in E:
+				if e[0] == sel:
+					var st: int = int(bk.get(e[0], 0))
+					var nxt := "Normal bir kopya ekle" if st == 0 else ("Nadir bir kopya ekle" if st == 1 else ("Destansı ya da +5'lik bir kopya ekle" if st == 2 else ("Daha yüksek nadirlik ya da + ekle" if st < 6 else "En üst yıldız")))
+					out.append({"p": b(e[1]) + " · " + stars(st) + "\n[font_size=13]Sonraki yıldız için: " + nxt + "[/font_size]", "box": "#7dd3ff"})
+			out.append({"book": tiles})
+		"canavar":
+			var kt: Dictionary = P.get("kt", {})
+			var n := 0
+			for k in DB.MOBS:
+				if int(kt.get(k, 0)) > 0:
+					n += 1
+			out.append({"p": "Keşfedilen tür: " + b(str(n) + " / " + str(DB.MOBS.size())) + ". Yıldızlar: 1, 25, 100, 400 ve 1.500 kesim. Her yıldız " + str(DB.BOOK_MP) + " puan."})
+			for k in DB.MOBS:
+				var kc: int = int(kt.get(k, 0))
+				var st: int = sim.mob_stars(kc)
+				var nxt := ""
+				for th in DB.BOOK_MK:
+					if kc < th:
+						nxt = " · sonraki " + U.fmt(th)
+						break
+				out.append({"row": [(b(DB.MOBS[k].name) if kc > 0 else c("#8a8098", "???")) + "\n[font_size=13]" + U.fmt(kc) + " kesim" + nxt + "[/font_size]", stars(st, 5) if st > 0 else c("#6a6078", "—")], "dim": kc == 0})
+	return out
+
+## Oto Av: başlat, ayarlar, beceri sırası, iksir, oturum istatistikleri
+static func _otoav(sim: Sim) -> Array:
+	var P = sim.P
+	var A: Dictionary = sim.aset()
+	var on: bool = sim.auto.av
+	var out: Array = []
+	var ss: Dictionary = sim.auto_ss
+	var stt: String = (c("#7dffb0", b("Oto Av açık")) + " · " + (sim.auto_st if sim.auto_st != "" else "Hazır")) if on else c("#cfc8d8", b("Oto Av kapalı"))
+	out.append({"row": [stt + "\n[font_size=13]Av alanı: " + DB.AV_R[int(A.r)][1] + " · " + str(int(DB.AV_R[int(A.r)][0]) / 100) + " birim[/font_size]", ""], "btns": [btn("Durdur" if on else "Başlat", "autoav", true, not on)]})
+	var hrs: float = maxf(float(ss.t), 1.0) / 3600.0
+	out.append({"h3": "Bu oturum"})
+	out.append({"row": ["Süre", b(_dur(float(ss.t)))]})
+	out.append({"row": ["Kesim", b(U.fmt(int(ss.k))) + ("  [font_size=12](" + U.fmt(int(ss.k / hrs)) + "/saat)[/font_size]" if float(ss.t) > 60 else "")]})
+	out.append({"row": ["Tecrübe", b(U.fmt(int(ss.xp))) + ("  [font_size=12](" + U.fmt(int(ss.xp / hrs)) + "/saat)[/font_size]" if float(ss.t) > 60 else "")]})
+	out.append({"row": ["Altın", b(U.fmt(int(ss.g))) + ("  [font_size=12](" + U.fmt(int(ss.g / hrs)) + "/saat)[/font_size]" if float(ss.t) > 60 else "")]})
+	out.append({"h3": "Ayarlar"})
+	out.append({"opt": "Av alanı", "d": "Başladığın yerin çevresinde avlanır, alanın dışına çıkmaz; hedef kalmayınca geri döner.", "btns": [btn(DB.AV_R[0][1], "as:r0", true, int(A.r) == 0), btn(DB.AV_R[1][1], "as:r1", true, int(A.r) == 1), btn(DB.AV_R[2][1], "as:r2", true, int(A.r) == 2)]})
+	for e in [["q", "Görev odaklı", "Görevin istediği canavara ve taşa öncelik verir."], ["stone", "Mühür taşlarına saldır", ""], ["boss", "Bölge boss'larına saldır", "Yalnız çok yakındaysa."],
+			["wb", "Dünya boss'una koş", "Dünya boss'u doğunca nerede olursa olsun gider."], ["strong", "Güçlü canavardan uzak dur", "Senden 5 seviye ve daha yüksek canavarlara saldırmaz."]]:
+		out.append({"opt": e[1], "d": e[2], "btns": [btn("Açık", "as:" + e[0] + ":1", true, bool(A[e[0]])), btn("Kapalı", "as:" + e[0] + ":0", true, not bool(A[e[0]]))]})
+	if DB.CLASSES[P.cls].range > 200:
+		out.append({"opt": "Mesafe koru", "d": "Canavar dibine girince geri çekilerek vurur (okçu ve büyücü).", "btns": [btn("Açık", "as:kite:1", true, bool(A.kite)), btn("Kapalı", "as:kite:0", true, not bool(A.kite))]})
+	out.append({"h3": "Beceri sırası"})
+	out.append({"p": "[font_size=13]Sırada önde olan beceri hazırsa önce o kullanılır. Kapalı beceriyi Oto Av kullanmaz.[/font_size]"})
+	var cl: Dictionary = DB.CLASSES[P.cls]
+	for j in 3:
+		var i: int = int(A.so[j])
+		var sk: Dictionary = cl.sk[i]
+		var lock: bool = P.lv < int(sk.lv)
+		out.append({"row": [b(str(j + 1) + ". " + sk.n) + "\n[font_size=12]" + ("Lv." + str(sk.lv) + "'de açılır" if lock else ("Destek · can azalınca" if i == 2 and P.cls != 1 else "Saldırı")) + "[/font_size]", ""],
+			"btns": [btn("Açık" if bool(A.sk[i]) else "Kapalı", "as:sk:" + str(i), true, bool(A.sk[i])), btn("▲", "as:up:" + str(i), j > 0), btn("▼", "as:dn:" + str(i), j < 2)]})
+	out.append({"h3": "İksirler"})
+	out.append({"row": ["Can iksiri\n[font_size=12]Canın bu oranın altına inince içer[/font_size]", b("%" + str(int(A.hp)))], "btns": [btn("−", "as:hp:-10", int(A.hp) > 10), btn("+", "as:hp:10", int(A.hp) < 80)]})
+	out.append({"row": ["Mana iksiri\n[font_size=12]Manan bu oranın altına inince içer[/font_size]", b("%" + str(int(A.mp)))], "btns": [btn("−", "as:mp:-10", int(A.mp) > 0), btn("+", "as:mp:10", int(A.mp) < 60)]})
+	out.append({"h3": "Nasıl çalışır?"})
+	out.append({"p": "[font_size=13]Başladığın yerin çevresinde canavar keser, becerileri sıraya göre kullanır, canın azalınca iksir içer. Yön çubuğuna dokununca durur, bırakınca kaldığı yerden devam eder. Köyde avlanmaz. Yerdeki ganimeti petin toplar: Menü > Petler.[/font_size]"})
+	out.append({"acts": [btn("Varsayılana döndür", "as:reset"), btn("Pet toplama ayarı", "pets:1")]})
+	return out
+
+static func _dur(s: float) -> String:
+	var h: int = int(s) / 3600
+	var m: int = (int(s) % 3600) / 60
+	return (str(h) + " sa " if h > 0 else "") + str(m) + " dk " + ("" if h > 0 else str(int(s) % 60) + " sn")
+
+## Kanal (dünya modu) seçimi
+static func _kanal(sim: Sim) -> Array:
+	var P = sim.P
+	var cur: int = int(P.get("kanal", 1))
+	var out: Array = [{"p": "Karakterin, eşyaların, petlerin ve klanın bütün kanallarda ortak. Kanal canavarların gücünü, ödülleri ve ölüm cezasını belirler. İstediğin an Menü > Kanal'dan değiştirebilirsin."}]
+	for i in DB.KANAL.size():
+		var K: Dictionary = DB.KANAL[i]
+		var t: String = c(K.c, b("Kanal " + str(i + 1) + " · " + K.n)) + ("  " + c("#7dffb0", "(buradasın)") if i == cur else "")
+		for d in K.d:
+			t += "\n[font_size=13]• " + d + "[/font_size]"
+		out.append({"p": t, "box": K.c})
+		out.append({"acts": [btn("Buradasın" if i == cur else "Gir", "kanal:" + str(i), i != cur or not bool(P.get("kanal_set", false)), true)]})
+	return out
+
+## Etkinlik saatleri, dünya boss'u ve diğer olaylar
+static func _events(sim: Sim) -> Array:
+	var out: Array = []
+	var ed = sim.evt_def()
+	if sim.evt.k != "" and ed != null:
+		out.append({"p": c(ed.c, b(ed.n + " sürüyor")) + "\n" + ed.d + "\nKalan: " + b(_dur(float(sim.evt.t))), "box": ed.c})
+	else:
+		out.append({"p": "Şu an etkinlik yok. Sonraki etkinlik " + b(_dur(maxf(0, float(sim.evt.t)))) + " sonra başlıyor."})
+	out.append({"h3": "Etkinlik saatleri"})
+	out.append({"p": "[font_size=13]Her " + str(int(DB.EVT_EVERY / 60)) + " dakikada bir, " + str(int(DB.EVT_LIFE / 60)) + " dakika süren bir etkinlik başlar ve sohbette duyurulur.[/font_size]"})
+	for e in DB.EVTS:
+		out.append({"row": [c(e.c, b(e.n)) + "\n[font_size=13]" + e.d + "[/font_size]", ""]})
+	out.append({"h3": "Dünya boss'u"})
+	var st: String = String(sim.wb.st)
+	var wt: String = "Doğdu: " + sim.wb_place() if st == "live" else ("1 dakika içinde " + sim.wb_place() + "'da" if st == "warn" else _dur(maxf(0, float(sim.wb.t))) + " sonra")
+	out.append({"row": ["Dünya boss'u\n[font_size=13]Lv." + str(DB.WB_MIN_LV) + "+ · haritada taç işareti[/font_size]", b(wt)]})
+	out.append({"h3": "Diğer"})
+	out.append({"p": "[font_size=13]Sancak Savaşı birkaç dakikada bir Savaş Meydanı'nda başlar (Lv.5+). Hazine sandıkları rastgele belirir; altın ok yerini gösterir. Mühür Kulesi'ne köyündeki Kule Bekçisi'nden girilir (Lv.10+). Arenaya köyündeki Arena Ustası'ndan girilir.[/font_size]"})
+	return out
+
+## Dünya haritası ve yerler (dokun, oraya yürü)
+static func _map(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = [{"map": true}, {"p": "[font_size=13]Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Taç: dünya boss'u · Mavi ve kırmızı noktalar: oyuncular · Beyaz ok: sen.[/font_size]"}]
+	out.append({"h3": "Bölgeler"})
+	for i in 4:
+		out.append({"row": [c(DB.TIER_COL[i], b(DB.TIER_NAMES[i])) + "\n[font_size=13]Lv." + str(DB.TIER_LV[i][0]) + "-" + str(DB.TIER_LV[i][1]) + " · boss: " + DB.MOBS[DB.BOSS_T[i]].name + " (Lv." + str(DB.BOSS_LV[i]) + ")[/font_size]", ""]})
+	out.append({"h3": "Yerler · dokun, oraya yürü"})
+	var hm: Dictionary = sim.world.home(P.race)
+	out.append({"row": [b(DB.RACES[P.race].town) + "\n[font_size=13]Köyün[/font_size]", ""], "btns": [btn("Git", "goto:" + DB.RACES[P.race].town + ":" + str(int(hm.x)) + ":" + str(int(hm.y + 60)), true, true)]})
+	var lbl := {"demirci": "Demirci", "aktar": "Aktar", "pazar": "Pazarcı", "aga": "Ağa", "kule": "Kule Bekçisi", "arena": "Arena"}
+	for n in sim.world.npcs:
+		if int(n.r) != int(P.race) or n.get("amb", false):
+			continue
+		out.append({"row": [b(n.name) + "\n[font_size=13]" + lbl.get(n.id, "") + "[/font_size]", ""], "btns": [btn("Git", "goto:" + n.name + ":" + str(int(n.x)) + ":" + str(int(n.y + 40)), true)]})
+	if String(sim.wb.st) == "live" or String(sim.wb.st) == "warn":
+		out.append({"row": [c("#ff9a3d", b("Dünya boss'u")) + "\n[font_size=13]" + sim.wb_place() + "[/font_size]", ""], "btns": [btn("Git", "goto:Dünya boss'u:" + str(int(sim.wb.x)) + ":" + str(int(sim.wb.y)), true, true)]})
+	for o in sim.ong:
+		var own: int = int(o.own)
+		out.append({"row": [b(o.name) + "\n[font_size=13]Ongun taşı · " + (c("#7dffb0", "ırkının") if own == P.race else c("#ff8a8a", DB.RACES[clampi(own, 0, 1)].name + " elinde")) + "[/font_size]", ""], "btns": [btn("Git", "goto:" + String(o.name) + ":" + str(int(o.x)) + ":" + str(int(o.y + 70)), true)]})
 	return out
 
 ## Unvanlar: kazanılan unvanı tak; takılı olanın bonusu işler ve adının üstünde görünür.
@@ -410,20 +681,6 @@ static func hello(sim: Sim, m := {}) -> Array:
 			"\n[font_size=13]~" + str(o.k) + " canavar[/font_size]", ""], "btns": [btn("Topla", "offc", true, true)]})
 	out.append_array(_login(sim))
 	out.append({"acts": [btn("Oyuna dön", "close", true, sim.offline.is_empty() and not sim.login_can())]})
-	return out
-
-static func _login(sim: Sim) -> Array:
-	var P = sim.P
-	var out: Array = [{"h3": "Günlük giriş ödülü"}, {"p": "Her gün gir, ödül büyüsün. Bir gün kaçırırsan 1. güne dönülür. Bugün: " + b(str(P.login_s) + ". gün")}]
-	for i in 7:
-		var day: int = i + 1
-		var done: bool = day < int(P.login_s) or (day == int(P.login_s) and bool(P.login_c))
-		var now: bool = day == int(P.login_s) and not bool(P.login_c)
-		var t: String = (c("#7dffb0", "✓ ") if done else "") + b(str(day) + ". gün") + "\n[font_size=13]" + Sim.login_text(DB.LOGIN_R[i], P.lv) + "[/font_size]"
-		if now:
-			out.append({"row": [c("#ffd34d", t), ""], "btns": [btn("Al", "login", true, true)]})
-		else:
-			out.append({"row": [t if not done else "[color=#9a8fb0]" + t + "[/color]", ""]})
 	return out
 
 static func _clan(sim: Sim, m: Dictionary) -> Array:
@@ -519,8 +776,7 @@ static func _daily(sim: Sim) -> Array:
 			left += 1
 		out.append({"row": [b(("✓ " if q.c else "") + q.t) + "\n[font_size=13]" + str(q.p) + " / " + str(q.n) + "[/font_size]", ""], "dim": q.c})
 	out.append({"p": b("Bugünün bütün görevleri bitti.") if D.all else "Kalan: " + str(left)})
-	out.append({"h3": "Etkinlikler"})
-	out.append({"p": "Sancak Savaşı birkaç dakikada bir Savaş Meydanı'nda başlar (Lv.5+). Hazine sandıkları rastgele belirir; altın ok yerini gösterir. Mühür Kulesi'ne köyün güneybatısındaki kulenin yanındaki bekçiden girilir (Lv.10+). Göl kıyısında balık tutabilir, parlayan kayalarda cevher kazabilirsin."})
+	out.append({"acts": [btn("Etkinlikler ve dünya boss'u", "mt:etkinlik")]})
 	return out
 
 static func _ach(sim: Sim) -> Array:
@@ -536,33 +792,100 @@ static func _ach(sim: Sim) -> Array:
 		out.append({"row": [b(("✓ " if done else "") + a[1]) + "\n[font_size=13]" + a[2] + "[/font_size]", "[font_size=13]" + U.fmt(r.g) + " altın" + ("\n" + str(r.sh) + " parça" if r.has("sh") else "") + "[/font_size]"], "dim": not done})
 	return out
 
+static func _login(sim: Sim, full := false) -> Array:
+	var P = sim.P
+	sim.login_check()
+	var n: int = int(P.get("login_n", 0))
+	var can: bool = sim.login_can()
+	var md: int = Sim.month_days()
+	var out: Array = [] if full else [{"h3": "Giriş ödülü"}]
+	out.append({"p": "Bu ay " + b(str(n) + " / " + str(md)) + " günün ödülü alındı. Her gün gir, sıradaki günün ödülünü al; yıldızlı günlerde büyük ödül var."})
+	if can:
+		var r: Dictionary = Sim.login_r(n + 1)
+		out.append({"row": [c("#ffd34d", b(str(n + 1) + ". gün" + (" ★" if Sim.login_big(n + 1) else ""))) + "\n[font_size=13]" + Sim.login_text(r, P.lv) + "[/font_size]", ""], "btns": [btn("Al", "login", true, true)]})
+	else:
+		out.append({"p": c("#7dffb0", "Bugünün ödülünü aldın. Yarın yine gel!")})
+	if full:
+		var tiles := []
+		for d in range(1, md + 1):
+			var r: Dictionary = Sim.login_r(d)
+			var g: int = sim.login_gold(int(r.get("g", 0)))
+			var ex := ""
+			if r.has("pet"):
+				ex = "Pet"
+			elif r.has("it"):
+				ex = "Eşya"
+			elif r.has("musk"):
+				ex = "Muska"
+			elif r.has("yem"):
+				ex = "Yem"
+			elif r.has("hp"):
+				ex = "İksir"
+			tiles.append({"d": d, "st": 2 if d <= n else (1 if d == n + 1 and can else 0), "big": Sim.login_big(d), "g": U.fmt(g) if g < 10000 else str(snappedf(g / 1000.0, .1)) + "k", "ex": ex})
+		out.append({"cal": tiles})
+	else:
+		out.append({"acts": [btn("Takvimi gör", "go:giris")]})
+	return out
+
 static func _settings(sim: Sim, conf: bool) -> Array:
 	var cfg: Dictionary = sim.get_meta("cfg", {})
-	var out: Array = []
-	for e in [["music", "Müzik"], ["sfx", "Ses efektleri"]]:
-		out.append({"row": [e[1], ""], "btns": [btn("Açık" if cfg.get(e[0], true) else "Kapalı", "cfg:" + e[0], true, cfg.get(e[0], true))]})
-	var z: float = float(cfg.get("zoom", 1.0))
-	var vn: String = "Yakın" if z > 1.1 else ("Uzak" if z < .9 else "Orta")
-	out.append({"row": ["Yakınlık\n[font_size=13]Haritayı ne kadar yakından göreceğini seçer. Dokundukça değişir; iki parmakla da yakınlaştırabilirsin.[/font_size]", ""], "btns": [btn(vn, "cfg:view", true, true)]})
-	out.append({"row": ["Grafik kalitesi\n[font_size=13]Telefonda takılma olursa Düşük seç[/font_size]", ""], "btns": [btn("Düşük" if cfg.get("q", "high") == "low" else "Yüksek", "cfg:q", true, true)]})
-	out.append({"h3": "Çok oyunculu"})
-	out.append({"p": "Sunucu adresini yazıp Bağlan'a bas. Bağlanınca diğer oyuncuları görür, sohbet edersin. Canavarlar ve ganimet şimdilik herkesin kendi dünyasında. Durum: " + b(sim.get_meta("net_status", "Kapalı"))})
-	out.append({"edit": "srv", "text": cfg.get("server", "")})
-	out.append({"acts": [btn("Bağlan", "net:on", true, true), btn("Bağlantıyı kes", "net:off")]})
-	out.append({"h3": "Kayıt"})
-	out.append({"p": "Oyun bu cihazda otomatik kaydedilir. Başka cihaza taşımak için kodu kopyala, orada bu alana yapıştırıp yükle."})
-	out.append({"acts": [btn("Kayıt kodunu kopyala", "exp:1")]})
-	out.append({"edit": "imp", "text": sim.get_meta("code", "")})
-	out.append({"acts": [btn("Kodu yükle", "imp:1")]})
-	out.append({"h3": "Oyun"})
-	if conf:
-		out.append({"p": c("#ff8a8a", "Karakterin ve tüm ilerlemen silinecek. Emin misin?")})
-		out.append({"acts": [btn("Karakter seçimine dön", "home:1"), btn("Evet, karakteri sil", "cfg:reset2", true, true)]})
-	else:
-		out.append({"acts": [btn("Karakter seçimine dön", "home:1"), btn("Karakteri sil", "cfg:reset")]})
-	out.append({"p": "Üç Sancak · Sürüm " + DB.VERSION})
-	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). Çizimler Liberated Pixel Cup (LPC) topluluğundan; ayrıntılı liste oyun klasöründeki CREDITS_2D.txt dosyasında. Karakterler: Universal LPC Spritesheet Character Generator (CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0) - Stephen Challener (Redshrike), Johannes Sjölund (wulax), bluecarrot16, Benjamin K. Smith (BenCreating), ElizaWy, JaidynReiman, Matthew Krohn ve diğerleri. Zemin, ağaç, kaya, ev ve eşyalar: LPC Revised, Eliza Wyatt, Lanea Zimmerman (Sharm), Hyptosis ve diğerleri (OGA-BY 3.0). Su, lav ve çadır: Source of Tales (CC-BY-SA 3.0). Kurt: Stephen Challener ve William Thompson (CC-BY 3.0).[/font_size]"})
+	var st: String = sim.get_meta("stab", "ses")
+	var tabs := []
+	for e in DB.SET_TABS:
+		tabs.append([e[1], "stab:" + e[0], st == e[0]])
+	var out: Array = [{"tabs": tabs}]
+	match st:
+		"ses":
+			out.append({"slider": "Ana ses", "d": "Oyundaki bütün seslerin seviyesi.", "k": "vol", "v": int(cfg.get("vol", 80))})
+			out.append(_onoff(cfg, "music", "Müzik", "Arka plan ezgileri."))
+			out.append(_onoff(cfg, "sfx", "Ses efektleri", "Saldırı, beceri ve ganimet sesleri."))
+		"goruntu":
+			out.append({"opt": "Grafik kalitesi", "d": "Telefonda takılma olursa Düşük seç.", "btns": [btn("Düşük", "set:q:low", true, cfg.get("q", "high") == "low"), btn("Yüksek", "set:q:high", true, cfg.get("q", "high") != "low")]})
+			out.append(_onoff(cfg, "smooth", "Görüntü yumuşatma", "Piksel kenarlarını yumuşatır. Kapalıyken klasik piksel görünüm."))
+			out.append({"opt": "FPS sınırı", "d": "Düşük değer pili ve ısınmayı azaltır.", "btns": [btn("30", "set:fps:30", true, int(cfg.get("fps", 60)) == 30), btn("60", "set:fps:60", true, int(cfg.get("fps", 60)) == 60)]})
+			var z: float = float(cfg.get("zoom", 1.0))
+			out.append({"opt": "Yakınlık", "d": "Haritayı ne kadar yakından göreceğin. İki parmakla da yakınlaştırabilirsin.", "btns": [btn("Uzak", "set:zoom:0.8", true, z < .9), btn("Orta", "set:zoom:1.0", true, z >= .9 and z <= 1.1), btn("Yakın", "set:zoom:1.3", true, z > 1.1)]})
+		"ekran":
+			var o: int = int(cfg.get("orient", 0))
+			out.append({"opt": "Ekran yönü", "d": "Dikey: telefon dik. Yatay: telefonu sola yatır. Otomatik: telefonu nasıl tutarsan. Ekran döndürme kilidin açık olmasa da oyun döner.", "btns": [btn("Dikey", "set:orient:0", true, o == 0), btn("Yatay", "set:orient:1", true, o == 1), btn("Otomatik", "set:orient:2", true, o == 2)]})
+			var u: int = int(cfg.get("ui", 1))
+			out.append({"opt": "Arayüz boyutu", "d": "Düğmelerin, yazıların ve menülerin boyu.", "btns": [btn("Küçük", "set:ui:0", true, u == 0), btn("Normal", "set:ui:1", true, u == 1), btn("Büyük", "set:ui:2", true, u == 2)]})
+			out.append(_onoff(cfg, "dmg", "Hasar sayıları", "Vuruş rakamları ekranda uçuşur."))
+			out.append(_onoff(cfg, "chat", "Sohbet kutusu", "Sol alttaki açılır kapanır sohbet kutusu."))
+			out.append({"slider": "Arayüz saydamlığı", "d": "Can çubuğu, görev kutusu, harita, alt menü ve sohbet. Tamamen kaybolmaz.", "k": "ua", "v": int(cfg.get("ua", 100)), "min": 40})
+		"kontrol":
+			out.append(_onoff(cfg, "lefty", "Solak düzen", "Savaş düğmeleri solda, yön çubuğu sağda.", false))
+			out.append({"opt": "Yön çubuğu", "d": "Serbest: parmağının değdiği yerde çıkar. Sabit: hep aynı yerde durur.", "btns": [btn("Serbest", "set:joyfix:0", true, not bool(cfg.get("joyfix", false))), btn("Sabit", "set:joyfix:1", true, bool(cfg.get("joyfix", false)))]})
+			var jk: float = float(cfg.get("joyk", 1.0))
+			out.append({"opt": "Yön çubuğu boyu", "d": "", "btns": [btn("Küçük", "set:joyk:0.8", true, jk < .9), btn("Orta", "set:joyk:1.0", true, jk >= .9 and jk <= 1.1), btn("Büyük", "set:joyk:1.25", true, jk > 1.1)]})
+			out.append({"slider": "Düğme saydamlığı", "d": "Savaş düğmelerinin saydamlığı. Tamamen kaybolmaz.", "k": "ba", "v": int(cfg.get("ba", 100)), "min": 35})
+			out.append({"p": "[font_size=13]Klavye: WASD yürü · Boşluk ya da sol tık saldırı · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · O oto av · M harita · C durum · Esc kapat.[/font_size]"})
+		_:
+			out.append({"row": ["Kanal\n[font_size=13]Barış, Macera ya da Kıyamet[/font_size]", b(sim.kanal().n)], "btns": [btn("Değiştir", "mt:kanal", true, true)]})
+			out.append({"row": ["Oto Av ayarları\n[font_size=13]Av alanı, hedefler, beceri sırası, iksir[/font_size]", ""], "btns": [btn("Aç", "mt:otoav", true, true)]})
+			out.append(_onoff(cfg, "tips", "Kılavuz ipuçları", "Yeni başlayanlara ne yapacağını gösteren ipuçları."))
+			out.append({"h3": "Çok oyunculu"})
+			out.append({"p": "Sunucu adresini yazıp Bağlan'a bas. Bağlanınca diğer oyuncuları görür, sohbet edersin. Durum: " + b(sim.get_meta("net_status", "Kapalı"))})
+			out.append({"edit": "srv", "text": cfg.get("server", "")})
+			out.append({"acts": [btn("Bağlan", "net:on", true, true), btn("Bağlantıyı kes", "net:off")]})
+			out.append({"h3": "Kayıt"})
+			out.append({"p": "Oyun bu cihazda otomatik kaydedilir. Başka cihaza taşımak için kodu kopyala, orada bu alana yapıştırıp yükle."})
+			out.append({"acts": [btn("Kayıt kodunu kopyala", "exp:1")]})
+			out.append({"edit": "imp", "text": sim.get_meta("code", "")})
+			out.append({"acts": [btn("Kodu yükle", "imp:1")]})
+			out.append({"h3": "Oyun"})
+			if conf:
+				out.append({"p": c("#ff8a8a", "Karakterin ve tüm ilerlemen silinecek. Emin misin?")})
+				out.append({"acts": [btn("Karakter seçimine dön", "home:1"), btn("Evet, karakteri sil", "cfg:reset2", true, true)]})
+			else:
+				out.append({"acts": [btn("Karakter seçimine dön", "home:1", true, true), btn("Ayarları sıfırla", "set:reset:1"), btn("Karakteri sil", "cfg:reset")]})
+			out.append({"p": "Üç Sancak · Sürüm " + DB.VERSION})
+			out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). Çizimler Liberated Pixel Cup (LPC) topluluğundan; ayrıntılı liste oyun klasöründeki CREDITS_2D.txt dosyasında. Karakterler: Universal LPC Spritesheet Character Generator (CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0) - Stephen Challener (Redshrike), Johannes Sjölund (wulax), bluecarrot16, Benjamin K. Smith (BenCreating), ElizaWy, JaidynReiman, Matthew Krohn ve diğerleri. Zemin, ağaç, kaya, ev ve eşyalar: LPC Revised, Eliza Wyatt, Lanea Zimmerman (Sharm), Hyptosis ve diğerleri (OGA-BY 3.0). Su, lav ve çadır: Source of Tales (CC-BY-SA 3.0). Kurt: Stephen Challener ve William Thompson (CC-BY 3.0).[/font_size]"})
 	return out
+
+static func _onoff(cfg: Dictionary, k: String, lbl: String, d: String, def := true) -> Dictionary:
+	var on: bool = bool(cfg.get(k, def))
+	return {"opt": lbl, "d": d, "btns": [btn("Açık", "set:" + k + ":1", true, on), btn("Kapalı", "set:" + k + ":0", true, not on)]}
 
 static func ending(sim: Sim) -> Array:
 	var P = sim.P

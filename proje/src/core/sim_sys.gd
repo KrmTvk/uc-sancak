@@ -126,6 +126,7 @@ func mk_item_for(slot: String, il: int, r: int, cls: int, race: int) -> Dictiona
 		nb = U.pick(DB.INAME[slot])
 	var pre: String = U.pick(DB.IPRE[r])
 	it["name"] = (pre + " " if pre != "" and not nb.begins_with(pre) else "") + nb
+	it["bn"] = nb
 	# Destansı ve Efsanevi eşyanın yarısı bir takımın parçasıdır
 	if r >= 2 and randf() < .5:
 		set_item(it, race)
@@ -177,6 +178,7 @@ func fix_item(it: Dictionary, p: Dictionary) -> void:
 		it["cls"] = int(p.cls)
 		var pre: String = U.pick(DB.IPRE[int(it.r)])
 		it["name"] = (pre + " " if pre != "" else "") + w[1]
+		it["bn"] = w[1]
 		it.base = int(round((3 + it.il * 1.5) * DB.RAR[it.r].m))
 	elif it.slot == "zir" and it.has("base"):
 		it.base = int(round((15 + it.il * 7) * DB.RAR[it.r].m))

@@ -655,6 +655,28 @@ func sync(dt: float) -> void:
 		var sp: float = m.spd / 140.0 * (2.0 if m.charge != null else 1.0)
 		ac.step(dt, m.get("moving", 0) == 1, sp)
 		ac.mat.set_shader_parameter("flash", .6 if m.hit > 0 else 0.0)
+		# element durumları: donmuş mavi, zehirli yeşil, yanan turuncu, şoklu sarı parıltı
+		var stc := ""
+		if float(m.get("frz", 0.0)) > 0:
+			stc = "frz"
+		elif float(m.get("psn_t", 0.0)) > 0:
+			stc = "psn"
+		elif float(m.get("brn_t", 0.0)) > 0:
+			stc = "brn"
+		elif float(m.get("shk", 0.0)) > 0:
+			stc = "shk"
+		if not rec.has("glow0"):
+			rec["glow0"] = ac.mat.get_shader_parameter("glow_col")
+			rec["stc"] = ""
+		if stc != "" or rec.stc != "":
+			var gc = rec.glow0
+			match stc:
+				"frz": gc = Color(.55, .85, 1, .85)
+				"psn": gc = Color(.55, .95, .4, .5 + .2 * sin(t * 6.0))
+				"brn": gc = Color(1, .55, .2, .5 + .25 * sin(t * 9.0))
+				"shk": gc = Color(1, .92, .35, .35 + .35 * float(fmod(t, .2) < .1))
+			ac.mat.set_shader_parameter("glow_col", gc)
+			rec.stc = stc
 		var named: bool = m.boss or m.type == "asker" or m.id == near_id
 		if live and d2 < 900.0 * 900.0 and (named or m.hp < m.maxHp):
 			var lab := {"p": Vector2(m.x, m.y - ac.height - ac.lift - 6), "t": (m.name + " " + str(m.lv)) if named else "", "c": _lv_col(m.lv), "boss": m.boss, "raid": m.raid}

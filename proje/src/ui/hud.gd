@@ -75,6 +75,7 @@ var sel_screen: Control
 var sel_list: VBoxContainer
 var sel_new_btn: Button
 var sel_v: VBoxContainer
+var lore_lbl: Label
 var icons = {}
 var edit_nodes = {}
 var bag_new := false
@@ -87,8 +88,12 @@ var chat_head: Button
 var chat_body: Array = []
 var chat_rt: RichTextLabel
 var chat_tabs: HBoxContainer
-var chat_log := {"g": [], "r": [], "k": []}
-var chat_unread := {"g": 0, "r": 0, "k": 0}
+var chat_log := {"g": [], "r": [], "k": [], "s": []}
+var chat_unread := {"g": 0, "r": 0, "k": 0, "s": 0}
+var show_dmg := true
+var tips_on := true
+var chat_enabled := true
+var ui_alpha := 1.0
 var chat_in: LineEdit
 
 func build(s: Sim, v: GameView) -> void:
@@ -466,7 +471,7 @@ func _send_chat() -> void:
 	var t := chat_in.text.strip_edges()
 	chat_in.text = ""
 	if t != "":
-		chat_send.emit(t, chat_ch)
+		chat_send.emit(t, "g" if chat_ch == "s" else chat_ch)
 	chat_in.release_focus()
 
 ## Sohbet kanalları: Genel (herkes), Irk (yalnız kendi ırkın), Klan (yalnız klanın)
@@ -474,9 +479,9 @@ func _chat_tabs() -> void:
 	for c in chat_tabs.get_children():
 		c.queue_free()
 	var rn: String = DB.RACES[int(sim.P.race)].name if sim.P != null else "Irk"
-	for e in [["g", "Genel"], ["r", rn], ["k", "Klan"]]:
+	for e in [["g", "Genel"], ["r", rn], ["k", "Klan"], ["s", "Kayıt"]]:
 		var b := Button.new()
-		var n: int = chat_unread[e[0]]
+		var n: int = chat_unread[e[0]] if e[0] != "s" else 0
 		b.text = e[1] + (" (" + str(n) + ")" if n > 0 and e[0] != chat_ch else "")
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, 24)
@@ -496,7 +501,7 @@ func _chat_fill() -> void:
 	chat_rt.clear()
 	var L: Array = chat_log[chat_ch]
 	if L.is_empty():
-		var hint := {"g": "Herkese açık sohbet.", "r": "Yalnız ırkın görür.", "k": "Klana katıl: Menü > Klan." if sim.P == null or String(sim.P.get("clan", "")) == "" else "Klan sohbeti."}
+		var hint := {"s": "Oyun olayları burada yazılır.", "g": "Herkese açık sohbet.", "r": "Yalnız ırkın görür.", "k": "Klana katıl: Menü > Klan." if sim.P == null or String(sim.P.get("clan", "")) == "" else "Klan sohbeti."}
 		chat_rt.append_text("[color=#9a8fb0]" + hint[chat_ch] + "[/color]")
 		return
 	chat_rt.append_text("\n".join(L))
@@ -521,11 +526,11 @@ func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
 	var portrait = s.x < s.y * 1.05
 	# sohbet kutusu sol altta: dikeyde beceri tuşlarının soluna sığar
-	var cw: float = clampf(s.x - 218, 170, 330) if portrait else minf(330, s.x * .3)
+	var cw: float = clampf(s.x - 218, 170, 330) if portrait else clampf((s.x - minf(430, s.x * .42)) / 2 - 18, 170, 330)
 	chat_bar.custom_minimum_size.x = cw
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.reset_size()
-	chat_bar.position = Vector2(8, s.y - pad.bar_h - 8 - chat_bar.size.y - (0.0 if portrait else 0.0))
+	chat_bar.position = Vector2((s.x - cw - 8) if pad.lefty else 8.0, s.y - pad.bar_h - 8 - chat_bar.size.y)
 	mini.position = Vector2(s.x - 126, 8)
 	zone_lbl.position = Vector2(s.x - 248, 128)
 	# alt menü çubuğu: dikeyde ekran boyu, yatayda ortada
@@ -562,9 +567,19 @@ func set_playing(on: bool) -> void:
 		tip_box.visible = false
 		toast_lbl.text = ""
 	start_screen.visible = not on
+	chat_bar.visible = on and chat_enabled
 	if on:
 		sel_screen.visible = false
 		_chat_show()
+
+func set_ui_alpha(a: float) -> void:
+	ui_alpha = clampf(a, .3, 1.0)
+	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar]:
+		n.modulate.a = ui_alpha
+
+func set_chat_enabled(on: bool) -> void:
+	chat_enabled = on
+	chat_bar.visible = on and sim != null and sim.P != null and sim.started
 
 func update_hud() -> void:
 	if sim.P == null:
@@ -621,6 +636,14 @@ func update_hud() -> void:
 		txt += "\n[color=#ffb35c][b]Dünya Boss'u " + ("geliyor " if ws == "warn" else "savaşta ") + "%d:%02d" % [tt / 60, tt % 60] + "[/b] · " + sim.wb_place() + "[/color]"
 	elif txt != "" and not sim.auto.av:
 		txt += "\n[color=#9a8fb0][font_size=11]Dokun: oto görev[/font_size][/color]"
+	var ed = sim.evt_def()
+	if sim.evt.k != "" and ed != null:
+		var et: int = int(ceil(sim.evt.t))
+		txt += "\n[color=" + String(ed.c) + "][b]" + String(ed.n) + "[/b] %d:%02d[/color]" % [et / 60, et % 60]
+	if sim.auto.av:
+		txt += "\n[color=#5dff8a][font_size=12]Oto Av · " + (sim.auto_st if sim.auto_st != "" else "açık") + " · " + str(int(sim.auto_ss.k)) + " kesim[/font_size][/color]"
+	if sim.go != null:
+		txt += "\n[color=#a8e88a][font_size=12]Yürüyor: " + String(sim.go.n) + "[/font_size][/color]"
 	if quest_lbl.text != txt:
 		quest_lbl.text = txt
 		quest_box.reset_size()
@@ -653,7 +676,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 			toast_t = 2.6
 		"log", "chat":
 			if kind == "log":
-				add_chat("g", "", Color(d.get("c", "#cfc8d8")).lerp(Color("#cfc8d8"), .3), String(d.t))
+				add_chat("s", "", Color(d.get("c", "#cfc8d8")).lerp(Color("#cfc8d8"), .3), String(d.t))
+				if d.get("ann", false):
+					add_chat("g", "", Color(d.get("c", "#ffe08a")), String(d.t))
 				return
 			logs.append([d.t, Color(d.get("c", "#ffffff")), Time.get_ticks_msec()])
 			hist.append([d.t, d.get("c", "#ffffff"), kind])
@@ -675,8 +700,11 @@ func on_event(kind: String, d: Dictionary) -> void:
 				l.custom_minimum_size.x = log_box.size.x
 				log_box.add_child(l)
 		"txt":
-			overlay.add_text(d)
+			if show_dmg or not String(d.t).is_valid_int():
+				overlay.add_text(d)
 		"tip":
+			if not tips_on:
+				return
 			var k: String = d.k
 			if k == "start":
 				k = "start_touch" if DisplayServer.is_touchscreen_available() else "start_key"
@@ -724,6 +752,17 @@ func panel_open() -> bool:
 
 func close_panel() -> void:
 	dim.visible = false
+
+static func b_(s) -> String:
+	return "[b]" + str(s) + "[/b]"
+
+func relayout() -> void:
+	_fit_start()
+	if sel_v != null:
+		sel_v.custom_minimum_size.x = minf(520, root.get_viewport_rect().size.x - 30)
+	if sim != null and sim.P != null:
+		_layout()
+	pad._layout()
 
 func _rich(s: String, size := 15) -> RichTextLabel:
 	var r = RichTextLabel.new()
@@ -808,7 +847,7 @@ func open_panel(parts: Array, keep_scroll := false) -> void:
 		c.queue_free()
 	edit_nodes.clear()
 	var s: Vector2 = root.get_viewport_rect().size
-	var w = minf(580, s.x - 16)
+	var w = minf(580 if s.x < s.y * 1.05 else 760, s.x - 16)
 	pbox.position = Vector2((s.x - w) / 2, 10)
 	pbox.size = Vector2(w, s.y - 20)
 	for p in parts:
@@ -821,6 +860,145 @@ func open_panel(parts: Array, keep_scroll := false) -> void:
 		pscroll.scroll_vertical = 0
 
 func _part(p: Dictionary, w: float) -> Control:
+	if p.has("back"):
+		var h = HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var bb = _btn(["← Menü", "mt:hub", true, false])
+		bb.custom_minimum_size = Vector2(92, 40)
+		h.add_child(bb)
+		var l = Label.new()
+		l.text = p.back
+		l.add_theme_font_size_override("font_size", 22)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		h.add_child(l)
+		return h
+	if p.has("hub"):
+		var g = GridContainer.new()
+		var cols: int = clampi(int((w + 8) / 92), 3, 6)
+		g.columns = cols
+		g.add_theme_constant_override("h_separation", 8)
+		g.add_theme_constant_override("v_separation", 8)
+		var bw: float = (w - 8 * (cols - 1)) / cols
+		for e in p.hub:
+			var b = Button.new()
+			b.text = e[0]
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(bw, 62)
+			b.add_theme_font_size_override("font_size", 13)
+			b.clip_text = false
+			var col := Color(e[2])
+			b.add_theme_stylebox_override("normal", _sb(col.darkened(.78), col.darkened(.15), 12, 2, 6))
+			b.add_theme_stylebox_override("hover", _sb(col.darkened(.7), col, 12, 2, 6))
+			b.add_theme_stylebox_override("pressed", _sb(col.darkened(.6), Color.WHITE, 12, 2, 6))
+			b.add_theme_color_override("font_color", col.lightened(.35))
+			var a: String = e[1]
+			b.pressed.connect(func(): ui_act.emit(a))
+			if int(e[3]) > 0:
+				var dot = Label.new()
+				dot.text = " " + str(e[3]) + " "
+				dot.add_theme_font_size_override("font_size", 11)
+				var ds := _sb(Color("#e0453a"), Color(0, 0, 0, 0), 9, 0, 1)
+				dot.add_theme_stylebox_override("normal", ds)
+				dot.position = Vector2(bw - 26, 3)
+				b.add_child(dot)
+			g.add_child(b)
+		return g
+	if p.has("opt"):
+		var v = VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		v.add_child(_rich(b_(p.opt) + ("\n[font_size=12][color=#b8aec8]" + p.d + "[/color][/font_size]" if String(p.get("d", "")) != "" else ""), 15))
+		var f = HFlowContainer.new()
+		f.add_theme_constant_override("h_separation", 6)
+		f.add_theme_constant_override("v_separation", 6)
+		for e in p.btns:
+			var bt = _btn(e)
+			bt.custom_minimum_size = Vector2(84, 38)
+			f.add_child(bt)
+		v.add_child(f)
+		var pc = PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _sb(Color("#ffffff08"), Color(0, 0, 0, 0), 8, 0, 8))
+		pc.add_child(v)
+		return pc
+	if p.has("slider"):
+		var v = VBoxContainer.new()
+		var lab = _rich(b_(p.slider) + "  [color=#7dd3ff]%" + str(p.v) + "[/color]" + ("\n[font_size=12][color=#b8aec8]" + p.d + "[/color][/font_size]" if String(p.get("d", "")) != "" else ""), 15)
+		v.add_child(lab)
+		var sl = HSlider.new()
+		sl.min_value = float(p.get("min", 0))
+		sl.max_value = 100
+		sl.step = 5
+		sl.value = float(p.v)
+		sl.custom_minimum_size = Vector2(0, 30)
+		sl.focus_mode = Control.FOCUS_NONE
+		var k: String = p.k
+		var txt0: String = b_(p.slider)
+		var dsc: String = ("\n[font_size=12][color=#b8aec8]" + p.d + "[/color][/font_size]" if String(p.get("d", "")) != "" else "")
+		sl.value_changed.connect(func(val):
+			lab.text = txt0 + "  [color=#7dd3ff]%" + str(int(val)) + "[/color]" + dsc
+			ui_act.emit("setv:" + k + ":" + str(int(val))))
+		v.add_child(sl)
+		var pc = PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _sb(Color("#ffffff08"), Color(0, 0, 0, 0), 8, 0, 8))
+		pc.add_child(v)
+		return pc
+	if p.has("book"):
+		var g = GridContainer.new()
+		g.columns = maxi(4, int((w + 6) / 62))
+		g.add_theme_constant_override("h_separation", 6)
+		g.add_theme_constant_override("v_separation", 6)
+		for e in p.book:
+			var st: int = int(e.st)
+			var b = Button.new()
+			b.custom_minimum_size = Vector2(56, 62)
+			b.focus_mode = Control.FOCUS_NONE
+			var col := Color(["#3a3046", "#d6d2dc", "#d6d2dc", "#4fa3ff", "#c07bff", "#ff9a3d", "#ffd34d"][clampi(st, 0, 6)])
+			var s = _sb(Color("#1d1726") if st > 0 else Color("#120d18"), col, 8, 2, 3)
+			for kk in ["normal", "hover", "pressed"]:
+				b.add_theme_stylebox_override(kk, s)
+			var wi = Sheets.wicon(String(e.vis)) if e.slot == "sil" and String(e.vis) != "" else null
+			b.icon = wi if wi != null else icons.get(e.slot)
+			b.expand_icon = true
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			var ic: Color = (Color.WHITE if wi != null else col) if st > 0 else Color(1, 1, 1, .18)
+			b.add_theme_color_override("icon_normal_color", ic)
+			b.add_theme_color_override("icon_hover_color", ic)
+			b.add_theme_color_override("icon_pressed_color", ic)
+			var l = Label.new()
+			l.text = ("★" + str(st)) if st > 0 else "—"
+			l.add_theme_font_size_override("font_size", 11)
+			l.add_theme_color_override("font_color", col.lightened(.2) if st > 0 else Color("#6a6078"))
+			l.add_theme_constant_override("outline_size", 3)
+			l.add_theme_color_override("font_outline_color", Color.BLACK)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.position = Vector2(0, 46)
+			l.size = Vector2(56, 14)
+			b.add_child(l)
+			b.tooltip_text = e.n
+			var a: String = e.a
+			b.pressed.connect(func(): ui_act.emit(a))
+			g.add_child(b)
+		return g
+	if p.has("cal"):
+		var g = GridContainer.new()
+		var cols: int = 7 if w < 640 else 8
+		g.columns = cols
+		g.add_theme_constant_override("h_separation", 4)
+		g.add_theme_constant_override("v_separation", 4)
+		var cw: float = (w - 4 * (cols - 1)) / cols
+		for e in p.cal:
+			var st: int = int(e.st)
+			var pc = PanelContainer.new()
+			pc.custom_minimum_size = Vector2(cw, 54)
+			var bc := Color("#ffd34d") if st == 1 else (Color("#3fae6a") if st == 2 else (Color("#ff9a3d") if e.big else Color("#3a3046")))
+			pc.add_theme_stylebox_override("panel", _sb(Color("#1b2a20") if st == 2 else (Color("#2a2210") if st == 1 else Color("#18121f")), bc, 8, 2 if st == 1 or e.big else 1, 3))
+			var l = _rich("[center][font_size=12]" + ("✓" if st == 2 else "") + "[b]" + str(e.d) + "[/b]" + (" [color=#ffd34d]★[/color]" if e.big else "") + "[/font_size]\n[font_size=11][color=#f2c94c]" + String(e.g) + "[/color]" + ("\n[color=#c07bff]" + String(e.ex) + "[/color]" if String(e.ex) != "" else "") + "[/font_size][/center]", 11)
+			pc.add_child(l)
+			if st == 2:
+				pc.modulate.a = .6
+			g.add_child(pc)
+		return g
 	if p.has("h"):
 		var l = Label.new()
 		l.text = p.h
@@ -996,6 +1174,11 @@ func _build_start() -> void:
 		v.add_child(row)
 		if e[1] == "race":
 			race_row = row
+			lore_lbl = Label.new()
+			lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lore_lbl.add_theme_font_size_override("font_size", 12)
+			lore_lbl.modulate = Color(1, 1, 1, .78)
+			v.add_child(lore_lbl)
 		elif e[1] == "cls":
 			cls_row = row
 		else:
@@ -1099,6 +1282,8 @@ func _render_opts() -> void:
 		gen_row.add_child(gb)
 	var tt: Array = DB.TITLES[sel_race][sel_cls][sel_gen]
 	title_lbl.text = tt[0] + ": " + tt[1]
+	if lore_lbl != null:
+		lore_lbl.text = String(DB.RACES[sel_race].get("lore", ""))
 	for c in ban_row.get_children():
 		c.queue_free()
 	for c in cls_row.get_children():

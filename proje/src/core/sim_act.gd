@@ -9,9 +9,9 @@ const SKILL_ANIM := {"akinci0": "1H_Melee_Attack_Chop", "akinci1": "2H_Melee_Att
 	"yayci1": "2H_Ranged_Shoot", "yayci2": "Cheer", "simya0": "Throw", "simya1": "Spellcast_Shoot", "simya2": "Spellcast_Shoot"}
 
 # ---------- oyuncu eylemleri ----------
-func shoot(a: float, mult: float, pierce: int) -> void:
+func shoot(a: float, mult: float, pierce: int, el := "") -> void:
 	proj.append({"id": uid(), "k": "arrow", "x": P.x + cos(a) * 18, "y": P.y + sin(a) * 18, "vx": cos(a) * 760, "vy": sin(a) * 760, "life": .5,
-		"mult": mult, "pierce": pierce, "hit": {}, "enemy": false, "aoe": 0.0, "dead": false})
+		"mult": mult, "pierce": pierce, "hit": {}, "enemy": false, "aoe": 0.0, "dead": false, "el": el})
 
 func orb(a: float, mult := 1.0, aoe_r := 45.0) -> void:
 	proj.append({"id": uid(), "k": "orb", "x": P.x + cos(a) * 18, "y": P.y + sin(a) * 18, "vx": cos(a) * 460, "vy": sin(a) * 460, "life": .62,
@@ -108,7 +108,7 @@ func use_skill(i: int) -> void:
 			P.ivt = .3
 			beep(250, .15, "sawtooth", .04, 300)
 		"akinci1":
-			aoe(P.x, P.y, 140, 2.2 * pw, {"kb": 420})
+			aoe(P.x, P.y, 140, 2.2 * pw, {"kb": 420, "el": "fire"})
 			fx("spin", P.x, P.y, {"life": .45, "R": 140})
 			shake(.15)
 			beep(180, .3, "sawtooth", .05, 200)
@@ -119,7 +119,7 @@ func use_skill(i: int) -> void:
 			beep(330, .3, "triangle", .05, -100)
 		"yayci0":
 			for da in [-.2, 0.0, .2]:
-				shoot(aim + da, 1.3 * pw, 1)
+				shoot(aim + da, 1.3 * pw, 1, "poison")
 			beep(760, .1, "triangle", .03, -300)
 		"yayci1":
 			var tx: float = P.x + fxx * 220
@@ -127,7 +127,7 @@ func use_skill(i: int) -> void:
 			if tg != null and U.dist(tg, P) < 420:
 				tx = tg.x
 				ty = tg.y
-			zones.append({"x": tx, "y": ty, "R": 125.0, "age": 0.0, "life": 1.6, "tick": 0.0, "pw": pw})
+			zones.append({"x": tx, "y": ty, "R": 125.0, "age": 0.0, "life": 1.6, "tick": 0.0, "pw": pw, "el": "ice"})
 			fx("rain", tx, ty, {"life": 1.6, "R": 125})
 			beep(900, .4, "triangle", .03, -500)
 		"yayci2":
@@ -143,7 +143,7 @@ func use_skill(i: int) -> void:
 				ty = tg.y
 			lob(tx, ty, pw)
 		"simya1":
-			aoe(P.x, P.y, 170, 1.4 * pw, {"slow": 3.0})
+			aoe(P.x, P.y, 170, 1.4 * pw, {"slow": 3.0, "el": "ice"})
 			fx("ice", P.x, P.y, {"life": .6, "R": 170})
 			beep(900, .3, "sine", .04, -600)
 		"simya2":
@@ -370,7 +370,7 @@ func upd_player(dt: float) -> void:
 		for e in foes():
 			if not d.hit.has(e.id) and U.hyp(e.x - P.x, e.y - P.y) < e.r + 32:
 				d.hit[e.id] = 1
-				hurt(e, 1.6 * d.pw, {"kb": 300})
+				hurt(e, 1.6 * d.pw, {"kb": 300, "el": "shock"})
 		burst(P.x, P.y, DB.BANNERS[P.ban].col, 2, 60, 3)
 		if d.t <= 0:
 			P.dash = null
@@ -553,6 +553,14 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 		m.hit -= dt
 	if m.slow > 0:
 		m.slow -= dt
+	if el_tick(m, dt):
+		return
+	if float(m.get("frz", 0.0)) > 0:
+		# donmuş: yerinden kıpırdayamaz, saldıramaz
+		m.moving = 0
+		m.vx *= .8
+		m.vy *= .8
+		return
 	m.acd -= dt
 	if m.swing > 0:
 		m.swing -= dt
@@ -590,7 +598,7 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 				else:
 					proj.append({"id": uid(), "k": "earrow", "enemy": true, "x": m.x, "y": m.y, "vx": cos(m.face) * 520, "vy": sin(m.face) * 520, "life": .8, "dmg": m.atk * .8, "col": DB.BANNERS[m.ban].col, "r": 8.0, "h": 30.0, "dead": false})
 			else:
-				hurt_p(m.atk)
+				hurt_p(m.atk * (1.0 - .03 * int(m.get("psn_n", 0)) if float(m.get("psn_t", 0.0)) > 0 else 1.0))
 	elif m.state == "return":
 		var dx: float = m.hx - m.x
 		var dy: float = m.hy - m.y
@@ -713,7 +721,7 @@ func upd_proj(dt: float) -> void:
 			p.h = 20 + sin(tt * PI) * 90
 			if tt >= 1:
 				p.dead = true
-				aoe(p.tx, p.ty, 95, p.mult, {"kb": 200})
+				aoe(p.tx, p.ty, 95, p.mult, {"kb": 200, "el": "fire"})
 				fx("boom", p.tx, p.ty, {"life": .45, "R": 95})
 				burst(p.tx, p.ty, "#ff9a3d", 18, 260, 4)
 				shake(.2)
@@ -739,7 +747,7 @@ func upd_proj(dt: float) -> void:
 					fx("boom", p.x, p.y, {"life": .3, "R": p.aoe, "col": "#9fd0ff"})
 					p.dead = true
 					break
-				hurt(e, p.mult, {"kb": 60})
+				hurt(e, p.mult, {"kb": 60, "el": String(p.get("el", ""))})
 				p.pierce -= 1
 				if p.pierce < 0:
 					p.dead = true
@@ -834,7 +842,7 @@ func upd_zones(dt: float) -> void:
 		z.tick -= dt
 		if z.tick <= 0 and z.age > .3:
 			z.tick = .35
-			aoe(z.x, z.y, z.R, .9 * z.pw, {})
+			aoe(z.x, z.y, z.R, .9 * z.pw, {"el": String(z.get("el", ""))})
 	zones = zones.filter(func(z): return z.age < z.life)
 
 # Alt sınıfta:

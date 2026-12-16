@@ -34,18 +34,88 @@ var world_mat: ShaderMaterial
 var _autosave_t := 0.0
 var cur_slot := 0
 
-## Telefonda arayüz daha büyük olsun: kısa kenar 400 birim (bilgisayarda 640).
+var orient_rot := 0          # 0: döndürme yok, 90 / -90: oyun ekranın içinde çevrilir
+var _sc_key := []
+var _dev_angle := 0
+
+func _phone() -> bool:
+	var ws := Vector2(DisplayServer.window_get_size())
+	return (DisplayServer.is_touchscreen_available() or _is_mobile() or OS.get_environment("UCS_PHONE") == "1") and minf(ws.x, ws.y) < 1400
+
+## Ekran yönü ayarı: 0 Dikey, 1 Yatay, 2 Otomatik (cihaz nasıl tutuluyorsa).
+## Telefon istenen yönde değilse (ör. ekran kilidi açık değil) oyun ekranın içinde 90° çevrilir.
+func _want_rot(ws: Vector2) -> int:
+	var o := int(cfg.get("orient", 0))
+	var port := ws.x < ws.y
+	if o == 2 or (o == 0 and port) or (o == 1 and not port):
+		return 0
+	if o == 1:
+		return 90  # dikey tutulan telefon: sola çevir, alt çizgi sağda kalsın
+	return -90 if _dev_angle == 90 else 90
+
+func _read_angle() -> void:
+	_dev_angle = 0
+	if OS.has_feature("web"):
+		var a = JavaScriptBridge.eval("(screen.orientation&&screen.orientation.angle)||window.orientation||0", true)
+		_dev_angle = int(a) if a != null else 0
+		if _dev_angle == 270:
+			_dev_angle = -90
+
+## Telefonda arayüz daha büyük olsun: kısa kenar 400 birim (bilgisayarda 640). Arayüz boyutu ayarıyla değişir.
 func _ui_scale() -> void:
 	var ws := Vector2(DisplayServer.window_get_size())
-	var phone := (DisplayServer.is_touchscreen_available() or _is_mobile() or OS.get_environment("UCS_PHONE") == "1") and minf(ws.x, ws.y) < 1400
-	var b := 400 if phone else 640
-	if get_window().content_scale_size.x != b:
-		get_window().content_scale_size = Vector2i(b, b)
+	var phone := _phone()
+	var us := int(cfg.get("ui", 1))
+	var b: int = [440, 400, 360][clampi(us, 0, 2)] if phone else [700, 640, 580][clampi(us, 0, 2)]
+	var key := [ws, b, int(cfg.get("orient", 0)), phone]
+	if key == _sc_key:
+		return
+	_sc_key = key
+	_read_angle()
+	var rot := _want_rot(ws) if phone and ws.x > 2 and ws.y > 2 else 0
+	orient_rot = rot
+	var win := get_window()
+	if rot == 0:
+		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+		win.content_scale_size = Vector2i(b, b)
+		win.global_canvas_transform = Transform2D.IDENTITY
+		win.oversampling_override = 0.0
+	else:
+		var W := ws.x
+		var H := ws.y
+		var mn := minf(W, H)
+		var vx := roundf(H * b / mn)
+		var vy := roundf(W * b / mn)
+		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+		win.content_scale_size = Vector2i(int(vx), int(vy))
+		if rot == 90:
+			win.global_canvas_transform = Transform2D(Vector2(0, vy / vx), Vector2(-vx / vy, 0), Vector2(vx, 0))
+		else:
+			win.global_canvas_transform = Transform2D(Vector2(0, -vy / vx), Vector2(vx / vy, 0), Vector2(0, vy))
+		win.oversampling_override = H / vx
+	if OS.has_feature("web") and phone:
+		var o := int(cfg.get("orient", 0))
+		var lk: String = ["portrait", "landscape", "any"][clampi(o, 0, 2)]
+		JavaScriptBridge.eval("try{screen.orientation.lock('%s').catch(function(){})}catch(e){}" % lk)
+	if hud != null:
+		hud.call_deferred("relayout")
+
+## Bilgisayarda yön ayarı pencere boyunu değiştirir.
+func _apply_orient_desktop() -> void:
+	if _phone() or OS.has_feature("web") or DisplayServer.get_name() == "headless" or not bool(cfg.get("orient_set", false)):
+		return
+	var o := int(cfg.get("orient", 0))
+	if o == 0:
+		DisplayServer.window_set_size(Vector2i(600, 1040))
+	elif o == 1:
+		DisplayServer.window_set_size(Vector2i(1280, 720))
 
 ## Alt görüntünün boyunu ekrana ve yakınlığa göre ayarlar: kısa kenarda yaklaşık 470/yakınlık dünya pikseli görünür.
 func _resize_world() -> void:
 	_ui_scale()
 	var ws := Vector2(DisplayServer.window_get_size())
+	if orient_rot != 0:
+		ws = Vector2(ws.y, ws.x)
 	if ws.x < 2 or ws.y < 2:
 		ws = get_viewport().get_visible_rect().size
 	var z: float = snappedf(view.zoom, .05)
@@ -60,6 +130,11 @@ func _resize_world() -> void:
 	view.out_scale = get_viewport().get_visible_rect().size / Vector2(sz)
 
 func _ready() -> void:
+	# web sürümünde sistem yazı tipi yok: ok, yıldız, onay ve üçgen simgeleri için yedek yazı tipi
+	var sym = load("res://assets/fonts/semboller.ttf")
+	var df: Font = ThemeDB.fallback_font
+	if sym != null and df is FontFile:
+		df.fallbacks = [sym]
 	_load_cfg()
 	if _is_mobile() and not cfg.get("q_set", false):
 		cfg.q = "low"
@@ -130,7 +205,8 @@ func _ready() -> void:
 	hud.pad.look.connect(_on_look)
 	hud.pad.zoom.connect(_on_zoom)
 	view.set_quality(cfg.q == "low")
-	_apply_sound()
+	_apply_settings()
+	_apply_orient_desktop()
 	sim.warm_up()
 	hud.set_playing(false)
 	if OS.has_feature("web"):
@@ -296,6 +372,23 @@ func _apply_sound() -> void:
 	audio.music_on = cfg.music and cfg.snd
 	hud.b_snd.icon = hud.icons["snd" if cfg.snd else "mute"]
 
+## Ayarları oyuna uygular (ses, görüntü, ekran, kontroller)
+func _apply_settings() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.001, float(cfg.get("vol", 80)) / 100.0)))
+	_apply_sound()
+	Engine.max_fps = int(cfg.get("fps", 60))
+	world_rect.material = world_mat if bool(cfg.get("smooth", true)) else null
+	hud.show_dmg = bool(cfg.get("dmg", true))
+	hud.tips_on = bool(cfg.get("tips", true))
+	hud.pad.lefty = bool(cfg.get("lefty", false))
+	hud.pad.joy_fixed = bool(cfg.get("joyfix", false))
+	hud.pad.joy_k = float(cfg.get("joyk", 1.0))
+	hud.pad.modulate.a = float(cfg.get("ba", 100)) / 100.0
+	hud.set_ui_alpha(float(cfg.get("ua", 100)) / 100.0)
+	hud.set_chat_enabled(bool(cfg.get("chat", true)))
+	view.zoom = float(cfg.get("zoom", 1.0))
+	_sc_key = []
+
 # ---------- başlat ----------
 func _on_start_new(nm: String, ban: int, cls: int, race := 0, gen := 0) -> void:
 	var fs := _free_slot()
@@ -356,7 +449,11 @@ func _begin() -> void:
 	hud.pad.reset()
 	panel_k = ""
 	save()
-	if not sim.offline.is_empty() or sim.login_can():
+	if not bool(sim.P.get("kanal_set", false)):
+		panel_k = "menu"
+		m_tab = "kanal"
+		_render({}, false)
+	elif not sim.offline.is_empty() or sim.login_can():
 		panel_k = "hello"
 		_render({}, false)
 	if cfg.get("server", "") != "":
@@ -623,9 +720,71 @@ func _on_ui(a: String) -> void:
 				panel_k = "pets"
 			else:
 				panel_k = "menu"
-				if tgt != "menu":
-					m_tab = tgt
+				m_tab = "hub" if tgt == "menu" else tgt
 			_render({}, false)
+			return
+		"go":
+			panel_k = "menu"
+			m_tab = p[1]
+			_render({}, false)
+			return
+		"stab":
+			sim.set_meta("stab", p[1])
+			_render({}, false)
+			return
+		"btab":
+			sim.set_meta("btab", p[1])
+			sim.set_meta("bsel", "")
+			_render({}, true)
+			return
+		"bsel":
+			sim.set_meta("bsel", a.substr(5))
+			_render({}, true)
+			return
+		"set":
+			if p[1] == "reset":
+				for k in ["vol", "smooth", "fps", "zoom", "orient", "ui", "dmg", "chat", "ua", "lefty", "joyfix", "joyk", "ba", "tips"]:
+					cfg.erase(k)
+				cfg.music = true
+				cfg.sfx = true
+			elif p[1] in ["q"]:
+				cfg.q = p[2]
+				cfg["q_set"] = true
+				view.set_quality(cfg.q == "low")
+			elif p[1] in ["zoom", "joyk"]:
+				cfg[p[1]] = float(p[2])
+			elif p[1] in ["fps", "orient", "ui"]:
+				cfg[p[1]] = int(p[2])
+				if p[1] == "orient":
+					cfg["orient_set"] = true
+					_apply_orient_desktop()
+			else:
+				cfg[p[1]] = p[2] == "1"
+			_apply_settings()
+			_save_cfg()
+			_render({}, true)
+			return
+		"setv":
+			cfg[p[1]] = int(p[2])
+			_apply_settings()
+			return
+		"autoav":
+			sim.apply_cmd({"c": "auto", "k": "av"})
+			if sim.auto.av:
+				_close()
+			else:
+				_render({}, true)
+			return
+		"kanal":
+			var first: bool = not bool(sim.P.get("kanal_set", false))
+			var rk = sim.act(a)
+			if first and (not sim.offline.is_empty() or sim.login_can()):
+				panel_k = "hello"
+				_render(rk, false)
+			elif first:
+				_close()
+			else:
+				_render(rk, true)
 			return
 		"sel":
 			sel_id = p[1]
@@ -693,6 +852,7 @@ func _on_ui(a: String) -> void:
 			return
 		"mt":
 			m_tab = p[1]
+			panel_k = "menu"
 			if m_tab == "klan" and net.online():
 				net.clan_cmd("list")
 			_render({}, false)
