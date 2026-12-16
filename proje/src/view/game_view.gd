@@ -59,6 +59,7 @@ var dungeon: Node2D
 var glow_tex: Texture2D
 var static_lights: Array = []
 var zoom := 1.0
+var out_scale := Vector2.ONE   # alt görüntü pikseli -> ekran (arayüz) birimi
 var shake_t := 0.0
 var low := false
 var t := 0.0
@@ -124,7 +125,7 @@ func p3(x: float, y: float, lift := 0.0) -> Vector2:
 	return Vector2(x, y - lift * 21.0)
 
 func screen(p) -> Vector2:
-	return get_viewport().get_canvas_transform() * Vector2(p.x, p.y)
+	return (get_viewport().get_canvas_transform() * Vector2(p.x, p.y)) * out_scale
 
 func visible_pt(_p) -> bool:
 	return true
@@ -625,9 +626,11 @@ func sync(dt: float) -> void:
 		var sp: float = m.spd / 140.0 * (2.0 if m.charge != null else 1.0)
 		ac.step(dt, m.get("moving", 0) == 1, sp)
 		ac.mat.set_shader_parameter("flash", .6 if m.hit > 0 else 0.0)
-		if live and d2 < 900.0 * 900.0:
-			labels.append({"p": Vector2(m.x, m.y - ac.height - ac.lift - 6), "t": m.name + " Lv." + str(m.lv), "c": _lv_col(m.lv),
-				"hp": float(m.hp) / m.maxHp, "boss": m.boss, "raid": m.raid})
+		if live and d2 < 900.0 * 900.0 and (d2 < 260.0 * 260.0 or m.hp < m.maxHp or m.boss):
+			var lab := {"p": Vector2(m.x, m.y - ac.height - ac.lift - 6), "t": m.name + " " + str(m.lv), "c": _lv_col(m.lv), "boss": m.boss, "raid": m.raid}
+			if m.hp < m.maxHp or m.boss:
+				lab["hp"] = float(m.hp) / m.maxHp
+			labels.append(lab)
 	# mühür taşları
 	for s in sim.stones:
 		var sn: Node2D = _node_for(s.id, func():
@@ -647,13 +650,16 @@ func sync(dt: float) -> void:
 		sm.set_shader_parameter("flash", .6 if s.hit > 0 else warn * .35)
 		sm.set_shader_parameter("glow_col", Color(.75, .45, 1, .5 + .4 * sin(t * 3.0)))
 		if live and Vector2(s.x, s.y).distance_to(ref) < 900 and s.fall <= 0:
-			labels.append({"p": Vector2(s.x, s.y - 86), "t": "Mühür Taşı Lv." + str(s.lv), "c": "#d6a6ff", "hp": float(s.hp) / s.maxHp})
+			var sl := {"p": Vector2(s.x, s.y - 86), "t": "Mühür Taşı " + str(s.lv), "c": "#d6a6ff"}
+			if s.hp < s.maxHp:
+				sl["hp"] = float(s.hp) / s.maxHp
+			labels.append(sl)
 	# sandıklar
 	for c in sim.chests:
 		var cn: Node2D = _node_for(c.id, func(): return Sheets.prop("chest", 1.3))
 		nodes[c.id].seen = true
 		cn.position = Vector2(c.x, c.y)
-		if live and Vector2(c.x, c.y).distance_to(ref) < 900:
+		if live and Vector2(c.x, c.y).distance_to(ref) < 380:
 			labels.append({"p": Vector2(c.x, c.y - 50), "t": "Hazine Sandığı", "c": "#f2c94c"})
 	if sim.dg != null and sim.dg.chest != null:
 		var gn: Node2D = _node_for("dgchest", func(): return Sheets.prop("chest_gold", 1.6))
@@ -743,19 +749,19 @@ func sync(dt: float) -> void:
 		else:
 			n.dir = 2
 		n.step(dt, false)
-		if live and U.dist(e.n, P) < 700:
+		if live and U.dist(e.n, P) < 320:
 			labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8", "npc": true})
 	# cevher damarları
 	for v in world.veins:
 		vein_nodes[v.id].visible = v.cd <= 0
-		if live and v.cd <= 0 and U.dist(v, P) < 260:
+		if live and v.cd <= 0 and U.dist(v, P) < 170:
 			labels.append({"p": Vector2(v.x, v.y - 50), "t": DB.MATS[v.k][0], "c": DB.MATS[v.k][1]})
 	for o in sim.ong:
 		var gn: Dictionary = og_nodes[int(o.id)]
 		var oc := Color(DB.RACES[int(o.own)].col)
 		gn.mat.set_shader_parameter("key_col", oc)
 		gn.mat.set_shader_parameter("glow_col", Color(oc.r, oc.g, oc.b, .35 + .25 * sin(t * 3.0)) if o.raid != null or o.cap > 0 else Color(0, 0, 0, 0))
-		if live and U.dist(o, P) < 900:
+		if live and U.dist(o, P) < 520:
 			var lab: String = o.name + " Ongunu · " + DB.RACES[int(o.own)].name
 			if o.raid != null:
 				lab += " · baskın " + str(int(o.raid.t)) + " sn"
@@ -1004,11 +1010,7 @@ func _update_cam(dt: float) -> void:
 		_cam_p = target
 		_cam_init = true
 	_cam_p = _cam_p.lerp(target, minf(1.0, dt * 9.0))
-	var vs := get_viewport_rect().size
-	var base := clampf(minf(vs.x, vs.y) / 470.0, .9, 3.0)
-	if not sim.started:
-		base *= .8
-	cam.zoom = Vector2.ONE * base * zoom
+	cam.zoom = Vector2.ONE
 	var off := Vector2.ZERO
 	if shake_t > 0:
 		shake_t -= dt

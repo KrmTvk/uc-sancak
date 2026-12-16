@@ -14,8 +14,8 @@ import sys
 
 from PIL import Image
 
-LPC = sys.argv[1]
-OUT = sys.argv[2]
+LPC = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/ext/lpc"
+OUT = sys.argv[2] if len(sys.argv) > 2 else "/home/claude/work2d/chars_out"
 ONLY = set(sys.argv[3:])
 DEFS = os.path.join(LPC, "sheet_definitions")
 SHEETS = os.path.join(LPC, "spritesheets")
@@ -264,13 +264,18 @@ def build(name, spec):
     return {"anims": meta, "size": [usedW, H]}
 
 
-CHARS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chars.json")))
-index_path = os.path.join(OUT, "chars.json")
-index = json.load(open(index_path)) if os.path.exists(index_path) else {}
-for name, spec in CHARS.items():
-    if ONLY and name not in ONLY:
-        continue
-    print("karakter:", name)
-    index[name] = build(name, spec)
-    print("  ", index[name]["size"], {k: (v["n"], v["w"], v["h"]) for k, v in index[name]["anims"].items()})
-json.dump(index, open(index_path, "w"), indent=1, sort_keys=True)
+def main():
+    CHARS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chars.json")))
+    index_path = os.path.join(OUT, "chars.json")
+    index = json.load(open(index_path)) if os.path.exists(index_path) else {}
+    for name, spec in CHARS.items():
+        if ONLY and name not in ONLY:
+            continue
+        print("karakter:", name)
+        index[name] = build(name, spec)
+        print("  ", index[name]["size"], {k: (v["n"], v["w"], v["h"]) for k, v in index[name]["anims"].items()})
+    json.dump(index, open(index_path, "w"), indent=1, sort_keys=True)
+
+
+if __name__ == "__main__":
+    main()

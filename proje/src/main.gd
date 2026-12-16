@@ -24,6 +24,35 @@ var _last_move = Vector2(99, 99)
 var _fps_n = 0
 var _fps_t = 0.0
 var _auto_q = false
+var world_layer: CanvasLayer
+var world_vp: SubViewport
+var world_rect: TextureRect
+var world_mat: ShaderMaterial
+
+## Telefonda arayüz daha büyük olsun: kısa kenar 400 birim (bilgisayarda 640).
+func _ui_scale() -> void:
+	var ws := Vector2(DisplayServer.window_get_size())
+	var phone := (DisplayServer.is_touchscreen_available() or _is_mobile() or OS.get_environment("UCS_PHONE") == "1") and minf(ws.x, ws.y) < 1400
+	var b := 400 if phone else 640
+	if get_window().content_scale_size.x != b:
+		get_window().content_scale_size = Vector2i(b, b)
+
+## Alt görüntünün boyunu ekrana ve yakınlığa göre ayarlar: kısa kenarda yaklaşık 470/yakınlık dünya pikseli görünür.
+func _resize_world() -> void:
+	_ui_scale()
+	var ws := Vector2(DisplayServer.window_get_size())
+	if ws.x < 2 or ws.y < 2:
+		ws = get_viewport().get_visible_rect().size
+	var z: float = snappedf(view.zoom, .05)
+	var want := 470.0 / z
+	if not sim.started:
+		want /= .8
+	var k := maxf(1.0, minf(ws.x, ws.y) / want)
+	var sz := Vector2i(int(ceil(ws.x / k)), int(ceil(ws.y / k)))
+	if sz != world_vp.size:
+		world_vp.size = sz
+	world_mat.set_shader_parameter("scale", k)
+	view.out_scale = get_viewport().get_visible_rect().size / Vector2(sz)
 
 func _ready() -> void:
 	_load_cfg()
@@ -31,9 +60,33 @@ func _ready() -> void:
 		cfg.q = "low"
 	sim = Sim.new()
 	sim.set_meta("cfg", cfg)
+	# Dünya kendi piksel çözünürlüğünde bir alt görüntüye çizilir, sonra yumuşatılarak ekrana büyütülür.
+	world_layer = CanvasLayer.new()
+	world_layer.layer = -1
+	add_child(world_layer)
+	world_vp = SubViewport.new()
+	world_vp.disable_3d = true
+	world_vp.handle_input_locally = false
+	world_vp.gui_disable_input = true
+	world_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	world_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	world_vp.size = Vector2i(480, 480)
+	add_child(world_vp)
 	view = GameView.new()
-	add_child(view)
+	world_vp.add_child(view)
 	view.setup(sim)
+	world_rect = TextureRect.new()
+	world_rect.texture = world_vp.get_texture()
+	world_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	world_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	world_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	world_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	world_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world_mat = ShaderMaterial.new()
+	world_mat.shader = load("res://src/view/shaders/xbr.gdshader")
+	world_rect.material = world_mat
+	world_layer.add_child(world_rect)
+	_resize_world()
 	hud = Hud.new()
 	add_child(hud)
 	hud.build(sim, view)
@@ -177,6 +230,7 @@ func _to_start() -> void:
 # ---------- döngü ----------
 func _process(delta: float) -> void:
 	var dt = minf(.05, delta)
+	_resize_world()
 	if sim.started and sim.P != null:
 		var mv = Vector2.ZERO
 		if not hud.panel_open() and not hud.chat_focused():

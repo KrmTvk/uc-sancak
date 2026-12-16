@@ -35,12 +35,18 @@ func _layout() -> void:
 	var ang = [PI, PI * 1.25, PI * 1.5]
 	for i in 3:
 		buttons.append({"id": "s" + str(i), "c": Vector2(ax, ay) + Vector2(cos(ang[i]), sin(ang[i])) * 104, "r": 31.0})
-	buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
-	buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
+	var portrait: bool = s.x < s.y * 1.05
+	if portrait:
+		buttons.append({"id": "hp", "c": Vector2(s.x - 30, ay - 170), "r": 24.0})
+		buttons.append({"id": "mp", "c": Vector2(s.x - 30, ay - 226), "r": 24.0})
+	else:
+		buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
+		buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
 	var ca = sim.cur_action() if sim != null else null
 	if ca != null:
-		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 260)
-		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - 16, ay - 186), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
+		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
+		var cy: float = ay - (290 if portrait else 186)
+		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - (70 if portrait else 16), cy), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
 
 func _hit(p: Vector2):
 	for b in buttons:

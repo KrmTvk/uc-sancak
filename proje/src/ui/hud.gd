@@ -39,6 +39,7 @@ var toast_lbl: Label
 var toast_t = 0.0
 var log_box: VBoxContainer
 var logs: Array = []
+var hist: Array = []   # sohbet ve olay geçmişi (sohbet penceresinde görünür)
 var tip_box: PanelContainer
 var tip_lbl: Label
 var tip_t = 0.0
@@ -47,6 +48,7 @@ var pbox: PanelContainer
 var pscroll: ScrollContainer
 var pvbox: VBoxContainer
 var start_screen: Control
+var start_v: VBoxContainer
 var name_in: LineEdit
 var ban_row: HBoxContainer
 var race_row: HBoxContainer
@@ -203,20 +205,20 @@ func _build_hud() -> void:
 	status = Status.new()
 	status.sim = sim
 	status.position = Vector2(10, 10)
-	status.size = Vector2(250, 92)
+	status.size = Vector2(220, 84)
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(status)
 	quest_box = PanelContainer.new()
-	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b16b8"), Color(0, 0, 0, 0), 10, 0, 9))
-	quest_box.position = Vector2(10, 108)
+	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b1690"), Color(0, 0, 0, 0), 8, 0, 6))
+	quest_box.position = Vector2(8, 96)
 	quest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quest_lbl = RichTextLabel.new()
 	quest_lbl.bbcode_enabled = true
 	quest_lbl.fit_content = true
 	quest_lbl.scroll_active = false
 	quest_lbl.custom_minimum_size = Vector2(250, 0)
-	quest_lbl.add_theme_font_size_override("normal_font_size", 13)
-	quest_lbl.add_theme_font_size_override("bold_font_size", 14)
+	quest_lbl.add_theme_font_size_override("normal_font_size", 12)
+	quest_lbl.add_theme_font_size_override("bold_font_size", 12)
 	quest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	quest_box.add_child(quest_lbl)
 	root.add_child(quest_box)
@@ -304,7 +306,7 @@ func _build_hud() -> void:
 	tip_lbl = Label.new()
 	tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tip_lbl.add_theme_font_size_override("font_size", 14)
+	tip_lbl.add_theme_font_size_override("font_size", 12)
 	var tx = Button.new()
 	tx.text = "×"
 	tx.focus_mode = Control.FOCUS_NONE
@@ -337,28 +339,34 @@ func _send_chat() -> void:
 
 func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
-	var cw := minf(520, s.x - 40)
-	chat_bar.position = Vector2((s.x - cw) / 2, s.y * .42)
+	var portrait = s.x < s.y * 1.05
+	var cw := minf(520, s.x - 20)
+	chat_bar.position = Vector2((s.x - cw) / 2, s.y * .36)
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.custom_minimum_size.x = cw
-	var portrait = s.x < s.y
-	mini.position = Vector2(s.x - 128, 10)
-	zone_lbl.position = Vector2(s.x - 250, 130)
-	top_btns.position = Vector2(s.x - 186, 10)
-	var qw = minf(280, s.x - 210) if portrait else 280.0
+	mini.position = Vector2(s.x - 126, 8)
+	zone_lbl.position = Vector2(s.x - 248, 128)
+	# düğmeler: dikeyde haritanın altında sütun, yatayda haritanın solunda satır
+	if portrait:
+		top_btns.vertical = true
+		top_btns.position = Vector2(s.x - 58, 150)
+	else:
+		top_btns.vertical = false
+		top_btns.position = Vector2(s.x - 136 - top_btns.get_combined_minimum_size().x, 8)
+	var qw = minf(250, s.x - 150)
 	quest_lbl.custom_minimum_size.x = qw
-	quest_box.size.x = qw + 18
-	var by = quest_box.position.y + quest_box.size.y + 8 if portrait else 12.0
-	var bw = minf(420, s.x - 40) if portrait else minf(420, s.x - 640)
-	boss_box.position = Vector2((s.x - bw) / 2, by)
+	quest_box.size.x = qw + 12
+	var by = quest_box.position.y + quest_box.size.y + 6
+	var bw = minf(380, s.x - 140) if portrait else minf(420, s.x - 640)
+	boss_box.position = Vector2((s.x - bw) / 2 - (30 if portrait else 0), by if portrait else 12.0)
 	boss_box.size.x = bw
-	toast_lbl.position = Vector2(20, s.y * .3)
+	toast_lbl.position = Vector2(20, s.y * .24)
 	toast_lbl.size = Vector2(s.x - 40, 40)
-	log_box.position = Vector2(12, s.y * (.56 if portrait else .5))
-	log_box.size = Vector2(minf(340, s.x * .6), 100)
-	var tw = minf(440, s.x - 40)
-	tip_box.position = Vector2((s.x - tw) / 2, by + (44 if boss_box.visible else 0))
-	tip_lbl.custom_minimum_size.x = tw - 76
+	log_box.position = Vector2(10, s.y - (330 if portrait else 250))
+	log_box.size = Vector2(minf(300, s.x * .62), 80)
+	var tw = (qw + 40) if portrait else minf(400, s.x - 90)
+	tip_box.position = Vector2(8, by + (44 if boss_box.visible and portrait else 0))
+	tip_lbl.custom_minimum_size.x = tw - 60
 	tip_box.custom_minimum_size.x = tw
 	tip_box.size = Vector2(tw, 0)
 
@@ -412,16 +420,21 @@ func update_hud() -> void:
 	var q = sim.quest
 	var txt = ""
 	if sim.mq.i < DB.MQ.size():
-		txt += "[color=#f2c94c]Ana görev: " + Panels.esc(sim.mq_text()) + "[/color]\n"
+		txt += "[color=#f2c94c]★ " + Panels.esc(sim.mq_text()) + "[/color]"
 	if q != null:
-		var r = sim.q_rew()
-		txt += "[b]" + sim.quest_text(q) + " " + str(q.p) + "/" + str(q.n) + "[/b]\n[color=#c8c0d4]Ödül " + str(r.x) + " XP, " + str(r.g) + " altın · Hakimiyet %" + str(int(sim.control)) + "[/color]"
+		txt += ("\n" if txt != "" else "") + "[b]" + sim.quest_text(q) + " " + str(q.p) + "/" + str(q.n) + "[/b]"
 	if quest_lbl.text != txt:
 		quest_lbl.text = txt
 		quest_box.reset_size()
 
 func step(dt: float) -> void:
 	overlay.step(dt)
+	# eski satırlar 6 saniyede söner
+	var now := Time.get_ticks_msec()
+	var kids := log_box.get_children()
+	for i in mini(kids.size(), logs.size()):
+		var age: float = (now - int(logs[i][2])) / 1000.0
+		kids[i].modulate.a = clampf(1.0 - (age - 5.0), 0.0, 1.0)
 	if toast_t > 0:
 		toast_t -= dt
 		toast_lbl.modulate.a = clampf(toast_t / .5, 0, 1)
@@ -438,8 +451,11 @@ func on_event(kind: String, d: Dictionary) -> void:
 			toast_lbl.modulate.a = 1
 			toast_t = 2.6
 		"log", "chat":
-			logs.append([d.t, Color(d.get("c", "#ffffff"))])
-			if logs.size() > 4:
+			logs.append([d.t, Color(d.get("c", "#ffffff")), Time.get_ticks_msec()])
+			hist.append([d.t, d.get("c", "#ffffff"), kind])
+			if hist.size() > 60:
+				hist.pop_front()
+			if logs.size() > 3:
 				logs.pop_front()
 			for c in log_box.get_children():
 				c.queue_free()
@@ -448,7 +464,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 				l.text = logs[i][0]
 				l.add_theme_color_override("font_color", logs[i][1])
 				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				l.add_theme_font_size_override("font_size", 13)
+				l.add_theme_font_size_override("font_size", 12)
 				l.add_theme_constant_override("outline_size", 4)
 				l.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
 				l.modulate.a = .55 + .45 * float(i + 1) / logs.size()
@@ -463,7 +479,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 			if DB.TIPS.has(k):
 				tip_lbl.text = DB.TIPS[k]
 				tip_box.visible = true
-				tip_t = 10.0
+				tip_t = 5.0
 		"bag_new":
 			bag_new = true
 
@@ -702,7 +718,9 @@ func _build_start() -> void:
 	var v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	v.custom_minimum_size.x = 520
+	start_v = v
 	card.add_child(v)
+	root.get_viewport().size_changed.connect(_fit_start)
 	var t = Label.new()
 	t.text = "Üç Sancak"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -826,7 +844,14 @@ func _render_opts() -> void:
 			_render_opts())
 		cls_row.add_child(b)
 
+func _fit_start() -> void:
+	if start_v == null:
+		return
+	var s: Vector2 = root.get_viewport_rect().size
+	start_v.custom_minimum_size.x = minf(520, s.x - 30)
+
 func setup_start(save_info: String, loading := false) -> void:
+	_fit_start()
 	confirm_new = false
 	cont_btn.visible = save_info != "" and not loading
 	cont_btn.text = save_info
