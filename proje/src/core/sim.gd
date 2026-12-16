@@ -21,12 +21,17 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 		"auto":
 			var k: String = c.get("k", "av")
 			auto[k] = not auto.get(k, false) if not c.has("on") else bool(c.on)
+			if k == "av":
+				# Oto Av becerileri de kendiliğinden kullanır
+				auto.sk = auto.av
 			if k == "av" and not auto.av:
 				var mn: Vector2 = inp.get("man", Vector2.ZERO)
 				inp.x = mn.x
 				inp.y = mn.y
 				inp.atk = false
 			toast(("Oto Av" if k == "av" else "Oto Beceri") + (" açık" if auto[k] else " kapalı"), "#7dffb0" if auto[k] else "#cfc8d8")
+			if k == "av" and auto.av:
+				log_("Oto Av: en yakın canavara gider, becerileri kullanır, can azalınca iksir içer.")
 		"autoq":
 			# oto görev: görev kutusuna dokununca av ve beceri birlikte açılır
 			auto.av = true

@@ -30,6 +30,9 @@ var quest_box: PanelContainer
 var quest_lbl: RichTextLabel
 var zone_lbl: Label
 var top_btns: BoxContainer
+var bar: PanelContainer
+var quest_open := true
+var quest_head: Button
 var b_bag: Button
 var b_pet: Button
 var b_menu: Button
@@ -88,7 +91,7 @@ var chat_in: LineEdit
 func build(s: Sim, v: GameView) -> void:
 	sim = s
 	view = v
-	for k in ["sil", "zir", "kas", "tak", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya"]:
+	for k in ["sil", "zir", "kas", "tak", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya", "i_paw", "i_chat", "i_horse", "i_door"]:
 		icons[k] = load("res://assets/ui/%s.svg" % k)
 	_theme()
 	root = Control.new()
@@ -226,6 +229,28 @@ class Status extends Control:
 		draw_string_outline(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
 		draw_string(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#d6a6ff"))
 
+## Alt çubuk düğmesi: üstte simge, altında küçük yazı
+func _bar_btn(icon: String, text: String) -> Button:
+	var b = Button.new()
+	b.icon = icons[icon]
+	b.expand_icon = true
+	b.text = text
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	b.add_theme_constant_override("icon_max_width", 24)
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_color_override("font_color", Color(1, 1, 1, .82))
+	b.custom_minimum_size = Vector2(54, 50)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	var n := StyleBoxEmpty.new()
+	var pr := _sb(Color(1, 1, 1, .08), Color(0, 0, 0, 0), 12, 0, 2)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", n)
+	b.add_theme_stylebox_override("focus", n)
+	b.add_theme_stylebox_override("pressed", pr)
+	return b
+
 func _icon_btn(icon: String, text := "") -> Button:
 	var b = Button.new()
 	if icon != "":
@@ -248,9 +273,23 @@ func _build_hud() -> void:
 	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b1690"), Color(0, 0, 0, 0), 8, 0, 6))
 	quest_box.position = Vector2(8, 96)
 	quest_box.mouse_filter = Control.MOUSE_FILTER_STOP
-	quest_box.gui_input.connect(func(e):
-		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
-			cmd.emit({"c": "autoq"}))
+	var qv := VBoxContainer.new()
+	qv.add_theme_constant_override("separation", 2)
+	quest_box.add_child(qv)
+	quest_head = Button.new()
+	quest_head.flat = true
+	quest_head.focus_mode = Control.FOCUS_NONE
+	quest_head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	quest_head.add_theme_font_size_override("font_size", 12)
+	quest_head.add_theme_color_override("font_color", Color("#f2c94c"))
+	quest_head.custom_minimum_size.y = 22
+	quest_head.text = "▾ Görevler"
+	quest_head.pressed.connect(func():
+		quest_open = not quest_open
+		quest_lbl.visible = quest_open
+		quest_head.text = ("▾ " if quest_open else "▸ ") + "Görevler"
+		quest_box.reset_size())
+	qv.add_child(quest_head)
 	quest_lbl = RichTextLabel.new()
 	quest_lbl.bbcode_enabled = true
 	quest_lbl.fit_content = true
@@ -258,8 +297,11 @@ func _build_hud() -> void:
 	quest_lbl.custom_minimum_size = Vector2(250, 0)
 	quest_lbl.add_theme_font_size_override("normal_font_size", 12)
 	quest_lbl.add_theme_font_size_override("bold_font_size", 12)
-	quest_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	quest_box.add_child(quest_lbl)
+	quest_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	quest_lbl.gui_input.connect(func(e):
+		if (e is InputEventMouseButton and e.pressed) or (e is InputEventScreenTouch and e.pressed):
+			cmd.emit({"c": "autoq"}))
+	qv.add_child(quest_lbl)
 	root.add_child(quest_box)
 	mini = MiniScript.new()
 	mini.sim = sim
@@ -276,28 +318,30 @@ func _build_hud() -> void:
 	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	zone_lbl.size = Vector2(240, 20)
 	root.add_child(zone_lbl)
+	bar = PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", _sb(Color("#120c1aeb"), Color(1, 1, 1, .1), 18, 1, 4))
+	root.add_child(bar)
 	top_btns = BoxContainer.new()
-	top_btns.vertical = true
-	top_btns.add_theme_constant_override("separation", 6)
-	root.add_child(top_btns)
-	b_bag = _icon_btn("bag")
+	top_btns.vertical = false
+	top_btns.add_theme_constant_override("separation", 2)
+	bar.add_child(top_btns)
+	b_bag = _bar_btn("bag", "Çanta")
 	b_bag.pressed.connect(func(): ui_act.emit("open:bag"))
-	b_pet = _icon_btn("", "Pet")
-	b_pet.add_theme_font_size_override("font_size", 14)
+	b_pet = _bar_btn("i_paw", "Pet")
 	b_pet.pressed.connect(func(): ui_act.emit("open:pets"))
-	b_menu = _icon_btn("menu")
-	b_menu.pressed.connect(func(): ui_act.emit("open:menu"))
-	b_horse = _icon_btn("", "Bin")
-	b_horse.pressed.connect(func(): cmd.emit({"c": "mount"}))
-	b_exit = _icon_btn("", "Çık")
-	b_exit.pressed.connect(func(): cmd.emit({"c": "leave_dg"}))
-	b_snd = _icon_btn("snd")
-	b_snd.pressed.connect(func(): ui_act.emit("snd"))
-	b_chat = _icon_btn("", "Sohbet")
-	b_chat.add_theme_font_size_override("font_size", 12)
+	b_chat = _bar_btn("i_chat", "Sohbet")
 	b_chat.pressed.connect(toggle_chat)
-	for b in [b_bag, b_pet, b_menu, b_horse, b_exit, b_chat, b_snd]:
+	b_horse = _bar_btn("i_horse", "Bin")
+	b_horse.pressed.connect(func(): cmd.emit({"c": "mount"}))
+	b_exit = _bar_btn("i_door", "Çık")
+	b_exit.pressed.connect(func(): cmd.emit({"c": "leave_dg"}))
+	b_menu = _bar_btn("menu", "Menü")
+	b_menu.pressed.connect(func(): ui_act.emit("open:menu"))
+	b_snd = _bar_btn("snd", "Ses")
+	b_snd.pressed.connect(func(): ui_act.emit("snd"))
+	for b in [b_bag, b_pet, b_chat, b_horse, b_exit, b_snd, b_menu]:
 		top_btns.add_child(b)
+	b_snd.visible = false   # ses ayarları Menü > Ayar'da
 	chat_bar = PanelContainer.new()
 	chat_bar.add_theme_stylebox_override("panel", _sb(Color("#160f1ef2"), Color("#6a5288"), 12, 1, 10))
 	var cv := VBoxContainer.new()
@@ -458,13 +502,13 @@ func _layout() -> void:
 	chat_bar.custom_minimum_size.x = cw
 	mini.position = Vector2(s.x - 126, 8)
 	zone_lbl.position = Vector2(s.x - 248, 128)
-	# düğmeler: dikeyde haritanın altında sütun, yatayda haritanın solunda satır
-	if portrait:
-		top_btns.vertical = true
-		top_btns.position = Vector2(s.x - 58, 150)
-	else:
-		top_btns.vertical = false
-		top_btns.position = Vector2(s.x - 136 - top_btns.get_combined_minimum_size().x, 8)
+	# alt menü çubuğu: dikeyde ekran boyu, yatayda ortada
+	var barw: float = (s.x - 12) if portrait else minf(430, s.x * .42)
+	bar.custom_minimum_size.x = barw
+	bar.size = Vector2(barw, 0)
+	bar.position = Vector2((s.x - barw) / 2, s.y - bar.size.y - 6)
+	pad.bar_rect = Rect2(bar.position, bar.size)
+	pad.bar_h = (bar.size.y + 8) if portrait else 0.0
 	var qw = minf(250, s.x - 150)
 	quest_lbl.custom_minimum_size.x = qw
 	quest_box.size.x = qw + 12
@@ -474,7 +518,7 @@ func _layout() -> void:
 	boss_box.size.x = bw
 	toast_lbl.position = Vector2(20, s.y * .24)
 	toast_lbl.size = Vector2(s.x - 40, 40)
-	log_box.position = Vector2(10, s.y - (330 if portrait else 250))
+	log_box.position = Vector2(10, s.y - (330 if portrait else 250) - pad.bar_h)
 	log_box.size = Vector2(minf(300, s.x * .62), 80)
 	var tw = (qw + 40) if portrait else minf(400, s.x - 90)
 	tip_box.position = Vector2(8, by + (44 if boss_box.visible and portrait else 0))
@@ -483,7 +527,7 @@ func _layout() -> void:
 	tip_box.size = Vector2(tw, 0)
 
 func set_playing(on: bool) -> void:
-	for n in [status, quest_box, mini, zone_lbl, top_btns, log_box, pad]:
+	for n in [status, quest_box, mini, zone_lbl, bar, log_box, pad]:
 		n.visible = on
 	if not on:
 		boss_box.visible = false
@@ -504,7 +548,7 @@ func update_hud() -> void:
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
 	b_chat.visible = true
 	var un: int = chat_unread.g + chat_unread.r + chat_unread.k
-	b_chat.text = "Sohbet" + (" " + str(un) if un > 0 and not chat_bar.visible else "")
+	b_chat.text = "Sohbet" + (" (" + str(un) + ")" if un > 0 and not chat_bar.visible else "")
 	zone_lbl.add_theme_color_override("font_color", Color(DB.TIER_COL[P.zone]) if P.zone >= 0 else Color.WHITE)
 	b_horse.visible = P.horse and sim.dg == null
 	b_horse.text = "İn" if P.mount else "Bin"
@@ -909,12 +953,21 @@ func _build_start() -> void:
 	title_lbl.add_theme_font_size_override("font_size", 12)
 	title_lbl.modulate = Color(1, 1, 1, .75)
 	tv.add_child(title_lbl)
-	race_row = HBoxContainer.new()
-	v.add_child(race_row)
-	cls_row = HBoxContainer.new()
-	v.add_child(cls_row)
-	ban_row = HBoxContainer.new()
-	v.add_child(ban_row)
+	for e in [["Irk", "race"], ["Sınıf", "cls"], ["Sancak", "ban"]]:
+		var hl = Label.new()
+		hl.text = e[0]
+		hl.add_theme_font_size_override("font_size", 12)
+		hl.add_theme_color_override("font_color", Color("#b9a8d0"))
+		v.add_child(hl)
+		var row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		v.add_child(row)
+		if e[1] == "race":
+			race_row = row
+		elif e[1] == "cls":
+			cls_row = row
+		else:
+			ban_row = row
 	cont_btn = Button.new()
 	cont_btn.custom_minimum_size.y = 50
 	cont_btn.theme_type_variation = "BtnP"
@@ -937,38 +990,59 @@ func _opt(title: String, sub: String, on: bool, col: Color, icon: String) -> But
 	var b = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 74)
-	var s = _sb(Color("#241c2e") if on else Color("#18121f"), col if on else Color("#3a3046"), 12, 3 if on else 1, 8)
+	b.custom_minimum_size = Vector2(0, 76 if icon != "" else 54)
+	var bg: Color = Color(col.r, col.g, col.b, .16) if on else Color("#18121f")
+	var s = _sb(bg, col if on else Color("#3a3046"), 12, 2 if on else 1, 6)
 	for k in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(k, s)
 	var v = VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 4
+	v.offset_right = -4
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", 1)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if icon != "":
 		var tr = TextureRect.new()
 		tr.texture = icons[icon]
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(0, 26)
-		tr.modulate = col
+		tr.custom_minimum_size = Vector2(0, 24)
+		tr.modulate = col if on else Color(1, 1, 1, .7)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tr)
+	var tl = Label.new()
+	tl.text = ("● " if icon == "" else "") + title
+	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tl.add_theme_font_size_override("font_size", 15)
+	tl.add_theme_color_override("font_color", Color.WHITE if on else Color(1, 1, 1, .85))
+	tl.clip_text = true
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if icon == "":
+		tl.text = title
+		tl.clip_text = false
+		var hb = HBoxContainer.new()
+		hb.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_theme_constant_override("separation", 6)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var dot = ColorRect.new()
+		dot.color = col
+		dot.custom_minimum_size = Vector2(10, 10)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(dot)
+		hb.add_child(tl)
+		v.add_child(hb)
 	else:
-		var sw = ColorRect.new()
-		sw.color = col
-		sw.custom_minimum_size = Vector2(0, 18)
-		sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(sw)
-	for e in [[title, 16], [sub, 12]]:
-		var l = Label.new()
-		l.text = e[0]
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_size_override("font_size", e[1])
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(l)
+		v.add_child(tl)
+	var sl = Label.new()
+	sl.text = sub
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sl.add_theme_font_size_override("font_size", 11)
+	sl.add_theme_color_override("font_color", Color(1, 1, 1, .62))
+	sl.clip_text = true
+	sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(sl)
 	b.add_child(v)
 	return b
 
@@ -978,7 +1052,6 @@ func _render_opts() -> void:
 	for i in 2:
 		var rc: Dictionary = DB.RACES[i]
 		var rb = _opt(rc.name, rc.desc, i == sel_race, Color(rc.col), "")
-		rb.custom_minimum_size.y = 60
 		rb.pressed.connect(func():
 			sel_race = i
 			_render_opts())
@@ -988,7 +1061,6 @@ func _render_opts() -> void:
 	var rcg: Dictionary = DB.RACES[sel_race]
 	for i in 2:
 		var gb = _opt(DB.title(sel_race, sel_cls, i), "Erkek" if i == 0 else "Kız", i == sel_gen, Color(rcg.col), "")
-		gb.custom_minimum_size.y = 62
 		gb.pressed.connect(func():
 			sel_gen = i
 			_render_opts())
@@ -1005,8 +1077,7 @@ func _render_opts() -> void:
 		pv.material = Sheets.key_mat(acc)
 	for i in 3:
 		var bn: Dictionary = DB.BANNERS[i]
-		var b = _opt(bn.name.split(" ")[0] + " Sancağı", bn.bonus, i == sel_ban, Color(bn.col), "")
-		b.custom_minimum_size.y = 56
+		var b = _opt(bn.name.split(" ")[0], bn.bonus, i == sel_ban, Color(bn.col), "")
 		b.pressed.connect(func():
 			sel_ban = i
 			_render_opts())

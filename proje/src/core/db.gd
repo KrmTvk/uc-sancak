@@ -17,9 +17,9 @@ const BANNERS := [
 
 ## Irklar: her ırkın ayrı köyü var; ongun taşları için birbirleriyle savaşırlar.
 const RACES := [
-	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Bozkırın kurt soylu boyu", "pl": "Bozoklar",
+	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Kurt soylu bozkır boyu", "pl": "Bozoklar",
 		"sk": "b"},
-	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Bataklığın kurnaz yeşilleri", "pl": "Goblinler",
+	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Kurnaz bataklık halkı", "pl": "Goblinler",
 		"sk": "g"},
 ]
 const OBA_D := 1350.0

@@ -132,6 +132,10 @@ func _ready() -> void:
 	sim.warm_up()
 	hud.set_playing(false)
 	if OS.has_feature("web"):
+		# ana ekran uygulaması eski sürümü hafızada tutmasın: yeni sürüm varsa hemen yükle
+		JavaScriptBridge.pwa_update_available.connect(_pwa_update)
+		if JavaScriptBridge.pwa_needs_update():
+			_pwa_update()
 		# tarayıcıdan kalıcı depolama iste (iOS'ta ana ekran uygulamasının kaydı silinmesin)
 		JavaScriptBridge.eval("try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}")
 	hud.slot_play.connect(_on_slot_play)
@@ -254,6 +258,12 @@ func save() -> void:
 		return
 	_autosave_t = 0.0
 	_write_save(sim.save_dict())
+
+func _pwa_update() -> void:
+	if sim != null and sim.started and sim.P != null:
+		save()
+	hud.toast_lbl.text = "Yeni sürüm yükleniyor…"
+	JavaScriptBridge.pwa_update()
 
 func _notification(what: int) -> void:
 	# uygulama arka plana atılınca ya da kapanınca kaydet

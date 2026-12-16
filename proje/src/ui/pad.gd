@@ -21,16 +21,23 @@ var pinch_id := -1
 var pinch_pos := Vector2.ZERO
 var pinch_d := 0.0
 var accent = Color("#ff7a3d")
+var bar_rect := Rect2()          # alt menü çubuğu: dokunuşlar ona kalır
+var bar_h := 0.0                 # dikeyde savaş tuşları bu kadar yukarı kayar
+var ic := {}
+const ATK_IC := {"akinci": "i_sword", "yayci": "i_bow", "simya": "i_staff"}
+const SK_IC := {"akinci": ["i_charge", "i_whirl", "i_shield"], "yayci": ["i_triple", "i_rain", "i_wind"], "simya": ["i_fire", "i_frost", "i_heal"]}
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	font = get_theme_default_font()
+	for k in ["i_sword", "i_bow", "i_staff", "i_charge", "i_whirl", "i_shield", "i_triple", "i_rain", "i_wind", "i_fire", "i_frost", "i_heal", "i_potion", "i_auto"]:
+		ic[k] = load("res://assets/ui/%s.svg" % k)
 
 func _layout() -> void:
 	var s = get_viewport_rect().size
 	var ax = s.x - 74.0
-	var ay = s.y - 86.0
+	var ay = s.y - 86.0 - bar_h
 	buttons = [{"id": "atk", "c": Vector2(ax, ay), "r": 48.0}]
 	var ang = [PI, PI * 1.25, PI * 1.5]
 	for i in 3:
@@ -42,11 +49,10 @@ func _layout() -> void:
 	else:
 		buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
 		buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
-	# oto av ve oto beceri düğmeleri: saldırı kümesinin üstünde
-	var oy: float = ay - (176 if portrait else 150)
-	var ox: float = ax - (118 if portrait else 214)
-	buttons.append({"id": "aav", "c": Vector2(ox, oy), "r": 21.0})
-	buttons.append({"id": "ask", "c": Vector2(ox - 50, oy + 2), "r": 21.0})
+	# oto av (becerileri de kullanır): saldırı kümesinin sol üstünde
+	var oy: float = ay - (168 if portrait else 150)
+	var ox: float = ax - (126 if portrait else 214)
+	buttons.append({"id": "aav", "c": Vector2(ox, oy), "r": 25.0})
 	var ca = sim.cur_action() if sim != null else null
 	if ca != null:
 		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
@@ -76,8 +82,7 @@ func _press(id: String) -> void:
 			cmd.emit({"c": "action"})
 		"aav":
 			cmd.emit({"c": "auto", "k": "av"})
-		"ask":
-			cmd.emit({"c": "auto", "k": "sk"})
+
 
 func _release(id: String) -> void:
 	if id == "atk":
@@ -98,6 +103,8 @@ func handle(e: InputEvent) -> bool:
 	if not visible:
 		return false
 	_layout()
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and bar_rect.has_point(e.position):
+		return false
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			var id = _hit(e.position)
@@ -185,6 +192,11 @@ func handle(e: InputEvent) -> bool:
 func joy_active() -> bool:
 	return joy_id != -1 or mouse_joy
 
+func _icon(k: String, c: Vector2, sz: float, col: Color) -> void:
+	var t = ic.get(k)
+	if t != null:
+		draw_texture_rect(t, Rect2(c - Vector2(sz, sz) / 2, Vector2(sz, sz)), false, col)
+
 func _circle(c: Vector2, r: float, fill: Color, line: Color, w := 2.0) -> void:
 	draw_circle(c, r, fill)
 	draw_arc(c, r, 0, TAU, 48, line, w, true)
@@ -214,30 +226,47 @@ func _draw() -> void:
 		var pressed = b.id in held.values()
 		match b.id:
 			"atk":
-				_circle(b.c, b.r, Color(accent, .85 if pressed else .7), Color(1, 1, 1, .5), 3)
-				_label(b.c, "Saldır", 17)
+				# gölge, dolgu, iç parıltı ve sınıfın silah simgesi
+				draw_circle(b.c + Vector2(0, 3), b.r, Color(0, 0, 0, .28))
+				draw_circle(b.c, b.r, accent.darkened(.15 if pressed else 0.0))
+				draw_circle(b.c - Vector2(0, b.r * .18), b.r * .78, Color(1, 1, 1, .12))
+				draw_arc(b.c, b.r - 1.5, 0, TAU, 48, Color(1, 1, 1, .55), 3, true)
+				_icon(ATK_IC.get(cl.id, "i_sword"), b.c, b.r * 1.05, Color.WHITE)
 			"s0", "s1", "s2":
 				var i = int(String(b.id).substr(1))
 				var sk: Dictionary = cl.sk[i]
 				var lock: bool = P.lv < sk.lv
 				var lowmp: bool = not lock and P.mp < sk.mp
-				_circle(b.c, b.r, Color(.12, .09, .16, .78), Color(.55, .75, 1, .55) if not lock else Color(.5, .5, .5, .4))
-				var cd: float = P.skCd[i] / sk.cd if sk.cd > 0 else 0.0
+				var cdl: float = P.skCd[i]
+				var cd: float = cdl / sk.cd if sk.cd > 0 else 0.0
+				var ready: bool = not lock and not lowmp and cdl <= 0
+				draw_circle(b.c + Vector2(0, 2), b.r, Color(0, 0, 0, .25))
+				draw_circle(b.c, b.r, Color(.09, .07, .13, .86))
+				draw_arc(b.c, b.r - 1.5, 0, TAU, 40, Color(accent, .9) if ready else Color(1, 1, 1, .22), 2.5, true)
+				var col = Color(1, 1, 1, .35) if lock else (Color("#8ab8ff") if lowmp else Color.WHITE)
+				_icon(SK_IC.get(cl.id, ["i_charge", "i_whirl", "i_shield"])[i], b.c, b.r * 1.05, col)
 				if cd > 0:
-					draw_arc(b.c, b.r - 4, -PI / 2, -PI / 2 + TAU * cd, 32, Color(0, 0, 0, .55), 8)
-				var col = Color(.6, .6, .6) if lock else (Color("#8ab8ff") if lowmp else Color.WHITE)
-				_label(b.c, (sk.n + "\nLv." + str(sk.lv)) if lock else sk.n.replace(" ", "\n"), 12, col)
-			"aav", "ask":
-				var on: bool = sim.auto.get("av" if b.id == "aav" else "sk", false)
+					draw_arc(b.c, b.r * .5, -PI / 2, -PI / 2 + TAU * cd, 32, Color(0, 0, 0, .6), b.r)
+					_label(b.c, str(ceili(cdl)), 15)
+				if lock:
+					_label(b.c + Vector2(0, b.r * .62), "Lv." + str(sk.lv), 11, Color(1, 1, 1, .8))
+			"aav":
+				var on: bool = sim.auto.get("av", false)
 				var pulse: float = .5 + .5 * sin(sim.t * 5.0) if on else 0.0
-				_circle(b.c, b.r, Color(.1, .45, .25, .85) if on else Color(.12, .09, .16, .7), Color(.5, 1, .7, .6 + .4 * pulse) if on else Color(1, 1, 1, .35), 3 if on else 2)
-				_label(b.c, "Oto\nAv" if b.id == "aav" else "Oto\nBeceri", 11, Color.WHITE if on else Color(.85, .85, .85))
-			"hp":
-				_circle(b.c, b.r, Color(.5, .1, .1, .75), Color(1, .5, .5, .6))
-				_label(b.c, "Can\n" + str(P.hpPot), 12)
-			"mp":
-				_circle(b.c, b.r, Color(.1, .2, .5, .75), Color(.5, .7, 1, .6))
-				_label(b.c, "Mana\n" + str(P.mpPot), 12)
+				draw_circle(b.c + Vector2(0, 2), b.r, Color(0, 0, 0, .25))
+				draw_circle(b.c, b.r, Color("#1f8a52") if on else Color(.09, .07, .13, .86))
+				draw_arc(b.c, b.r - 1.5, 0, TAU, 40, Color(.6, 1, .75, .55 + .45 * pulse) if on else Color(1, 1, 1, .3), 2.5, true)
+				_icon("i_auto", b.c - Vector2(0, 4), b.r * .95, Color.WHITE)
+				_label(b.c + Vector2(0, b.r * .55), "OTO", 10, Color.WHITE)
+			"hp", "mp":
+				var hp: bool = b.id == "hp"
+				var n: int = P.hpPot if hp else P.mpPot
+				draw_circle(b.c, b.r, Color(.09, .07, .13, .86))
+				draw_arc(b.c, b.r - 1.5, 0, TAU, 40, Color("#ff6b6b") if hp else Color("#6b9bff"), 2, true)
+				_icon("i_potion", b.c, b.r * 1.1, Color("#ff8a8a") if hp else Color("#8ab0ff"))
+				var bc: Vector2 = b.c + Vector2(b.r * .72, b.r * .62)
+				draw_circle(bc, 9, Color("#e0453a") if hp else Color("#3a6ae0"))
+				_label(bc, str(n), 11)
 			"act":
 				var r = Rect2(b.c - Vector2(b.w / 2, 24), Vector2(b.w, 48))
 				var hot: bool = b.hot and fmod(sim.t, .5) < .25
