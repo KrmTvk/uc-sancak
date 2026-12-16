@@ -502,7 +502,8 @@ func _style(ac: Actor, o: Dictionary) -> void:
 func _make_mob(m: Dictionary) -> Actor:
 	if m.type == "asker":
 		var rc: int = int(m.get("race", 1 - int(sim.P.race) if sim.P != null else 1))
-		var ac := _class_actor(int(m.cls), int(m.ban), rc, int(m.get("gen", 0)), DB.def_wpn(int(m.cls), rc, int(m.lv) / 8))
+		var mv: String = String(m.get("vis", ""))
+		var ac := _class_actor(int(m.cls), int(m.ban), rc, int(m.get("gen", 0)), mv if mv != "" else DB.def_wpn(int(m.cls), rc, int(m.lv) / 8))
 		_style(ac, {"tint": Color(.92, .9, .86)})
 		return ac
 	var spec: Array = MOB.get(m.type, ["haydut", 1.0, {}])
@@ -594,6 +595,8 @@ func sync(dt: float) -> void:
 		var blink: bool = P.ivt > 0 and P.dead <= 0 and fmod(sim.t, .2) < .1 and P.ivt < 1.9
 		pn.mat.set_shader_parameter("alpha", .35 if blink else 1.0)
 		flag.color = Color(DB.BANNERS[P.ban].col)
+		if String(P.get("title", "")) != "" and sim.dg == null:
+			labels.append({"p": Vector2(P.x, P.y - pn.height - pn.lift - 4), "t": "«" + String(P.title) + "»", "c": "#ffd34d"})
 	elif player_node:
 		player_node.visible = false
 		if mount_node:

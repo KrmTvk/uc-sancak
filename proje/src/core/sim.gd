@@ -60,7 +60,10 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 			return do_action(c.get("a", ""))
 		"leave_dg":
 			if dg != null and not paused:
-				leave_dungeon("Kuleden çıktın")
+				if dg.get("arena", false):
+					arena_end(false, "Arenadan çekildin")
+				else:
+					leave_dungeon("Kuleden çıktın")
 		"act":
 			return act(c.a)
 	return {}
@@ -254,6 +257,15 @@ func act(a: String) -> Dictionary:
 			beep(1200, .2, "triangle", .05, 300)
 		"login":
 			r = claim_login()
+		"tit":
+			if x == "" or x in P.titles:
+				P.title = x
+				P.st = stats()
+				r = _ok(("Unvan takıldı: " + x) if x != "" else "Unvan çıkarıldı")
+		"arena":
+			r = arena_fight(int(x))
+		"ashop":
+			r = arena_buy(int(x))
 		"offc":
 			r = claim_offline()
 		"enh":
@@ -453,7 +465,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -538,6 +550,7 @@ func update(dt: float) -> void:
 		if _ach_t <= 0:
 			_ach_t = 1.0
 			check_ach()
+			title_check()
 			if is_night():
 				tip("night")
 		save_t -= dt
@@ -865,5 +878,221 @@ func wb_reward(m: Dictionary) -> void:
 	if randf() < .5:
 		drop(m.x, m.y, "pet", roll_pet(2))
 	toast("Dünya Boss'u yenildi! Ödül sandığı açıldı", "#ffd34d")
+	P.wbk = int(P.get("wbk", 0)) + 1
 	wb.st = "idle"
 	wb.t = DB.WB_EVERY
+
+# ---------- unvanlar ----------
+func _title_val(k: String) -> int:
+	match k:
+		"wbk":
+			return int(P.get("wbk", 0))
+		"npets":
+			return P.pets.size()
+		"maxp":
+			var mx := 0
+			for it in P.inv + P.eq.values():
+				if it != null:
+					mx = maxi(mx, int(it.get("p", 0)))
+			return mx
+		"arena10":
+			return 1 if int(P.arena.get("best", 99)) <= 10 else 0
+		"arena1":
+			return 1 if int(P.arena.get("best", 99)) <= 1 else 0
+		"mq":
+			return 1 if mq.i >= DB.MQ.size() else 0
+	return int(P.get(k, 0))
+
+func title_check() -> void:
+	if P == null:
+		return
+	if not P.get("titles") is Array:
+		P.titles = []
+	if String(P.get("title", "")) != "" and not P.title in P.titles:
+		P.titles.append(P.title)
+	for u in DB.UNVAN:
+		if u[0] in P.titles:
+			continue
+		if _title_val(u[2]) >= int(u[3]):
+			P.titles.append(u[0])
+			toast("Yeni unvan: " + u[0], "#ffd34d")
+			log_("Unvanı Menü > Başarım'dan tak: " + u[0])
+			beep(1175, .4, "triangle", .06, 400)
+			if String(P.get("title", "")) == "":
+				P.title = u[0]
+
+static func bon_text(b: Dictionary) -> String:
+	var a := []
+	for k in b:
+		a.append("+%" + str(b[k]) + " " + DB.BON_N.get(k, k))
+	return ", ".join(a)
+
+# ---------- arena ----------
+func arena_init() -> void:
+	if P.get("arena") is Dictionary and P.arena.has("lad"):
+		return
+	var lad := []
+	var names: Array = DB.ARENA_NAMES.duplicate()
+	names.shuffle()
+	for i in DB.ARENA_N:
+		var race := randi() % 2
+		lad.append({"name": names[i % names.size()], "race": race, "cls": randi() % 3, "gen": randi() % 2, "ban": randi() % 3})
+	lad.append({"me": true})
+	P.arena = {"lad": lad, "t": DB.ARENA_TICKETS, "d": "", "best": 99, "w": 0, "ap": 0}
+
+func arena_rank() -> int:
+	arena_init()
+	for i in P.arena.lad.size():
+		if P.arena.lad[i].get("me", false):
+			return i + 1
+	return P.arena.lad.size()
+
+func arena_daily() -> void:
+	arena_init()
+	var today := Time.get_date_string_from_system()
+	if String(P.arena.get("d", "")) != today:
+		P.arena.d = today
+		P.arena.t = DB.ARENA_TICKETS
+
+## Rakibin gücü sırasına göre: 1. sıradaki senden 4 seviye yukarıda ve Efsanevi giyer.
+func arena_rival(i: int) -> Dictionary:
+	var e: Dictionary = P.arena.lad[i]
+	var s: float = float(DB.ARENA_N - i) / DB.ARENA_N
+	var lv: int = clampi(P.lv - 2 + int(s * 6), 1, DB.MAX_LV)
+	var r: int = 0 if s < .3 else (1 if s < .6 else (2 if s < .85 else 3))
+	var fp: Dictionary = new_player(e.name, int(e.ban), int(e.cls), int(e.race), int(e.gen))
+	fp.lv = lv
+	fp.eq = {}
+	for sl in ["sil", "zir", "kas", "tak"]:
+		var it: Dictionary = mk_item_for(sl, lv, r, int(e.cls), int(e.race))
+		it.p = int(s * 6)
+		fp.eq[sl] = it
+	var st: Dictionary = stats(fp)
+	return {"e": e, "lv": lv, "st": st, "pw": power_of(st), "vis": String(fp.eq.sil.get("vis", "")), "r": r}
+
+func arena_fight(i: int) -> Dictionary:
+	arena_daily()
+	var me: int = arena_rank() - 1
+	if i < 0 or i >= me or i < me - 5:
+		return {"msg": "Yalnız üstündeki 5 rakibe meydan okuyabilirsin", "ok": false}
+	if int(P.arena.t) <= 0:
+		return {"msg": "Bugünkü arena hakların bitti, yarın yenilenir", "ok": false}
+	if dg != null or P.dead > 0:
+		return {}
+	var rv: Dictionary = arena_rival(i)
+	P.arena.t = int(P.arena.t) - 1
+	var G: Dictionary = world.dg
+	var ret := {"x": P.x, "y": P.y}
+	mobs.clear()
+	boss = null
+	proj.clear()
+	fish = null
+	mine = null
+	dg = {"arena": true, "st": "fight", "i": i, "t": DB.ARENA_TIME, "ret": ret, "f": 0, "w": 0, "portal": null, "chest": null, "exit": null, "start": 2.0}
+	P.x = G.x
+	P.y = G.y + 160
+	P.mount = false
+	P.hp = P.st.maxHp
+	P.mp = P.st.maxMp
+	P.skCd = [0.0, 0.0, 0.0]
+	P.buffs = {}
+	auto.av = false
+	cam.x = P.x
+	cam.y = P.y
+	var e: Dictionary = rv.e
+	var st: Dictionary = rv.st
+	var m = mk_mob("asker", G.x, G.y - 160, rv.lv, {"dg": 1, "arena": 1, "race": int(e.race), "gen": int(e.gen), "cls": int(e.cls), "ban": int(e.ban),
+		"ranged": int(e.cls) != 0, "state": "chase", "name": e.name, "vis": rv.vis})
+	m.maxHp = int(round(st.maxHp * DB.ARENA_HP))
+	m.hp = m.maxHp
+	m.atk = st.atk * DB.ARENA_ATK
+	m.hx = m.x
+	m.hy = m.y
+	boss = m
+	dg["rid"] = m.id
+	ev("dungeon", {"on": true})
+	toast("Arena: " + e.name + " (" + DB.title(int(e.race), int(e.cls), int(e.gen)) + ")", "#ffb35c")
+	beep(220, .6, "sawtooth", .05, 80)
+	return {"close": true}
+
+func upd_arena(dt: float) -> void:
+	dg.t -= dt
+	var alive := false
+	for m in mobs:
+		if m.id == dg.rid and m.hp > 0 and not m.dead:
+			alive = true
+	if not alive:
+		arena_end(true)
+	elif dg.t <= 0:
+		arena_end(false, "Süre doldu")
+
+func arena_end(win: bool, msg := "") -> void:
+	if dg == null or not dg.get("arena", false):
+		return
+	var g: Dictionary = dg
+	dg = null
+	mobs = mobs.filter(func(m): return not m.dg)
+	boss = null
+	proj.clear()
+	P.dead = 0.0
+	P.hp = maxf(P.hp, P.st.maxHp * .5)
+	P.ivt = 2.0
+	P.x = g.ret.x
+	P.y = g.ret.y
+	cam.x = P.x
+	cam.y = P.y
+	if pet != null:
+		pet.x = P.x - 30
+		pet.y = P.y
+	ev("dungeon", {"on": false})
+	var res := {"win": win}
+	if win:
+		var me: int = arena_rank() - 1
+		var i: int = int(g.i)
+		var lad: Array = P.arena.lad
+		var tmp = lad[i]
+		lad[i] = lad[me]
+		lad[me] = tmp
+		var nr: int = i + 1
+		P.arena.best = mini(int(P.arena.get("best", 99)), nr)
+		P.arena.w = int(P.arena.get("w", 0)) + 1
+		var gold: int = 150 + P.lv * 25 + (DB.ARENA_N + 1 - nr) * 10
+		var ap: int = 10 + (DB.ARENA_N + 1 - nr)
+		P.gold += gold
+		P.arena.ap = int(P.arena.get("ap", 0)) + ap
+		res["rank"] = nr
+		res["gold"] = gold
+		res["ap"] = ap
+		toast("Arena zaferi! Yeni sıran: " + str(nr), "#7dffb0")
+		beep(988, .5, "triangle", .06, 500)
+		q_prog("raid")
+	else:
+		P.arena.ap = int(P.arena.get("ap", 0)) + 3
+		toast(msg if msg != "" else "Arenada yenildin", "#ff8a8a")
+	res["msg"] = msg
+	ev("arena_res", res)
+	ev("save", {})
+
+func arena_buy(i: int) -> Dictionary:
+	arena_init()
+	if i < 0 or i >= DB.ARENA_SHOP.size():
+		return {}
+	var e: Array = DB.ARENA_SHOP[i]
+	if int(P.arena.get("ap", 0)) < int(e[1]):
+		return {"msg": "Yeterli arena puanın yok", "ok": false}
+	if (e[2] == "set2" or e[2] == "set3") and P.inv.size() >= DB.BAG:
+		return {"msg": "Çantan dolu", "ok": false}
+	P.arena.ap = int(P.arena.ap) - int(e[1])
+	match e[2]:
+		"musk":
+			add_mat("musk")
+		"yem":
+			add_mat("yem", 10)
+		"set2", "set3":
+			var r: int = 2 if e[2] == "set2" else 3
+			var it: Dictionary = mk_item_for(U.pick(DB.SLOTS).k, P.lv, r, P.cls, P.race)
+			if not it.has("set"):
+				set_item(it, P.race)
+			P.inv.append(it)
+			return _ok(iname(it) + " çantana kondu")
+	return _ok(e[0] + " alındı")

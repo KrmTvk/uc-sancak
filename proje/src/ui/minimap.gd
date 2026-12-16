@@ -91,7 +91,7 @@ func _draw() -> void:
 	var cy: float = sim.cam.y if P == null else P.y
 	if sim.dg != null:
 		draw_circle(c, R, Color("#1a1424"))
-		_txt(c + Vector2(0, 5), "Kule", Color("#d6a6ff"), 14)
+		_txt(c + Vector2(0, 5), "Arena" if sim.dg.get("arena", false) else "Kule", Color("#d6a6ff"), 14)
 		draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, .5), 2, true)
 		return
 	var k = (2 * R) / view

@@ -441,6 +441,11 @@ func _drain() -> void:
 				hitstop = minf(.09, maxf(hitstop, d.t))
 			"ongun":
 				net.send_og(int(d.i), int(d.r))
+			"arena_res":
+				panel_k = "npc"
+				npc_k = "arena"
+				var am: String = ("Zafer! Yeni sıran: " + str(d.rank) + " · +" + U.fmt(int(d.gold)) + " altın · +" + str(d.ap) + " arena puanı") if d.win else ((String(d.msg) if String(d.msg) != "" else "Yenildin") + " · +3 arena puanı")
+				_render({"msg": am, "ok": bool(d.win)}, false)
 			"pet_auto":
 				panel_k = "pickf"
 				pick_id = String(d.id)
@@ -557,6 +562,7 @@ func _render(m := {}, keep := true) -> void:
 				"demirci": parts = Panels.smith(sim, m)
 				"aktar": parts = Panels.shop(sim)
 				"pazar": parts = Panels.market(sim, mk_tab, m, net)
+				"arena": parts = Panels.arena(sim, m)
 				"aga": parts = Panels.merc(sim, m)
 				"kule": parts = Panels.dungeon(sim, m)
 		"ending":

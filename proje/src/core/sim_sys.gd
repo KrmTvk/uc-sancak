@@ -126,6 +126,9 @@ func mk_item_for(slot: String, il: int, r: int, cls: int, race: int) -> Dictiona
 		nb = U.pick(DB.INAME[slot])
 	var pre: String = U.pick(DB.IPRE[r])
 	it["name"] = (pre + " " if pre != "" and not nb.begins_with(pre) else "") + nb
+	# Destansı ve Efsanevi eşyanın yarısı bir takımın parçasıdır
+	if r >= 2 and randf() < .5:
+		set_item(it, race)
 	if slot == "sil":
 		it["base"] = int(round((3 + il * 1.5) * R.m))
 	elif slot == "zir":
@@ -181,6 +184,19 @@ func fix_item(it: Dictionary, p: Dictionary) -> void:
 	elif it.slot == "kas" and it.has("base"):
 		it.base = int(round((8 + it.il * 4) * DB.RAR[it.r].m))
 		it.def = int(round((1 + it.il * .5) * DB.RAR[it.r].m))
+
+## Eşyayı ırkına uygun bir takımın parçası yapar.
+static func set_item(it: Dictionary, race: int, key := "") -> void:
+	if key == "":
+		var ks := []
+		for k in DB.SETS:
+			if int(DB.SETS[k].race) == race:
+				ks.append(k)
+		key = U.pick(ks)
+	it["set"] = key
+	var w: String = DB.SETS[key].w
+	if not String(it.name).begins_with(w):
+		it.name = w + " " + String(it.name).split(" ", false)[-1] if it.slot != "sil" else w + " " + it.name
 
 static func iname(it: Dictionary) -> String:
 	var pl: int = int(it.get("p", 0))
@@ -673,6 +689,9 @@ func dg_wave() -> void:
 		m.hy = m.y
 
 func upd_dungeon(dt: float) -> void:
+	if dg.get("arena", false):
+		upd_arena(dt)
+		return
 	var g: Dictionary = dg
 	var G: Dictionary = world.dg
 	if g.st == "fight":

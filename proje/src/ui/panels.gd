@@ -34,6 +34,15 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 	if it.slot == "sil" and int(it.get("cls", P.cls)) != P.cls:
 		s += " · " + c("#ff8a8a", DB.CLASSES[int(it.cls)].name + " silahı")
 	s += "\n" + "\n".join(Sim.istats(it))
+	if String(it.get("set", "")) != "" and DB.SETS.has(it.set):
+		var S: Dictionary = DB.SETS[it.set]
+		var n := 0
+		for k in P.eq:
+			if P.eq[k] != null and String(P.eq[k].get("set", "")) == it.set:
+				n += 1
+		s += "\n" + c(S.c, b(S.n + " (" + str(n) + "/4 giyili)"))
+		for e in S.b:
+			s += "\n" + (c("#7dffb0", "✓ ") if n >= e[0] else "· ") + str(e[0]) + " parça: " + Sim.bon_text(e[1])
 	if not worn and (it.slot != "sil" or int(it.get("cls", P.cls)) == P.cls):
 		var dp: int = sim.power_with(it) - sim.power()
 		s += "\n" + b("Güç: ") + (c("#7dffb0", "▲ +" + U.fmt(dp)) if dp > 0 else (c("#ff8a8a", "▼ " + U.fmt(dp)) if dp < 0 else "değişmez"))
@@ -322,10 +331,63 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 		"gunluk":
 			out.append_array(_login(sim))
 			out.append_array(_daily(sim))
-		"basarim": out.append_array(_ach(sim))
+		"basarim":
+			out.append_array(_titles(sim))
+			out.append_array(_ach(sim))
 		"harita": out.append_array([{"map": true}, {"p": "Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Beyaz ok: sen."}])
 		"klan": out.append_array(_clan(sim, m))
 		_: out.append_array(_settings(sim, conf))
+	return out
+
+## Unvanlar: kazanılan unvanı tak; takılı olanın bonusu işler ve adının üstünde görünür.
+static func _titles(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = [{"h3": "Unvanlar"}]
+	for u in DB.UNVAN:
+		var have: bool = u[0] in P.get("titles", [])
+		var on: bool = String(P.get("title", "")) == u[0]
+		var t: String = (c("#ffd34d", b("«" + u[0] + "»")) if have else c("#8a8098", b(u[0]))) + "\n[font_size=13]" + u[1] + " · " + c("#7dffb0", Sim.bon_text(u[4])) + "[/font_size]"
+		if on:
+			out.append({"row": [t, ""], "btns": [btn("Çıkar", "tit:", true)]})
+		elif have:
+			out.append({"row": [t, ""], "btns": [btn("Tak", "tit:" + u[0], true, true)]})
+		else:
+			var v: int = mini(sim._title_val(u[2]), int(u[3]))
+			out.append({"row": [t + ("\n[font_size=12]" + U.fmt(v) + " / " + U.fmt(int(u[3])) + "[/font_size]" if int(u[3]) > 1 else ""), ""]})
+	return out
+
+## Arena: sıralama, meydan okuma ve arena mağazası
+static func arena(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	sim.arena_daily()
+	var me: int = sim.arena_rank()
+	var A: Dictionary = P.arena
+	var out: Array = [{"h": npc_name(sim, "arena")}]
+	out.append({"p": "Sıran: " + b(str(me) + " / " + str(DB.ARENA_N + 1)) + " · Bugünkü hak: " + b(str(A.t) + "/" + str(DB.ARENA_TICKETS)) +
+		" · Arena puanı: " + c("#ffb35c", b(str(A.get("ap", 0)))) + "\n[font_size=13]Üstündeki 5 rakipten birini yen, sıranı al. Arenada ölmezsin, kaybedince ceza yok. 1. sıra: «Arena Şampiyonu» unvanı.[/font_size]"})
+	out.append_array(msg_part(m))
+	out.append({"h3": "Meydan oku"})
+	if me == 1:
+		out.append({"p": c("#ffd34d", b("Arenanın şampiyonu sensin!"))})
+	for i in range(maxi(0, me - 6), me - 1):
+		var rv: Dictionary = sim.arena_rival(i)
+		var e: Dictionary = rv.e
+		var tag: String = DB.title(int(e.race), int(e.cls), int(e.gen)) + " · " + DB.RACES[int(e.race)].name + " · Lv." + str(rv.lv)
+		var pw: int = int(rv.pw * .4)
+		var mine: int = sim.power()
+		var pc: String = "#7dffb0" if pw < mine * .9 else ("#ff8a8a" if pw > mine * 1.15 else "#ffe08a")
+		out.append({"row": [b(str(i + 1) + ". " + esc(String(e.name))) + "\n[font_size=13]" + tag + " · " + c(pc, "Güç " + U.fmt(pw)) + "[/font_size]", ""],
+			"btns": [btn("Savaş", "arena:" + str(i), int(A.t) > 0, true)]})
+	out.append({"h3": "İlk 3"})
+	var top := []
+	for i in 3:
+		var e: Dictionary = A.lad[i]
+		top.append(str(i + 1) + ". " + (b(esc(P.name) + " (sen)") if e.get("me", false) else esc(String(e.name))))
+	out.append({"p": "  ".join(top)})
+	out.append({"h3": "Arena mağazası"})
+	for i in DB.ARENA_SHOP.size():
+		var s: Array = DB.ARENA_SHOP[i]
+		out.append({"row": [b(s[0]) + "\n[font_size=13]" + str(s[1]) + " arena puanı[/font_size]", ""], "btns": [btn("Al", "ashop:" + str(i), int(A.get("ap", 0)) >= int(s[1]))]})
 	return out
 
 ## Hoş geldin penceresi: çevrimdışı kazanç ve günlük giriş takvimi

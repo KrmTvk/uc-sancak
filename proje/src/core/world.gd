@@ -39,6 +39,7 @@ var npcs := [
 	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 40, "y": CY + 250, "r": 0},
 	{"id": "aga", "name": "Ağa Bora", "x": CX - 90, "y": CY - 210, "r": 0},
 	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": CX - 455, "y": CY + 540, "r": 0},
+	{"id": "arena", "name": "Arena Ustası Bars", "sheet": "akinci_bm", "x": CX + 150, "y": CY - 190, "r": 0},
 ]
 var pole := {"x": CX, "y": CY - 40}
 var warp := {"x": CX + 40, "y": CY - 1150}
@@ -67,6 +68,7 @@ func _init() -> void:
 		{"id": "pazar", "name": "Pazarcı Çıtır", "x": ox - 30, "y": oy + 125, "r": 1},
 		{"id": "aga", "name": "Gob Beyi Hırlak", "x": ox - 60, "y": oy - 115, "r": 1},
 		{"id": "kule", "name": "Kule Bekçisi Sivri", "x": ox + 70, "y": oy - 120, "r": 1},
+		{"id": "arena", "name": "Arena Ustası Kıtkıt", "sheet": "akinci_gm", "x": ox - 90, "y": oy + 120, "r": 1},
 	])
 	# dolaşan köylüler (konuşur, dükkânı yoktur)
 	npcs.append_array([

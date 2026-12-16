@@ -498,7 +498,7 @@ func update_hud() -> void:
 		return
 	_layout()
 	var P = sim.P
-	var zn: String = "Mühür Kulesi" if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else sim.town_name())
+	var zn: String = ("Arena" if sim.dg.get("arena", false) else "Mühür Kulesi") if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else sim.town_name())
 	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
@@ -515,7 +515,10 @@ func update_hud() -> void:
 	var fill: StyleBoxFlat = boss_bar.get_theme_stylebox("fill").duplicate()
 	if sim.boss != null:
 		boss_box.visible = true
-		boss_lbl.text = DB.MOBS[sim.boss.type].name + " Lv." + str(sim.boss.lv)
+		boss_lbl.text = String(sim.boss.get("name", DB.MOBS[sim.boss.type].name)) + " Lv." + str(sim.boss.lv)
+		if sim.dg != null and sim.dg.get("arena", false):
+			var at: int = int(ceil(sim.dg.t))
+			boss_lbl.text = "Arena · " + boss_lbl.text + " · %d:%02d" % [at / 60, at % 60]
 		boss_bar.value = 100.0 * sim.boss.hp / sim.boss.maxHp
 		fill.bg_color = Color("#ff4a3a")
 	elif sim.war != null:

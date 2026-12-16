@@ -126,7 +126,7 @@ func in_town(o = null) -> bool:
 # ---------- oyuncu ----------
 func new_player(nm: String, ban: int, cls: int, race := 0, gen := 0) -> Dictionary:
 	return {"name": nm, "ban": ban, "cls": cls, "race": race, "gen": gen, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
-		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "seen": 0.0, "login_d": "", "login_s": 0, "login_c": true, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
+		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "seen": 0.0, "login_d": "", "login_s": 0, "login_c": true, "titles": [], "wbk": 0, "arena": {}, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
 		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
 
@@ -195,6 +195,25 @@ func gear(p: Dictionary) -> Dictionary:
 	for pp in p.get("pets", []):
 		if pp.id == p.get("pet_on", ""):
 			g[pet_def(pp)[2]] += pet_bonus(pp)
+	# takım bonusları
+	var sc := {}
+	for k in p.eq:
+		var it = p.eq[k]
+		if it != null and String(it.get("set", "")) != "":
+			sc[it.set] = int(sc.get(it.set, 0)) + 1
+	for s in sc:
+		if DB.SETS.has(s):
+			for e in DB.SETS[s].b:
+				if sc[s] >= e[0]:
+					for bk in e[1]:
+						g[bk] += e[1][bk]
+	# unvan bonusu
+	var tt: String = String(p.get("title", ""))
+	if tt != "":
+		for u in DB.UNVAN:
+			if u[0] == tt:
+				for bk in u[4]:
+					g[bk] += u[4][bk]
 	return g
 
 func stats(p = null) -> Dictionary:
@@ -484,6 +503,11 @@ func hurt_p(amount: float) -> void:
 	txt(P.x, P.y, int(round(d)), "#ff6b6b")
 	beep(140, .08, "square", .03, -40)
 	ev("phit", {})
+	if P.hp <= 0 and dg != null and dg.get("arena", false):
+		# arenada ölüm yok: yenilgi sayılır, ceza yok
+		P.hp = 1
+		arena_end(false, "Arenada yenildin")
+		return
 	if P.hp <= 0:
 		P.hp = 0
 		P.dead = 3.0
@@ -701,5 +725,7 @@ func rnd_cry() -> String: return "kr_k"
 func roll_item(_lv: int, _boost := 0) -> Dictionary: return {}
 func mk_item(_slot: String, _il: int, _r: int, _cls: int) -> Dictionary: return {}
 func wb_reward(_m: Dictionary) -> void: pass
+func arena_end(_win: bool, _msg := "") -> void: pass
+func upd_arena(_dt: float) -> void: pass
 func mk_item_for(_slot: String, _il: int, _r: int, _cls: int, _race: int) -> Dictionary: return {}
 func fix_item(_it: Dictionary, _p: Dictionary) -> void: pass

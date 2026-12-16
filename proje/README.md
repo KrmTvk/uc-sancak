@@ -2,6 +2,12 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 6.0 (son sürüm)
+
+- **Arena**: 30 yapay zekâ rakiple sıralama. Günde 5 hak, üstündeki 5 rakipten birine meydan oku, yenersen sırasını al. Arenada ölüm ve ceza yok. Arena puanıyla Koruma Muskası, Pet Yemi ve takım parçaları alınır. Köydeki Arena Ustası'yla konuş.
+- **Takımlar**: Bozok için Bozkurt ve Gök, Goblin için Bataklık ve Gölge takımları. 2, 3 ve 4 parça giyince ek güç gelir. Destansı ve Efsanevi eşyaların yarısı takım parçası olarak düşer.
+- **Unvanlar**: 12 unvan (Avcı, Kasap, Boss Avcısı, Dünya Kurtarıcı, Arena Şampiyonu, Ejderavcı…). Takılı unvanın bonusu işler ve adının üstünde görünür. Menü > Başarım.
+
 ## Sürüm 5.1'de yenilikler
 
 - **Günlük giriş takvimi**: art arda gelinen her gün ödül büyür; 7. gün Nadir pet.

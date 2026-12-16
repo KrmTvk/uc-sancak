@@ -97,6 +97,44 @@ const WPN := [
 	[["asa", "Kayın Asa"], ["budakasa", "Budaklı Asa"], ["halkaasa", "Halkalı Asa"], ["elmasasa", "Elmas Asa"], ["buzkristal", "Ayaz Kristali"], ["guneskristal", "Gün Kristali"]],
 	[["karaasa", "Kara Asa"], ["yilanasa", "Yılan Asa"], ["halkaasa", "Bataklık Asası"], ["zehirkristal", "Zehir Kristali"], ["morkristal", "Mor Kristal"], ["ateskristal", "Ateş Kristali"]],
 ]
+## Takımlar: aynı takımdan eşya giydikçe ek güç gelir (2, 3 ve 4 parça).
+## Destansı ve Efsanevi eşyalar takım parçası olarak düşebilir; Arena mağazasında da satılır.
+const SETS := {
+	"kurt": {"n": "Bozkurt Takımı", "w": "Bozkurt", "race": 0, "c": "#f0c850", "b": [[2, {"hpP": 8}], [3, {"atkP": 10}], [4, {"crit": 5}]]},
+	"gok": {"n": "Gök Takımı", "w": "Gök", "race": 0, "c": "#7dd3ff", "b": [[2, {"mp": 12}], [3, {"skp": 12}], [4, {"aspd": 10}]]},
+	"batak": {"n": "Bataklık Takımı", "w": "Bataklık", "race": 1, "c": "#6fd36a", "b": [[2, {"hpP": 8}], [3, {"atkP": 10}], [4, {"ls": 3}]]},
+	"golge": {"n": "Gölge Takımı", "w": "Gölge", "race": 1, "c": "#b48cff", "b": [[2, {"spd": 6}], [3, {"aspd": 10}], [4, {"crit": 5}]]},
+}
+const BON_N := {"hpP": "can", "atkP": "saldırı", "crit": "kritik", "mp": "mana", "skp": "beceri gücü", "aspd": "saldırı hızı", "ls": "can çalma", "spd": "hareket hızı", "gold": "altın", "xp": "XP"}
+
+## Unvanlar: [ad, nasıl alınır, ölçüt, eşik, bonus]. Takılı unvanın bonusu işler ve adının üstünde görünür.
+const UNVAN := [
+	["Avcı", "100 canavar yen", "kills", 100, {"atkP": 2}],
+	["Kasap", "1.000 canavar yen", "kills", 1000, {"atkP": 5}],
+	["Taş Kıran", "20 mühür taşı kır", "stones", 20, {"gold": 5}],
+	["Boss Avcısı", "5 boss yen", "bosses", 5, {"crit": 2}],
+	["Dünya Kurtarıcı", "3 dünya boss'u yen", "wbk", 3, {"hpP": 5}],
+	["Ongun Fatihi", "10 ongun taşı al", "ogc", 10, {"xp": 5}],
+	["Tüccar", "Pazarda 20 eşya sat", "msold", 20, {"gold": 8}],
+	["Pet Dostu", "6 pet edin", "npets", 6, {"spd": 4}],
+	["Usta Basıcı", "Bir eşyayı +9 yap", "maxp", 9, {"atkP": 4}],
+	["Arena Yiğidi", "Arenada ilk 10'a gir", "arena10", 1, {"hpP": 4}],
+	["Arena Şampiyonu", "Arenada 1. sıraya çık", "arena1", 1, {"atkP": 6, "hpP": 6}],
+	["Ejderavcı", "Ana hikâyeyi bitir", "mq", 1, {"atkP": 5, "hpP": 5}],
+]
+
+## Arena: yapay zekâ rakiplerle sıralama. Günde 5 hak; yukarıdaki 5 rakipten birine meydan okunur.
+const ARENA_N := 30
+const ARENA_TICKETS := 5
+const ARENA_TIME := 90.0
+static var ARENA_HP := 5.0
+static var ARENA_ATK := 2.0
+const ARENA_NAMES := ["Turgut", "Aybars", "Kınık", "Sungur", "Tomris", "Ayaz", "Çağrı", "Gökçe", "Bilge", "Erdem", "Tolunay", "Ilgaz",
+	"Kaya", "Oğuz", "Yağmur", "Alpaslan", "Bengü", "Börte", "Kutlu", "Atilla", "Sarp", "Umay", "Kürşat", "Yaşar", "Türkan", "Doruk",
+	"Gubiş", "Zırzır", "Hırlık", "Çıtçıt", "Kıtır", "Fısfıs", "Gırgır", "Zıpır", "Pıtpıt", "Hıhı"]
+## Arena mağazası (arena puanıyla): [ad, puan, tür]
+const ARENA_SHOP := [["Koruma Muskası", 60, "musk"], ["Destansı takım parçası", 150, "set2"], ["Efsanevi takım parçası", 500, "set3"], ["10 Pet Yemi", 40, "yem"]]
+
 ## Günlük giriş takvimi: art arda gelinen her gün ödül büyür; 7. günden sonra başa döner.
 ## g altın (seviyeyle artar), hp/mp iksir, yem, musk Koruma Muskası, sh mühür parçası,
 ## it eşya nadirliği, pet pet nadirliği
@@ -116,6 +154,7 @@ const TALK := {
 	"aktar": ["Kırmızı iksir can, mavi iksir mana!", "Petin acıktıysa yem bende.", "Taze otlar, taze iksirler!", "Yola iksirsiz çıkma."],
 	"pazar": ["Pet arayan var mı? Efsanevisi de var!", "Tezgâhını kur, malını sat!", "Ucuza alır, pahalıya satarım.", "Bugün mallar pek güzel."],
 	"aga": ["Ongunları geri alacağız!", "Yanıma asker al, yolun açık olsun.", "Düşman kapıda, gözünü dört aç.", "Irkımızın onuru senin elinde."],
+	"arena": ["Arenada sıranı yükselt, şan kazan!", "Bugünkü haklarını kullandın mı?", "Şampiyonun unvanı herkesin dilinde.", "Arena puanıyla takım parçası al."],
 	"kule": ["Kulede her kat daha zorlu.", "Mühür Kulesi'ne hazır mısın?", "Kapı yalnız yiğitlere açılır."],
 	"amb": ["Bugün hava pek güzel.", "Duydun mu? Taşlar yine kıpırdıyor.", "Ormanda kurt sesleri var.", "Gece dışarı çıkma, canavarlar azar.",
 		"Pazarda yeni petler varmış!", "Ongun taşları bizim olmalı.", "Kül Ejderi uyanmış diyorlar…", "Oto av açıp dinlenen avcılar var, hey gidi!"],
@@ -238,7 +277,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "5.1"
+const VERSION := "6.0"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.

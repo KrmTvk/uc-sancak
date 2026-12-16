@@ -273,6 +273,44 @@ func _init() -> void:
 		sim.kill_mob(wbm)
 		check("wb reward", String(sim.wb.st) == "idle" and sim.drops.size() > nd0 + 8, sim.drops.size() - nd0)
 	sim.events.clear()
+	# takım bonusu
+	var hp0: float = sim.stats().maxHp
+	for sl in ["zir", "kas"]:
+		var si: Dictionary = sim.mk_item_for(sl, 1, 0, P.cls, P.race)
+		si.base = 0
+		si.def = 0
+		Sim.set_item(si, P.race, "kurt" if P.race == 0 else "batak")
+		P.eq[sl] = si
+	check("set bonus 2pc", sim.stats().g.hpP >= 8.0, sim.stats().g.hpP)
+	# unvan
+	P.kills = maxi(P.kills, 150)
+	sim.title_check()
+	check("title unlock", "Avcı" in P.titles)
+	sim.act("tit:Avcı")
+	check("title bonus", P.title == "Avcı" and sim.stats().g.atkP >= 2.0)
+	# arena
+	sim.arena_init()
+	check("arena ladder", P.arena.lad.size() == DB.ARENA_N + 1 and sim.arena_rank() == DB.ARENA_N + 1)
+	var ar: Dictionary = sim.act("arena:3")
+	check("arena range", not sim.dg, ar)
+	sim.act("arena:" + str(DB.ARENA_N - 1))
+	check("arena enter", sim.dg != null and sim.dg.get("arena", false) and sim.boss != null)
+	sim.boss.hp = 0
+	sim.boss.dead = true
+	for i in 3:
+		sim.update(1.0 / 30.0)
+	check("arena win", sim.dg == null and sim.arena_rank() == DB.ARENA_N and int(P.arena.ap) > 0, [sim.arena_rank(), P.arena.ap])
+	sim.act("arena:" + str(DB.ARENA_N - 2))
+	P.hp = 1
+	P.ivt = 0.0
+	P.dash = null
+	sim.hurt_p(99999)
+	check("arena lose no death", sim.dg == null and P.dead <= 0 and sim.arena_rank() == DB.ARENA_N)
+	P.arena.ap = 1000
+	var ni: int = P.inv.size()
+	sim.act("ashop:2")
+	check("arena shop set", P.inv.size() == ni + 1 and P.inv[-1].has("set") and int(P.inv[-1].r) == 3, P.inv[-1].get("name", ""))
+	sim.events.clear()
 	# oto av: köy dışında en yakın canavara yürüyüp öldürmeli
 	P.x = DB.CX + 900
 	P.y = DB.CY - 300
