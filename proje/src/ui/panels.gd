@@ -448,9 +448,9 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	out.append({"h3": "Oyun"})
 	if conf:
 		out.append({"p": c("#ff8a8a", "Karakterin ve tüm ilerlemen silinecek. Emin misin?")})
-		out.append({"acts": [btn("Ana menüye dön", "home:1"), btn("Evet, karakteri sil", "cfg:reset2", true, true)]})
+		out.append({"acts": [btn("Karakter seçimine dön", "home:1"), btn("Evet, karakteri sil", "cfg:reset2", true, true)]})
 	else:
-		out.append({"acts": [btn("Ana menüye dön", "home:1"), btn("Karakteri sil", "cfg:reset")]})
+		out.append({"acts": [btn("Karakter seçimine dön", "home:1"), btn("Karakteri sil", "cfg:reset")]})
 	out.append({"p": "Üç Sancak · Sürüm " + DB.VERSION})
 	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). Çizimler Liberated Pixel Cup (LPC) topluluğundan; ayrıntılı liste oyun klasöründeki CREDITS_2D.txt dosyasında. Karakterler: Universal LPC Spritesheet Character Generator (CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0) - Stephen Challener (Redshrike), Johannes Sjölund (wulax), bluecarrot16, Benjamin K. Smith (BenCreating), ElizaWy, JaidynReiman, Matthew Krohn ve diğerleri. Zemin, ağaç, kaya, ev ve eşyalar: LPC Revised, Eliza Wyatt, Lanea Zimmerman (Sharm), Hyptosis ve diğerleri (OGA-BY 3.0). Su, lav ve çadır: Source of Tales (CC-BY-SA 3.0). Kurt: Stephen Challener ve William Thompson (CC-BY 3.0).[/font_size]"})
 	return out

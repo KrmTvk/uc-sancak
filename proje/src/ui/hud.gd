@@ -7,6 +7,9 @@ signal cmd(c: Dictionary)
 signal ui_act(a: String)
 signal start_new(nm: String, ban: int, cls: int, race: int, gen: int)
 signal start_continue
+signal slot_play(i: int)
+signal slot_del(i: int)
+signal slot_new
 signal chat_send(text: String, ch: String)
 
 const OverlayScript := preload("res://src/ui/overlay.gd")
@@ -65,6 +68,10 @@ var pv: Control
 var pv_t := 0.0
 var sel_cls = 0
 var confirm_new = false
+var sel_screen: Control
+var sel_list: VBoxContainer
+var sel_new_btn: Button
+var sel_v: VBoxContainer
 var icons = {}
 var edit_nodes = {}
 var bag_new := false
@@ -100,6 +107,7 @@ func build(s: Sim, v: GameView) -> void:
 	pad.cmd.connect(func(c): cmd.emit(c))
 	_build_panel()
 	_build_start()
+	_build_select()
 
 # ---------- tema ----------
 func _sb(bg: Color, border := Color(0, 0, 0, 0), r := 10, bw := 0, pad_ := 10) -> StyleBoxFlat:
@@ -462,6 +470,8 @@ func set_playing(on: bool) -> void:
 		tip_box.visible = false
 		toast_lbl.text = ""
 	start_screen.visible = not on
+	if on:
+		sel_screen.visible = false
 
 func update_hud() -> void:
 	if sim.P == null:
@@ -875,6 +885,7 @@ func _build_start() -> void:
 	go_btn.custom_minimum_size.y = 50
 	go_btn.pressed.connect(_on_go)
 	v.add_child(go_btn)
+	v.move_child(go_btn, cont_btn.get_index())
 	var f = Label.new()
 	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · LPC çizimleri (CC-BY-SA, OGA-BY)"
 	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -971,18 +982,18 @@ func _render_opts() -> void:
 
 ## Seçilen ırk, cinsiyet ve sınıfın yürüyen önizlemesi (silahıyla birlikte).
 func _draw_preview() -> void:
-	var nm: String = sheet_name(sel_cls, sel_race, sel_gen)
+	draw_char(pv, sel_cls, sel_race, sel_gen, DB.def_wpn(sel_cls, sel_race), 1 + int(pv_t * 9.0) % 8, [2, 3, 0, 1][int(pv_t / 2.6) % 4], 2.0)
+
+## Bir kontrolün içine karakteri (silahıyla) çizer; seçim ve oluşturma ekranında kullanılır.
+static func draw_char(ctl: Control, cls: int, race: int, gen: int, vis: String, fr: int, d: int, sc: float) -> void:
+	var nm: String = sheet_name(cls, race, gen)
 	if not Sheets.chars.has(nm):
 		return
-	var w: Array = DB.WPN[sel_cls * 2 + sel_race][0]
-	var fr: int = 1 + int(pv_t * 9.0) % 8
-	var d: int = [2, 3, 0, 1][int(pv_t / 2.6) % 4]
-	var sc := 2.0
-	var base := Vector2(pv.size.x / 2, pv.size.y - 8)
-	pv.draw_set_transform(base + Vector2(0, 2), 0, Vector2(1, .4))
-	pv.draw_circle(Vector2.ZERO, 22, Color(0, 0, 0, .3))
-	pv.draw_set_transform(Vector2.ZERO)
-	var ws = Sheets.wpn(w[0])
+	var base := Vector2(ctl.size.x / 2, ctl.size.y - 8)
+	ctl.draw_set_transform(base + Vector2(0, 2), 0, Vector2(1, .4))
+	ctl.draw_circle(Vector2.ZERO, 11 * sc, Color(0, 0, 0, .3))
+	ctl.draw_set_transform(Vector2.ZERO)
+	var ws = Sheets.wpn(vis)
 	var layers := []
 	if ws != null and ws.anims.has("walk_b"):
 		layers.append([ws.tex, ws.anims.walk_b])
@@ -993,8 +1004,115 @@ func _draw_preview() -> void:
 		var a: Dictionary = L[1]
 		var src := Rect2(a.x + mini(fr, int(a.n) - 1) * a.w, a.y + d * a.h, a.w, a.h)
 		var dst := Rect2(base - Vector2(a.ax, a.ay) * sc, Vector2(a.w, a.h) * sc)
-		pv.draw_texture_rect_region(L[0], dst, src, Color(1, 1, 1), false)
+		ctl.draw_texture_rect_region(L[0], dst, src, Color(1, 1, 1), false)
 	# pelerin (anahtar rengi) yerine sancak rengi: önizlemede gölge olarak kalır
+
+# ---------- karakter seçim ekranı ----------
+func _build_select() -> void:
+	sel_screen = Control.new()
+	sel_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sel_screen.visible = false
+	root.add_child(sel_screen)
+	var bg = ColorRect.new()
+	bg.color = Color(.05, .03, .08, .55)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sel_screen.add_child(bg)
+	var sc = ScrollContainer.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sel_screen.add_child(sc)
+	var cc = CenterContainer.new()
+	cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.add_child(cc)
+	var card = PanelContainer.new()
+	cc.add_child(card)
+	sel_v = VBoxContainer.new()
+	sel_v.add_theme_constant_override("separation", 10)
+	sel_v.custom_minimum_size.x = 520
+	card.add_child(sel_v)
+	var t = Label.new()
+	t.text = "Üç Sancak"
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 34)
+	t.add_theme_color_override("font_color", Color("#ffd8a8"))
+	sel_v.add_child(t)
+	var st = Label.new()
+	st.text = "Karakterini seç"
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st.add_theme_font_size_override("font_size", 16)
+	st.modulate = Color(1, 1, 1, .8)
+	sel_v.add_child(st)
+	sel_list = VBoxContainer.new()
+	sel_list.add_theme_constant_override("separation", 8)
+	sel_v.add_child(sel_list)
+	sel_new_btn = Button.new()
+	sel_new_btn.custom_minimum_size.y = 50
+	sel_new_btn.pressed.connect(func(): slot_new.emit())
+	sel_v.add_child(sel_new_btn)
+	root.get_viewport().size_changed.connect(func():
+		if sel_v != null:
+			sel_v.custom_minimum_size.x = minf(520, root.get_viewport_rect().size.x - 30))
+
+## entries: [{"slot", "name", "lv", "race", "cls", "gen", "ban", "vis"}]
+func show_select(entries: Array, max_slots: int) -> void:
+	start_screen.visible = false
+	sel_screen.visible = true
+	sel_v.custom_minimum_size.x = minf(520, root.get_viewport_rect().size.x - 30)
+	for c in sel_list.get_children():
+		c.queue_free()
+	for e in entries:
+		var row = PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _sb(Color("#1d1428"), Color(DB.RACES[int(e.race)].col).darkened(.2), 12, 2, 8))
+		var hb = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		row.add_child(hb)
+		var p = Control.new()
+		p.custom_minimum_size = Vector2(70, 84)
+		p.material = Sheets.key_mat(Color(DB.BANNERS[int(e.ban)].col))
+		var ec: Dictionary = e
+		p.draw.connect(func(): draw_char(p, int(ec.cls), int(ec.race), int(ec.gen), String(ec.vis), 0, 2, 1.4))
+		hb.add_child(p)
+		var tv = VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_child(tv)
+		var nl = Label.new()
+		nl.text = String(e.name)
+		nl.add_theme_font_size_override("font_size", 19)
+		nl.add_theme_color_override("font_color", Color("#fff1dc"))
+		tv.add_child(nl)
+		var il = Label.new()
+		il.text = "Lv.%d %s · %s" % [int(e.lv), DB.title(int(e.race), int(e.cls), int(e.gen)), DB.RACES[int(e.race)].name]
+		il.add_theme_font_size_override("font_size", 13)
+		il.add_theme_color_override("font_color", Color(DB.RACES[int(e.race)].col).lightened(.2))
+		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(il)
+		var bv = VBoxContainer.new()
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		hb.add_child(bv)
+		var pb = Button.new()
+		pb.text = "Oyna"
+		pb.theme_type_variation = "BtnP"
+		pb.custom_minimum_size = Vector2(92, 44)
+		var si: int = int(e.slot)
+		pb.pressed.connect(func(): slot_play.emit(si))
+		bv.add_child(pb)
+		var db = Button.new()
+		db.text = "Sil"
+		db.custom_minimum_size = Vector2(92, 32)
+		db.add_theme_font_size_override("font_size", 13)
+		db.pressed.connect(func():
+			if db.text == "Sil":
+				db.text = "Emin misin?"
+				db.add_theme_color_override("font_color", Color("#ff8a8a"))
+			else:
+				slot_del.emit(si))
+		bv.add_child(db)
+		sel_list.add_child(row)
+	var full: bool = entries.size() >= max_slots
+	sel_new_btn.disabled = full
+	sel_new_btn.text = ("En fazla %d karakter: yeni açmak için birini sil" % max_slots) if full else "+ Yeni karakter oluştur"
 
 static func sheet_name(cls: int, race: int, gen: int) -> String:
 	return DB.CLASSES[cls].id + "_" + DB.RACES[race].sk + ("f" if gen == 1 else "m")
@@ -1008,19 +1126,18 @@ func _fit_start() -> void:
 func setup_start(save_info: String, loading := false) -> void:
 	_fit_start()
 	confirm_new = false
+	sel_screen.visible = false
+	start_screen.visible = true
 	cont_btn.visible = save_info != "" and not loading
-	cont_btn.text = save_info
+	cont_btn.text = "← Karakterlerim"
+	cont_btn.theme_type_variation = ""
 	go_btn.disabled = loading
-	go_btn.text = "Modeller yükleniyor…" if loading else ("Yeni karakterle başla" if save_info != "" else "Oyuna başla")
-	go_btn.theme_type_variation = "" if save_info != "" else "BtnP"
+	go_btn.text = "Modeller yükleniyor…" if loading else "Oyuna başla"
+	go_btn.theme_type_variation = "BtnP"
+	name_in.text = DB.NAMES.pick_random()
 	_render_opts()
 
 func _on_go() -> void:
-	if cont_btn.visible and not confirm_new:
-		confirm_new = true
-		go_btn.text = "Eski kayıt silinecek. Yine de başla"
-		go_btn.theme_type_variation = "BtnP"
-		return
 	var nm = name_in.text.strip_edges().substr(0, 12)
 	if nm == "":
 		nm = DB.NAMES.pick_random()

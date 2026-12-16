@@ -2,7 +2,9 @@ extends Node
 ## Ana düğüm: mantığı (Sim), 2D görüntüyü (GameView), arayüzü (Hud) ve sesi (Synth) bağlar.
 ## Klavye ve dokunmatik girdiyi komutlara çevirir; kayıt ve ayarları saklar.
 
-const SAVE_PATH := "user://ucsancak.save"
+const SAVE_PATH := "user://ucsancak.save"   # eski tek kayıt (ilk açılışta 0. yuvaya taşınır)
+const SLOT_PATH := "user://ucsancak_%d.save"
+const MAX_SLOTS := 4
 const CFG_PATH := "user://ucsancak.cfg"
 
 var sim: Sim
@@ -30,6 +32,7 @@ var world_vp: SubViewport
 var world_rect: TextureRect
 var world_mat: ShaderMaterial
 var _autosave_t := 0.0
+var cur_slot := 0
 
 ## Telefonda arayüz daha büyük olsun: kısa kenar 400 birim (bilgisayarda 640).
 func _ui_scale() -> void:
@@ -131,47 +134,120 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		# tarayıcıdan kalıcı depolama iste (iOS'ta ana ekran uygulamasının kaydı silinmesin)
 		JavaScriptBridge.eval("try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}")
-	# kayıt varsa karakter ekranını atlayıp doğrudan oyuna gir
-	var sv = _load_save()
-	if sv != null:
-		sim.start_game(sv.p, sv)
-		_begin()
+	hud.slot_play.connect(_on_slot_play)
+	hud.slot_del.connect(_on_slot_del)
+	hud.slot_new.connect(func(): hud.setup_start("1"))
+	_migrate_old_save()
+	cur_slot = clampi(int(cfg.get("slot", 0)), 0, MAX_SLOTS - 1)
+	# tek karakter varsa doğrudan oyuna gir; birden çoksa seçim ekranı; hiç yoksa oluşturma
+	var sl := _slots()
+	if sl.size() == 1:
+		_on_slot_play(int(sl[0].slot))
 	else:
-		hud.setup_start("")
+		_show_menu()
 
 # ---------- kayıt ----------
 ## Kayıt iki yerde tutulur: oyun dosyası ve (tarayıcıda) localStorage yedeği.
 ## localStorage hemen yazılır; uygulama aniden kapansa bile son kayıt kaybolmaz.
 ## Açılışta ikisinden daha yeni olanı kullanılır.
-func _load_save():
+func _read(path: String, key: String):
 	var s = null
-	if FileAccess.file_exists(SAVE_PATH):
-		var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if FileAccess.file_exists(path):
+		var f = FileAccess.open(path, FileAccess.READ)
 		if f != null:
 			s = f.get_var()
 	if not Sim.valid_save(s):
 		s = null
 	if OS.has_feature("web"):
-		var b64 = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('ucs_save')||''}catch(e){return ''}})()", true)
+		var b64 = JavaScriptBridge.eval("(function(){try{return localStorage.getItem('" + key + "')||''}catch(e){return ''}})()", true)
 		if b64 is String and b64 != "":
 			var w = Marshalls.base64_to_variant(b64)
 			if Sim.valid_save(w) and (s == null or float(w.get("ts", 0)) > float(s.get("ts", 0))):
 				s = w
 	return s
 
-func _write_save(d: Dictionary) -> void:
+func _load_slot(i: int):
+	return _read(SLOT_PATH % i, "ucs_save_%d" % i)
+
+func _load_save():
+	return _load_slot(cur_slot)
+
+func _write_slot(i: int, d: Dictionary) -> void:
 	d["ts"] = Time.get_unix_time_from_system()
-	var f = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f = FileAccess.open(SLOT_PATH % i, FileAccess.WRITE)
 	if f:
 		f.store_var(d)
 		f.close()
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("try{localStorage.setItem('ucs_save','" + Marshalls.variant_to_base64(d) + "')}catch(e){}")
+		JavaScriptBridge.eval("try{localStorage.setItem('ucs_save_%d','" % i + Marshalls.variant_to_base64(d) + "')}catch(e){}")
+
+func _write_save(d: Dictionary) -> void:
+	_write_slot(cur_slot, d)
+
+func _wipe_slot(i: int) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SLOT_PATH % i))
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try{localStorage.removeItem('ucs_save_%d')}catch(e){}" % i)
 
 func _wipe_save() -> void:
+	_wipe_slot(cur_slot)
+
+## Eski tek kaydı (ve tarayıcı yedeğini) ilk boş yuvaya taşır.
+func _migrate_old_save() -> void:
+	var old = _read(SAVE_PATH, "ucs_save")
+	if old == null:
+		return
+	var i := _free_slot()
+	if i < 0:
+		i = 0
+	_write_slot(i, old)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("try{localStorage.removeItem('ucs_save')}catch(e){}")
+	cfg["slot"] = i
+	_save_cfg()
+
+## Kayıtlı karakterler: [{"slot", "name", "lv", ...}]
+func _slots() -> Array:
+	var out := []
+	for i in MAX_SLOTS:
+		var s = _load_slot(i)
+		if s == null:
+			continue
+		var p: Dictionary = s.p
+		var w = p.get("eq", {}).get("sil")
+		out.append({"slot": i, "name": p.name, "lv": int(p.lv), "race": int(p.get("race", 0)), "cls": int(p.cls), "gen": int(p.get("gen", 0)),
+			"ban": int(p.ban), "vis": String(w.get("vis", "")) if w is Dictionary and w.get("vis", "") != "" else DB.def_wpn(int(p.cls), int(p.get("race", 0)))})
+	return out
+
+func _free_slot() -> int:
+	for i in MAX_SLOTS:
+		if _load_slot(i) == null:
+			return i
+	return -1
+
+## Ana menü: karakter varsa seçim ekranı, yoksa oluşturma ekranı.
+func _show_menu() -> void:
+	var sl := _slots()
+	if sl.is_empty():
+		hud.setup_start("")
+	else:
+		hud.show_select(sl, MAX_SLOTS)
+
+func _on_slot_play(i: int) -> void:
+	var s = _load_slot(i)
+	if s == null:
+		_show_menu()
+		return
+	cur_slot = i
+	cfg["slot"] = i
+	_save_cfg()
+	sim.start_game(s.p, s)
+	_begin()
+
+func _on_slot_del(i: int) -> void:
+	_wipe_slot(i)
+	_show_menu()
 
 func save() -> void:
 	if sim.P == null:
@@ -210,15 +286,16 @@ func _apply_sound() -> void:
 
 # ---------- başlat ----------
 func _on_start_new(nm: String, ban: int, cls: int, race := 0, gen := 0) -> void:
+	var fs := _free_slot()
+	if fs >= 0:
+		cur_slot = fs
+	cfg["slot"] = cur_slot
+	_save_cfg()
 	sim.start_game(sim.new_player(nm, ban, cls, race, gen))
 	_begin()
 
 func _on_continue() -> void:
-	var s = _load_save()
-	if s == null:
-		return
-	sim.start_game(s.p, s)
-	_begin()
+	_show_menu()
 
 func _is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
@@ -276,7 +353,7 @@ func _to_start() -> void:
 	hud.close_panel()
 	sim.to_start()
 	hud.set_playing(false)
-	hud.setup_start(_save_info())
+	_show_menu()
 
 # ---------- döngü ----------
 func _process(delta: float) -> void:
@@ -609,7 +686,7 @@ func _on_ui(a: String) -> void:
 					hud.close_panel()
 					sim.to_start()
 					hud.set_playing(false)
-					hud.setup_start("")
+					_show_menu()
 					return
 				_:
 					cfg[p[1]] = not cfg.get(p[1], true)
@@ -639,11 +716,17 @@ func _on_ui(a: String) -> void:
 			var txt = hud.edit_text("imp").strip_edges()
 			var s = Marshalls.base64_to_variant(txt) if txt != "" else null
 			if Sim.valid_save(s):
-				_write_save(s)
+				var fs := _free_slot()
+				if fs < 0:
+					_render({"msg": "Karakter yuvaları dolu (en fazla %d). Önce birini sil." % MAX_SLOTS, "ok": false})
+					return
+				save()
+				_write_slot(fs, s)
+				net.disconnect_net()
 				hud.close_panel()
 				sim.to_start()
 				hud.set_playing(false)
-				hud.setup_start(_save_info())
+				_show_menu()
 				return
 			_render({"msg": "Kod geçersiz", "ok": false})
 			return
