@@ -51,16 +51,16 @@ func _layout() -> void:
 		buttons.append({"id": "hp", "c": Vector2(s.x - 30, ay - 170), "r": 24.0})
 		buttons.append({"id": "mp", "c": Vector2(s.x - 30, ay - 226), "r": 24.0})
 	else:
-		buttons.append({"id": "hp", "c": Vector2(ax - 190, ay + 34), "r": 25.0})
-		buttons.append({"id": "mp", "c": Vector2(ax - 190, ay - 28), "r": 25.0})
+		buttons.append({"id": "hp", "c": Vector2(ax - 178, ay - 44), "r": 25.0})
+		buttons.append({"id": "mp", "c": Vector2(ax - 178, ay - 106), "r": 25.0})
 	# oto av (becerileri de kullanır): saldırı kümesinin sol üstünde
 	var oy: float = ay - (168 if portrait else 150)
-	var ox: float = ax - (126 if portrait else 214)
+	var ox: float = ax - (126 if portrait else 252)
 	buttons.append({"id": "aav", "c": Vector2(ox, oy), "r": 25.0})
 	var ca = sim.cur_action() if sim != null else null
 	if ca != null:
 		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
-		var cy: float = ay - (290 if portrait else 186)
+		var cy: float = ay - (290 if portrait else 164)
 		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - (70 if portrait else 16), cy), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
 	if lefty:
 		for b in buttons:

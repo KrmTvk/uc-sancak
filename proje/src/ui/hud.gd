@@ -544,8 +544,13 @@ func _layout() -> void:
 	var qw = minf(250, s.x - 150)
 	quest_lbl.custom_minimum_size.x = qw
 	quest_box.size.x = qw + 12
-	var by = quest_box.position.y + quest_box.size.y + 6
 	var bw = minf(380, s.x - 140) if portrait else minf(420, s.x - 640)
+	if pad.lefty and not portrait:
+		# solak yatay: savaş tuşları solda, görev kutusu sağ üstte haritanın yanına geçer
+		quest_box.position = Vector2(s.x - 134 - quest_box.size.x, (12.0 + boss_box.size.y + 6) if boss_box.visible else 8.0)
+	else:
+		quest_box.position = Vector2(8, 96)
+	var by = quest_box.position.y + quest_box.size.y + 6
 	boss_box.position = Vector2((s.x - bw) / 2 - (30 if portrait else 0), by if portrait else 12.0)
 	boss_box.size.x = bw
 	toast_lbl.position = Vector2(20, s.y * .24)
