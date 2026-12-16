@@ -18,9 +18,9 @@ const BANNERS := [
 ## Irklar: her ırkın ayrı köyü var; ongun taşları için birbirleriyle savaşırlar.
 const RACES := [
 	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Bozkırın kurt soylu boyu", "pl": "Bozoklar",
-		"g": ["Bozkurt", "Dişi Kurt"], "sk": "b"},
+		"sk": "b"},
 	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Bataklığın kurnaz yeşilleri", "pl": "Goblinler",
-		"g": ["Gob Bey", "Gob Hatun"], "sk": "g"},
+		"sk": "g"},
 ]
 const OBA_D := 1350.0
 const OBA_R := 330.0
@@ -226,6 +226,20 @@ const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], [
 const CLAN_COST := 5000
 
 const VERSION := "5.0"
+
+## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
+## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
+const TITLES := [
+	[[["Alpagut", "Eski Türkçede cesur savaşçı, kahraman"], ["Alp Hatun", "Alp: yiğit savaşçı · Hatun: soylu kadın"]],
+		[["Mergen", "Türk dillerinde usta okçu, keskin nişancı"], ["Yaylı Kız", "Yaylı: yay ve okla silahlanmış kişi"]],
+		[["Kam", "Eski Türkçede şaman"], ["Udagan", "Kadın şaman"]]],
+	[[["Karakoncolos", "Kışın ormandan çıkan yaban adam"], ["Albastı", "Alkarısı: korkulan dişi varlık"]],
+		[["Arçura", "Ormanda insanlara oyun eden varlık"], ["Çarşamba Karısı", "Çarşamba gecesi ortaya çıkan varlık"]],
+		[["Gulyabani", "Gece yolcuları yolundan eden yaratık"], ["Cadı", "Büyü yapan kadın"]]],
+]
+
+static func title(race: int, cls: int, gen: int) -> String:
+	return TITLES[clampi(race, 0, 1)][clampi(cls, 0, 2)][clampi(gen, 0, 1)][0]
 
 ## Karakter atlası adı: sınıf_ırkcinsiyet (ör. akinci_bm, simya_gf)
 static func sheet(cls: int, race: int, gen: int) -> String:

@@ -60,6 +60,7 @@ var sel_ban = 0
 var sel_race = 0
 var sel_gen = 0
 var gen_row: HBoxContainer
+var title_lbl: Label
 var pv: Control
 var pv_t := 0.0
 var sel_cls = 0
@@ -185,7 +186,7 @@ class Status extends Control:
 		var w = font.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 		draw_string(font, c + Vector2(-w / 2, 8), ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 		var xf: float = float(P.xp) / U.xp_need(P.lv)
-		var nm: String = P.name + " · " + DB.CLASSES[P.cls].name + " · " + ("%.1f" % (xf * 100)) + "%"
+		var nm: String = P.name + " · " + DB.title(P.race, P.cls, P.gen) + " · " + ("%.1f" % (xf * 100)) + "%"
 		draw_string_outline(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, .7))
 		draw_string(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 		var bw = size.x - 70
@@ -854,6 +855,11 @@ func _build_start() -> void:
 	tv.add_child(name_in)
 	gen_row = HBoxContainer.new()
 	tv.add_child(gen_row)
+	title_lbl = Label.new()
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.add_theme_font_size_override("font_size", 12)
+	title_lbl.modulate = Color(1, 1, 1, .75)
+	tv.add_child(title_lbl)
 	race_row = HBoxContainer.new()
 	v.add_child(race_row)
 	cls_row = HBoxContainer.new()
@@ -931,12 +937,14 @@ func _render_opts() -> void:
 		c.queue_free()
 	var rcg: Dictionary = DB.RACES[sel_race]
 	for i in 2:
-		var gb = _opt(rcg.g[i], "Erkek" if i == 0 else "Kız", i == sel_gen, Color(rcg.col), "")
+		var gb = _opt(DB.title(sel_race, sel_cls, i), "Erkek" if i == 0 else "Kız", i == sel_gen, Color(rcg.col), "")
 		gb.custom_minimum_size.y = 62
 		gb.pressed.connect(func():
 			sel_gen = i
 			_render_opts())
 		gen_row.add_child(gb)
+	var tt: Array = DB.TITLES[sel_race][sel_cls][sel_gen]
+	title_lbl.text = tt[0] + ": " + tt[1]
 	for c in ban_row.get_children():
 		c.queue_free()
 	for c in cls_row.get_children():

@@ -553,7 +553,7 @@ func upd_war(dt: float) -> void:
 				var a = U.rnd(0, TAU)
 				var cl = U.ri(0, 2)
 				mk_mob("asker", wp.x + cos(a) * 260, wp.y + sin(a) * 260, maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "war": 1, "race": 1 - int(P.race), "ban": bi, "cls": cl,
-					"ranged": cl != 0, "state": "chase", "name": DB.BANNERS[bi].name.split(" ")[0] + " " + DB.CLASSES[cl].poss})
+					"ranged": cl != 0, "state": "chase", "name": DB.BANNERS[bi].name.split(" ")[0] + " " + DB.title(1 - int(P.race), cl, 0)})
 	var en = 0
 	for m in mobs:
 		if m.war and m.hp > 0 and not m.dead and U.dist(m, wp) < 150:
@@ -902,14 +902,14 @@ func _og_lv(o: Dictionary) -> int:
 	return clampi(P.lv + 1, L[0], L[1] + 2)
 
 func _og_soldiers(o: Dictionary, race: int, n: int, key: String, R: float) -> void:
-	var names := ["Bekçisi", "Okçusu", "Büyücüsü"]
 	for i in n:
 		var a := i * TAU / n + randf() * .5
 		var cl := 1 if i % 3 == 1 else U.ri(0, 2)
 		var x: float = o.x + cos(a) * R
 		var y: float = o.y + sin(a) * R * .8
-		var m = mk_mob("asker", x, y, _og_lv(o), {"race": race, "gen": randi() % 2, "ban": U.ri(0, 2), "cls": cl, "ranged": cl != 0,
-			"name": DB.RACES[race].name + " " + names[cl]})
+		var gn := randi() % 2
+		var m = mk_mob("asker", x, y, _og_lv(o), {"race": race, "gen": gn, "ban": U.ri(0, 2), "cls": cl, "ranged": cl != 0,
+			"name": DB.title(race, cl, gn)})
 		m[key] = int(o.id)
 		m.hx = o.x + cos(a) * 60
 		m.hy = o.y + sin(a) * 50

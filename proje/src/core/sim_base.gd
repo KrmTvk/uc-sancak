@@ -369,7 +369,7 @@ func spawn_raid() -> void:
 	for i in 3:
 		var cl = 1 if i == 2 else U.ri(0, 2)
 		mk_mob("asker", x + U.rnd(-50, 50), y + U.rnd(-50, 50), maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "ban": bi, "cls": cl, "ranged": cl != 0, "state": "chase", "race": 1 - int(P.race),
-			"name": bn.name.split(" ")[0] + " " + DB.CLASSES[cl].poss})
+			"name": bn.name.split(" ")[0] + " " + DB.title(1 - int(P.race), cl, 0)})
 	toast(bn.name + " baskını!", bn.col)
 	log_("Rakip sancak askerleri geliyor")
 	beep(220, .4, "square", .05, 120)

@@ -4,7 +4,7 @@
 
 ## Sürüm 5.0'da yenilikler
 
-- **Bozok ve Goblin ırkları**, her ırkta **Kız/Erkek** (Bozok: Bozkurt / Dişi Kurt, Goblin: Gob Bey / Gob Hatun) ve **Savaşçı, Okçu, Büyücü** sınıfları. 12 görünümün her biri farklı: Savaşçı ağır zırhlı ve iri, Okçu çevik ve hafif, Büyücü uzun cüppeli ve şapkalı.
+- **Bozok ve Goblin ırkları**, her ırkta **Kız/Erkek** ve **Savaşçı, Okçu, Büyücü** sınıfları. Her ırk, sınıf ve cinsiyetin kendi unvanı var. Bozok adları eski Türkçeden ve Türk inanç geleneğinden: Alpagut / Alp Hatun (savaşçı), Mergen / Yaylı Kız (okçu), Kam / Udagan (büyücü). Goblin adları Türk halk inançlarındaki yaratıklardan: Karakoncolos / Albastı, Arçura / Çarşamba Karısı, Gulyabani / Cadı. 12 görünümün her biri farklı: Savaşçı ağır zırhlı ve iri, Okçu çevik ve hafif, Büyücü uzun cüppeli ve şapkalı.
 - **30 silah görünümü**: her ırk ve sınıfın kendi kılıçları, baltaları, yayları ve asaları. Elindeki silah karakterin üstünde görünür.
 - **Nadirlik**: Normal, Nadir, Destansı, Efsanevi. Efsanevi eşya Normal'in 10 katı güçlüdür, değeri de ona göredir.
 - **Eşya basma (+1…+9)**: her + gücü artırır. Nadir ve üstü eşya başarısız olursa yanar ve çantadan silinir; Koruma Muskası bir kez korur.

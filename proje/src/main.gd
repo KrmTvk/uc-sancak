@@ -150,7 +150,7 @@ func _save_info() -> String:
 	var s = _load_save()
 	if s == null:
 		return ""
-	return "Devam et: %s, Lv.%d %s" % [s.p.name, int(s.p.lv), DB.CLASSES[int(s.p.cls)].name]
+	return "Devam et: %s, Lv.%d %s" % [s.p.name, int(s.p.lv), DB.title(int(s.p.get("race", 0)), int(s.p.cls), int(s.p.get("gen", 0)))]
 
 func _load_cfg() -> void:
 	if FileAccess.file_exists(CFG_PATH):

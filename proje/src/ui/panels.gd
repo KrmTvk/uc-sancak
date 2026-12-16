@@ -370,7 +370,7 @@ static func _stats(sim: Sim) -> Array:
 		["Ongunlar", str(sim.og_count()) + " / " + str(sim.ong.size()) + " ırkının (+%" + str(int(round(sim.og_count() * DB.ONGUN_B * 100))) + " XP ve altın) · ele geçirdiğin " + str(int(P.get("ogc", 0)))],
 		["Can", st.maxHp], ["Mana", st.maxMp], ["Saldırı", int(round(st.atk))], ["Hasar azaltma", "%" + str(int(round((1 - st.dr) * 100)))], ["Kritik", "%" + str(int(round(st.crit * 100)))],
 		["Saldırı hızı", "+%" + str(int(round((cl.cd / st.cd - 1) * 100)))], ["Beceri gücü", "+%" + str(int(round((st.skm - 1) * 100)))], ["Can çalma", "%" + str(int(st.g.ls))],
-		["XP / altın bonusu", "+%" + str(int(st.g.xp)) + " / +%" + str(int(st.g.gold))], ["Irk / cinsiyet", DB.RACES[P.race].name + " · " + DB.RACES[P.race].g[P.gen]], ["Kırılan taş", P.stones],
+		["XP / altın bonusu", "+%" + str(int(st.g.xp)) + " / +%" + str(int(st.g.gold))], ["Irk / unvan", DB.RACES[P.race].name + " · " + DB.title(P.race, P.cls, P.gen) + " (" + DB.CLASSES[P.cls].name + ")"], ["Kırılan taş", P.stones],
 		["Yenilen canavar / boss", U.fmt(P.kills) + " / " + str(P.bosses)], ["Unvan", P.title if P.title != "" else "Henüz yok"], ["Ana hikâye", str(mini(sim.mq.i, DB.MQ.size())) + " / " + str(DB.MQ.size())],
 		["Bölge hakimiyeti", "%" + str(int(sim.control))]]
 	for r in rows:
