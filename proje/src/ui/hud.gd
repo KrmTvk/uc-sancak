@@ -741,7 +741,7 @@ func _build_start() -> void:
 	go_btn.pressed.connect(_on_go)
 	v.add_child(go_btn)
 	var f = Label.new()
-	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · KayKit modelleri (CC0)"
+	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · LPC çizimleri (CC-BY-SA, OGA-BY)"
 	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	f.add_theme_font_size_override("font_size", 12)
 	f.modulate.a = .7

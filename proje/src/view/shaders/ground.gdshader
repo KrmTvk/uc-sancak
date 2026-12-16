@@ -1,91 +1,122 @@
-shader_type spatial;
-// Arazi: bölge renkleri, yollar, göl kıyıları, lav ve köy meydanı.
-// Dünya koordinatı mantık birimiyle (piksel) hesaplanır: 1 metre = 26 birim.
-uniform vec3 lakes[7];
-uniform vec3 lavas[32];
-uniform float town_r = 300.0;
-uniform float night = 0.0;
-uniform sampler2D cobble : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D detail : filter_linear_mipmap, repeat_enable;
-varying vec2 wp;
-varying float hh;
+shader_type canvas_item;
+// 2D zemin: köşe verisinden (data) her karo için geçiş maskesi hesaplar ve
+// LPC karo atlasından (atlas) uygun geçiş karosunu seçer. Katmanlar alttan üste:
+// toprak, kavruk toprak, çimen (yaz/güz), meydan taşı, su, lav, zindan.
 
-float nz(vec2 q) {
-	return (sin(q.x * 0.0021 + sin(q.y * 0.0017) * 2.0) + sin(q.y * 0.0031 + sin(q.x * 0.0013) * 1.7) + sin((q.x + q.y) * 0.0047)) / 3.0;
-}
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float road_off(float t) { return sin(t * 0.004) * 70.0 + sin(t * 0.011) * 22.0; }
+uniform sampler2D atlas : filter_nearest, repeat_disable;
+uniform sampler2D data : filter_nearest, repeat_disable;
+uniform float t = 0.0;
+
+varying vec2 wp;
+
+const int NF = 6;
 
 void vertex() {
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 26.0;
-	wp = w.xz;
-	hh = w.y;
+	wp = VERTEX;
+}
+
+int hsh(ivec2 c) {
+	int h = c.x * 374761 + c.y * 668265;
+	h = (h ^ (h >> 13)) * 1274126;
+	return abs(h ^ (h >> 16));
+}
+
+vec4 tex_at(int row, int col, ivec2 px) {
+	return texelFetch(atlas, ivec2(col * 32 + px.x, row * 32 + px.y), 0);
+}
+
+int mask_of(int b00, int b10, int b01, int b11, int bit) {
+	return ((b00 & bit) != 0 ? 1 : 0) | ((b10 & bit) != 0 ? 2 : 0) | ((b01 & bit) != 0 ? 4 : 0) | ((b11 & bit) != 0 ? 8 : 0);
+}
+
+vec4 layer(int row, int m, int h, ivec2 px) {
+	if (m == 0) {
+		return vec4(0.0);
+	}
+	int col = m == 15 ? 16 + (h % NF) : m;
+	return tex_at(row, col, px);
+}
+
+vec3 over(vec3 base, vec4 s) {
+	return mix(base, s.rgb, s.a);
+}
+
+vec3 ash(vec3 c, float k) {
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	return mix(c, vec3(g * 0.92, g * 0.86, g * 0.98), k);
+}
+
+vec3 ember(vec3 c, float k) {
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	return mix(c, vec3(g * 0.78, g * 0.52, g * 0.46), k);
 }
 
 void fragment() {
-	vec2 C = vec2(2600.0);
-	vec2 d = wp - C;
-	float r = length(d) + nz(wp) * 110.0;
-	vec3 c0 = vec3(92.0, 140.0, 62.0) / 255.0;
-	vec3 c1 = vec3(164.0, 146.0, 86.0) / 255.0;
-	vec3 c2 = vec3(78.0, 70.0, 94.0) / 255.0;
-	vec3 c3 = vec3(78.0, 58.0, 62.0) / 255.0;
-	vec3 col = mix(mix(mix(c0, c1, smoothstep(760.0, 940.0, r)), c2, smoothstep(1260.0, 1440.0, r)), c3, smoothstep(1860.0, 2040.0, r));
-	float v = 1.0 + nz(vec2(wp.x * 4.3 + 99.0, wp.y * 3.9)) * 0.09 + (hash(floor(wp / 6.0)) - 0.5) * 0.07;
-	col *= v;
-	float dn = texture(detail, wp / 140.0).r;
-	float dn2 = texture(detail, wp / 37.0 + vec2(0.37, 0.11)).r;
-	col *= 0.86 + dn * 0.2 + dn2 * 0.12;
-	// dağ eteği
-	col = mix(col, vec3(0.42, 0.38, 0.36), smoothstep(160.0, 340.0, hh));
-	// yollar
-	float rd = 1e9;
-	for (int i = 0; i < 4; i++) {
-		float a = float(i) * 1.5707963;
-		float cs = cos(a), sn = sin(a);
-		float t = d.x * cs + d.y * sn;
-		float p = -d.x * sn + d.y * cs;
-		if (t > town_r - 40.0) rd = min(rd, abs(p - road_off(t)));
+	vec2 p = wp;
+	ivec2 dsz = textureSize(data, 0) - ivec2(1);
+	ivec2 c = ivec2(floor(p / 32.0));
+	ivec2 px = ivec2(floor(p - vec2(c) * 32.0));
+	px = clamp(px, ivec2(0), ivec2(31));
+	vec2 f = vec2(px) / 32.0;
+	vec4 d00 = texelFetch(data, clamp(c, ivec2(0), dsz), 0);
+	vec4 d10 = texelFetch(data, clamp(c + ivec2(1, 0), ivec2(0), dsz), 0);
+	vec4 d01 = texelFetch(data, clamp(c + ivec2(0, 1), ivec2(0), dsz), 0);
+	vec4 d11 = texelFetch(data, clamp(c + ivec2(1, 1), ivec2(0), dsz), 0);
+	int b00 = int(d00.r * 255.0 + 0.5);
+	int b10 = int(d10.r * 255.0 + 0.5);
+	int b01 = int(d01.r * 255.0 + 0.5);
+	int b11 = int(d11.r * 255.0 + 0.5);
+	float tier = mix(mix(d00.g, d10.g, f.x), mix(d01.g, d11.g, f.x), f.y) * 3.0;
+	int h = hsh(c);
+	// boşluk (harita dışı)
+	int vm = mask_of(b00, b10, b01, b11, 64);
+	// taban toprak
+	vec3 col = tex_at(0, 16 + (h % NF), px).rgb;
+	float k2 = smoothstep(1.4, 2.2, tier);
+	float k3 = smoothstep(2.3, 2.9, tier);
+	col = ash(col, k2 * 0.8);
+	col = ember(col, k3) * mix(1.0, 0.82, k3);
+	// kavruk toprak
+	col = over(col, layer(1, mask_of(b00, b10, b01, b11, 2), h, px));
+	// çimen: yaz ve güz karoları bölgeye göre karışır
+	int gm = mask_of(b00, b10, b01, b11, 1);
+	if (gm != 0) {
+		vec4 gs = layer(2, gm, h, px);
+		vec4 ga = layer(3, gm, h, px);
+		float k1 = smoothstep(0.55, 1.2, tier);
+		vec4 g = mix(gs, ga, k1);
+		g.rgb = ash(g.rgb, k2 * 0.85);
+		g.rgb = ember(g.rgb, k3) * mix(1.0, 0.75, k3);
+		col = over(col, g);
 	}
-	col = mix(col, vec3(80.0, 62.0, 40.0) / 255.0, smoothstep(34.0, 30.0, rd) * 0.45);
-	vec3 cob = texture(cobble, wp / 52.0).rgb;
-	col = mix(col, mix(vec3(176.0, 146.0, 98.0) / 255.0, cob * vec3(1.05, 0.98, 0.9), 0.55), smoothstep(26.0, 22.0, rd) * 0.92);
-	float tr0 = length(d);
-	// göl kıyısı (yalnızca iç bölgelerde)
-	if (tr0 < 1750.0) for (int i = 0; i < 7; i++) {
-		float ld = length(wp - lakes[i].xy);
-		col = mix(col, vec3(0.78, 0.72, 0.54), smoothstep(lakes[i].z + 26.0, lakes[i].z + 14.0, ld));
-		col = mix(col, vec3(0.16, 0.36, 0.4), smoothstep(lakes[i].z - 4.0, lakes[i].z - 16.0, ld));
+	// meydan taşı
+	col = over(col, layer(4, mask_of(b00, b10, b01, b11, 4), h % 3, px));
+	// su (iki kare arası geçiş + parıltı)
+	int wm = mask_of(b00, b10, b01, b11, 8);
+	if (wm != 0) {
+		float ph = 0.5 + 0.5 * sin(t * 1.7 + p.x * 0.01 + p.y * 0.013);
+		vec4 wa = layer(5, wm, h, px);
+		vec4 wb = layer(6, wm, h + 1, px);
+		vec4 w = mix(wa, wb, ph);
+		col = over(col, w);
 	}
-	// lav (yalnızca Kor Vadisi'nde)
-	vec3 em = vec3(0.0);
-	if (tr0 > 1650.0) for (int i = 0; i < 32; i++) {
-		vec2 q = wp - lavas[i].xy;
-		float ld = length(q);
-		float R = lavas[i].z;
-		if (ld < R * 1.7) {
-			float f = ld / (R * 1.6);
-			float pulse = 0.8 + 0.2 * sin(TIME * 2.0 + float(i));
-			vec3 lc = mix(vec3(1.0, 0.83, 0.42), vec3(1.0, 0.42, 0.12), smoothstep(0.0, 0.4, f));
-			lc = mix(lc, vec3(0.54, 0.14, 0.06), smoothstep(0.4, 0.62, f));
-			float m = smoothstep(1.0, 0.62, f);
-			col = mix(col, lc, m);
-			em += lc * smoothstep(0.62, 0.3, f) * 1.4 * pulse;
-		}
+	// lav (nabız gibi parlar)
+	int lm = mask_of(b00, b10, b01, b11, 16);
+	if (lm != 0) {
+		vec4 l = layer(7, lm, h, px);
+		float pulse = 0.85 + 0.25 * sin(t * 2.2 + p.x * 0.02 + p.y * 0.015);
+		l.rgb *= pulse;
+		col = over(col, l);
 	}
-	// kor vadisi çatlakları
-	float t3 = smoothstep(1860.0, 2040.0, r);
-	if (t3 > 0.0) {
-		float n1 = nz(wp * 9.0 + vec2(31.0, 77.0));
-		float cr = smoothstep(0.03, 0.0, abs(n1 - 0.12)) * t3;
-		em += vec3(1.0, 0.43, 0.16) * cr * (0.6 + 0.4 * sin(TIME * 1.5));
-		col = mix(col, vec3(1.0, 0.43, 0.16), cr * 0.5);
+	// zindan zemini
+	int dm = mask_of(b00, b10, b01, b11, 32);
+	if (dm != 0) {
+		col = over(col, layer(8, dm, h % 3, px));
 	}
-	// köy meydanı
-	float tr = length(d);
-	vec3 plaza = cob * 1.05 * mix(1.0, 0.9, smoothstep(0.0, town_r, tr));
-	col = mix(col, plaza, smoothstep(town_r + 24.0, town_r + 4.0, tr));
-	ALBEDO = col;
-	ROUGHNESS = 0.95;
-	EMISSION = em;
+	if (vm == 15) {
+		col = vec3(0.04, 0.035, 0.06);
+	} else if (vm != 0) {
+		col = mix(col, vec3(0.04, 0.035, 0.06), 0.55);
+	}
+	COLOR = vec4(col, 1.0);
 }

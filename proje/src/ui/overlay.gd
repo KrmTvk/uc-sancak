@@ -1,5 +1,5 @@
 extends Control
-## 3D dünyanın üstüne çizilen yazılar: isimler, can şeritleri, uçan sayılar, kenar okları.
+## Dünyanın üstüne çizilen yazılar: isimler, can şeritleri, uçan sayılar, kenar okları.
 
 var view: GameView
 var sim: Sim
@@ -107,7 +107,7 @@ func _arrows(vp: Vector2) -> void:
 		var d = U.dist(o, P)
 		if d > 2600 or d < 200:
 			continue
-		var p3: Vector3 = view.p3(o.x, o.y, 1.0)
+		var p3 = view.p3(o.x, o.y, 1.0)
 		var s = view.screen(p3)
 		var behind = not view.visible_pt(p3)
 		if not behind and s.x > m and s.y > m and s.x < vp.x - m and s.y < vp.y - m:

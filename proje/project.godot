@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Üç Sancak"
-config/description="Üç sancaklı açık dünya aksiyon RPG"
+config/description="Üç sancaklı 2D açık dünya aksiyon RPG"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
@@ -28,5 +28,6 @@ pointing/emulate_mouse_from_touch=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+2d/snap/snap_2d_transforms_to_pixel=false
 textures/vram_compression/import_etc2_astc=true
-anti_aliasing/quality/msaa_3d=1

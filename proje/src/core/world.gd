@@ -21,8 +21,10 @@ var pali: Array = []
 var torches: Array = []
 var hgt := PackedFloat32Array()
 
-## Köy evleri: [açı (derece), genişlik, derinlik (2 m'lik karo), kat]
-const HOUSE_SPEC := [[25, 3, 3, 2], [65, 2, 3, 2], [115, 3, 4, 2], [155, 2, 2, 1], [205, 3, 3, 2], [245, 2, 3, 1], [295, 3, 3, 2], [335, 2, 2, 2]]
+## Köy evleri: [açı (derece), ev çizimi (0 büyük taş ev, 1 tuğla ev, 2 ahşap ev)]
+const HOUSE_SPEC := [[27, 1], [63, 2], [117, 0], [153, 2], [207, 1], [243, 0], [297, 2], [333, 1]]
+## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel
+const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28]]
 var houses := []
 var npcs := [
 	{"id": "demirci", "name": "Demirci Ural", "x": CX - 130, "y": CY + 40},
@@ -45,8 +47,10 @@ func _init() -> void:
 	for i in HOUSE_SPEC.size():
 		var s: Array = HOUSE_SPEC[i]
 		var a := deg_to_rad(s[0])
-		var r := 330.0
-		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": a + PI, "W": s[1], "D": s[2], "fl": s[3], "hw": s[1] * 26.0, "hd": s[2] * 26.0, "v": i})
+		var r := 320.0
+		var f: Array = HOUSE_FOOT[s[1]]
+		# fa = PI/2: hw yatay (x), hd dikey (y) yarım ölçü
+		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": int(s[1])})
 	_gen_lava()
 	_gen_deco()
 	_gen_height()

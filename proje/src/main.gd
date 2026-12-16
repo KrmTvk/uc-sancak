@@ -1,5 +1,5 @@
 extends Node
-## Ana düğüm: mantığı (Sim), 3D görüntüyü (GameView), arayüzü (Hud) ve sesi (Synth) bağlar.
+## Ana düğüm: mantığı (Sim), 2D görüntüyü (GameView), arayüzü (Hud) ve sesi (Synth) bağlar.
 ## Klavye ve dokunmatik girdiyi komutlara çevirir; kayıt ve ayarları saklar.
 
 const SAVE_PATH := "user://ucsancak.save"
@@ -9,7 +9,7 @@ var sim: Sim
 var view: GameView
 var hud: Hud
 var audio: Synth
-var cfg := {"music": true, "sfx": true, "q": "high", "snd": true, "view2": "tp"}
+var cfg := {"music": true, "sfx": true, "q": "high", "snd": true, "zoom": 1.0}
 var hitstop := 0.0
 var net: Net
 var _last_faS := -1.0
@@ -120,15 +120,16 @@ func _is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("web_ios") or OS.has_feature("web_android")
 
 func _mode() -> String:
-	return cfg.get("view2", "tp")
+	return "top"
 
 func _fp() -> bool:
 	return _mode() == "fp"
 
 func _apply_view() -> void:
 	view.mode = _mode()
-	view.fp = _fp()
-	hud.pad.fp = _mode() != "top"
+	view.fp = false
+	view.zoom = float(cfg.get("zoom", 1.0))
+	hud.pad.fp = true
 	if sim.P != null:
 		sim.apply_cmd({"c": "view", "m": _mode()})
 		sim.apply_cmd({"c": "cam", "a": view.cam_yaw})
@@ -136,7 +137,8 @@ func _apply_view() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _on_zoom(f: float) -> void:
-	view.cam_dist = clampf(view.cam_dist * f, 3.0, 15.0)
+	view.zoom = clampf(view.zoom / f, .6, 1.9)
+	cfg["zoom"] = view.zoom
 
 ## Sağ yarıda parmak kaydırma ya da fare: etrafa bak.
 func _on_look(d: Vector2, k := .0065) -> void:
@@ -273,14 +275,9 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and sim.started and not hud.panel_open() and _mode() != "top":
+	if e is InputEventMouseButton and e.device != InputEvent.DEVICE_ID_EMULATION and sim.started and not hud.panel_open():
 		if e.button_index == MOUSE_BUTTON_LEFT:
-			if e.pressed and _fp():
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			_on_cmd({"c": "atk", "on": e.pressed})
-			return
-		if e.button_index == MOUSE_BUTTON_RIGHT:
-			_rdrag = e.pressed
 			return
 		if e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_on_zoom(.9)
@@ -368,6 +365,7 @@ func _render(m := {}, keep := true) -> void:
 	hud.open_panel(parts, keep)
 
 func _close() -> void:
+	_save_cfg()
 	hud.close_panel()
 	panel_k = ""
 	sim.set_meta("code", "")
@@ -423,7 +421,8 @@ func _on_ui(a: String) -> void:
 					cfg["q_set"] = true
 					view.set_quality(cfg.q == "low")
 				"view":
-					cfg["view2"] = {"tp": "fp", "fp": "top", "top": "tp"}[_mode()]
+					var z: float = float(cfg.get("zoom", 1.0))
+					cfg["zoom"] = .8 if z > 1.1 else (1.0 if z < .9 else 1.3)
 					_apply_view()
 				"reset":
 					conf = true

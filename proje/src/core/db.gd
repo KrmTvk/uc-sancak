@@ -18,7 +18,7 @@ const BANNERS := [
 const CLASSES := [
 	{"id": "akinci", "name": "Akıncı", "poss": "Akıncısı", "desc": "Kılıç, yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
 		"sk": [{"n": "Hücum", "mp": 10, "cd": 4.0, "lv": 1}, {"n": "Kasırga", "mp": 22, "cd": 7.0, "lv": 3}, {"n": "Demir Deri", "mp": 30, "cd": 18.0, "lv": 6}]},
-	{"id": "yayci", "name": "Yayçı", "poss": "Yayçısı", "desc": "Arbalet, uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
+	{"id": "yayci", "name": "Yayçı", "poss": "Yayçısı", "desc": "Yay, uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
 		"sk": [{"n": "Üçlü Ok", "mp": 10, "cd": 3.0, "lv": 1}, {"n": "Ok Yağmuru", "mp": 24, "cd": 8.0, "lv": 3}, {"n": "Rüzgâr Adımı", "mp": 28, "cd": 16.0, "lv": 6}]},
 	{"id": "simya", "name": "Simyager", "poss": "Simyageri", "desc": "İksir ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 200,
 		"sk": [{"n": "Ateş Şişesi", "mp": 12, "cd": 3.5, "lv": 1}, {"n": "Buz Çemberi", "mp": 24, "cd": 9.0, "lv": 3}, {"n": "Şifa Buharı", "mp": 30, "cd": 15.0, "lv": 6}]},
@@ -153,8 +153,8 @@ const TIPS := {
 	"lowhp": "Canın azaldı! Can düğmesiyle kırmızı iksir iç ya da köye dön; köyde can hızla dolar.",
 	"night": "Gece oldu: canavarlar daha güçlü ama %50 fazla XP ve altın veriyor.",
 	"boss": "Boss uyandı! Kırmızı şerit hücum, mor halka patlama demek: uyarıyı görünce yer değiştir.",
-	"start_touch": "Sol yarıda parmağını sürükleyerek yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır. Saldır'a art arda basınca 3'lü kombo yaparsın.",
-	"start_key": "WASD ile yürü, sağ tıkla sürükleyerek kamerayı çevir, tekerlekle yakınlaştır. Boşluk ya da sol tık saldırır; art arda basınca 3'lü kombo yaparsın.",
+	"start_touch": "Sol yarıda parmağını sürükleyerek yürü, sağ yarıda iki parmakla yakınlaştır. Saldır en yakın düşmana vurur; art arda basınca 3'lü kombo yaparsın.",
+	"start_key": "WASD ya da ok tuşlarıyla yürü, tekerlekle yakınlaştır. Boşluk ya da sol tık en yakın düşmana saldırır; art arda basınca 3'lü kombo yaparsın.",
 }
 
 const NAMES := ["Alpay", "Börü", "Tolga", "Kaya", "Sungur", "Toygar", "Aybike", "Bilge", "Doğan", "Ilgın", "Tuna", "Yağmur"]
@@ -164,4 +164,4 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["ayar", "Ayar"]]
 
-const VERSION := "3.2 (Godot)"
+const VERSION := "4.0 (2D)"

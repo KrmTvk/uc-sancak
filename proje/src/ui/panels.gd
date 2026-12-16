@@ -287,8 +287,9 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	var out: Array = []
 	for e in [["music", "Müzik"], ["sfx", "Ses efektleri"]]:
 		out.append({"row": [e[1], ""], "btns": [btn("Açık" if cfg.get(e[0], true) else "Kapalı", "cfg:" + e[0], true, cfg.get(e[0], true))]})
-	var vn: String = {"tp": "Arkadan", "fp": "Birinci şahıs", "top": "Üstten"}[cfg.get("view2", "tp")]
-	out.append({"row": ["Görüş\n[font_size=13]Arkadan: Metin2 gibi, karakterin arkasından. Birinci şahıs: karakterin gözünden. Üstten: eski kamera. Dokundukça değişir.[/font_size]", ""], "btns": [btn(vn, "cfg:view", true, true)]})
+	var z: float = float(cfg.get("zoom", 1.0))
+	var vn: String = "Yakın" if z > 1.1 else ("Uzak" if z < .9 else "Orta")
+	out.append({"row": ["Yakınlık\n[font_size=13]Haritayı ne kadar yakından göreceğini seçer. Dokundukça değişir; iki parmakla da yakınlaştırabilirsin.[/font_size]", ""], "btns": [btn(vn, "cfg:view", true, true)]})
 	out.append({"row": ["Grafik kalitesi\n[font_size=13]Telefonda takılma olursa Düşük seç[/font_size]", ""], "btns": [btn("Düşük" if cfg.get("q", "high") == "low" else "Yüksek", "cfg:q", true, true)]})
 	out.append({"h3": "Çok oyunculu"})
 	out.append({"p": "Sunucu adresini yazıp Bağlan'a bas. Bağlanınca diğer oyuncuları görür, sohbet edersin. Canavarlar ve ganimet şimdilik herkesin kendi dünyasında. Durum: " + b(sim.get_meta("net_status", "Kapalı"))})
@@ -306,7 +307,7 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 	else:
 		out.append({"acts": [btn("Ana menüye dön", "home:1"), btn("Karakteri sil", "cfg:reset")]})
 	out.append({"p": "Üç Sancak · Sürüm " + DB.VERSION})
-	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). 3D modeller: KayKit karakter, iskelet, ortaçağ, zindan ve Halloween paketleri, Kay Lousberg (kaylousberg.com, CC0). Köy evleri: Medieval Village MegaKit, Quaternius (quaternius.com, CC0). Tilki: PixelMannen (CC0), canlandırma tomkranis, glTF dönüşümü AsoboStudio ve scurest (CC BY 4.0).[/font_size]"})
+	out.append({"p": "[font_size=12]Oyun motoru: Godot Engine (MIT). Çizimler Liberated Pixel Cup (LPC) topluluğundan; ayrıntılı liste oyun klasöründeki CREDITS_2D.txt dosyasında. Karakterler: Universal LPC Spritesheet Character Generator (CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0) - Stephen Challener (Redshrike), Johannes Sjölund (wulax), bluecarrot16, Benjamin K. Smith (BenCreating), ElizaWy, JaidynReiman, Matthew Krohn ve diğerleri. Zemin, ağaç, kaya, ev ve eşyalar: LPC Revised, Eliza Wyatt, Lanea Zimmerman (Sharm), Hyptosis ve diğerleri (OGA-BY 3.0). Su, lav ve çadır: Source of Tales (CC-BY-SA 3.0). Kurt: Stephen Challener ve William Thompson (CC-BY 3.0).[/font_size]"})
 	return out
 
 static func ending(sim: Sim) -> Array:

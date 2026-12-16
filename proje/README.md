@@ -1,18 +1,18 @@
-# Üç Sancak (Godot sürümü)
+# Üç Sancak (Godot, 2D)
 
-Üç sancaklı, açık dünyalı bir aksiyon RPG. Tarayıcı sürümündeki bütün sistemler Godot 4.7'ye taşındı.
+Üç sancaklı, açık dünyalı bir aksiyon RPG. Sürüm 4.0 ile görünüm 2D'ye geçti: yukarıdan, 3/4 açıyla bakılan piksel çizimli bir dünya. Oyunun bütün kuralları ve sistemleri aynı kaldı.
 
 ## Açmak
 
 1. Godot 4.7'yi indir: https://godotengine.org/download (Standard sürüm yeterli, .NET gerekmez).
 2. Godot'yu aç, **İçe Aktar (Import)** de ve bu klasördeki `project.godot` dosyasını seç.
-3. İlk açılışta modeller birkaç saniye içe aktarılır. Sonra **F5** ile oyun başlar.
+3. İlk açılışta çizimler birkaç saniye içe aktarılır. Sonra **F5** ile oyun başlar.
 
 ## Kontroller
 
-- Klavye: WASD yürür, sağ tıkla sürükleyince kamera döner, tekerlek yakınlaştırır. Boşluk ya da sol tık saldırır (art arda 3'lü kombo), 1-2-3 beceriler, Q kırmızı iksir, E mavi iksir, F etkileşim, I çanta, R binek, M harita, C karakter, Enter sohbet, Esc kapat.
-- Dokunmatik: sol yarıda parmağını sürükleyerek yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır.
-- Görüş Menü → Ayar'dan değişir: Arkadan (varsayılan), Birinci şahıs, Üstten.
+- Klavye: WASD ya da ok tuşları yürür, tekerlek yakınlaştırır. Boşluk ya da sol tık en yakın düşmana saldırır (art arda 3'lü kombo), 1-2-3 beceriler, Q kırmızı iksir, E mavi iksir, F etkileşim, I çanta, R binek, M harita, C karakter, Enter sohbet, Esc kapat.
+- Dokunmatik: sol yarıda parmağını sürükleyerek yürü, sağ yarıda iki parmakla yakınlaştır.
+- Yakınlık Menü → Ayar'dan da değişir: Uzak, Orta, Yakın.
 
 ## Dışa aktarma
 
@@ -28,13 +28,14 @@ Android için Godot'nun Android ayarlarını (Android SDK ve JDK) kurman gerekir
 | Klasör | İçerik |
 |---|---|
 | `src/core` | Oyun mantığı. Sahneye bağlı değildir; ileride sunucuda da aynen çalışır. |
-| `src/view` | 3D görüntü: arazi, modeller, efektler, gölgelendiriciler. |
+| `src/view` | 2D görüntü: zemin gölgelendiricisi, karakter canlandırma (`actor.gd`), efektler (`fx2d.gd`), atlas yükleyici (`sheets.gd`). |
 | `src/ui` | Arayüz: göstergeler, dokunmatik kontroller, menüler, başlangıç ekranı. |
 | `src/audio` | Kodla üretilen ses efektleri ve müzik. |
 | `src/net` | Çok oyunculu bağlantı (WebSocket istemcisi). |
 | `server` | Çok oyunculu sunucu (Node.js). Kurulumu `server/README.md` dosyasında. |
-| `assets/models` | KayKit modelleri (CC0) ve tilki modeli (CC BY 4.0). |
-| `tools` | Testler: `test_logic.gd` (ekransız mantık testi), `shots.gd` (ekran görüntüsü), `soak.gd` (uzun oyun testi). |
+| `assets/2d` | Çizim atlasları: `ground.png` (zemin karoları), `ground_data.png` (dünyanın zemin haritası), `props.png` (ağaç, kaya, ev, eşya), `chars/` (karakterler). |
+| `tools` | Testler: `test_logic.gd` (ekransız mantık testi), `shots.gd` ve `shots2d.gd` (ekran görüntüsü), `bake_ground.gd` (zemin haritasını yeniden üretir). |
+| `tools2d` | Çizim hattı (Python): LPC parçalarını birleştirip atlasları üretir. |
 
 Mantık testini çalıştırmak için:
 
@@ -42,16 +43,24 @@ Mantık testini çalıştırmak için:
 godot --headless --path . --script tools/test_logic.gd
 ```
 
+Dünya üretimi (`src/core/world.gd`) değişirse zemin haritasını yeniden pişir:
+
+```
+godot --headless --path . --script tools/bake_ground.gd
+```
+
 ## Mimari
 
 - `Sim` (src/core/sim.gd) bütün oyunu yönetir. Oyuncunun her isteği tek bir kapıdan girer: `sim.apply_cmd({...})`. Dünya `sim.update(dt)` ile ilerler.
 - Mantık hiçbir şey çizmez. Çizilmesi gereken her şeyi `sim.events` kuyruğuna yazar (yazı, patlama, ses, sarsıntı). `GameView` ve `Hud` bu kuyruğu okur.
+- Zemin tek bir gölgelendiriciyle çizilir: her 32 piksellik karonun köşelerinde hangi zemin olduğu `ground_data.png` içinde saklıdır, gölgelendirici bunlardan uygun LPC geçiş karosunu seçer.
+- Ağaçlar, evler ve karakterler y'ye göre sıralanır; oyuncu bir ağacın arkasına geçince ağaç saydamlaşır.
 - Bu ayrım, online sürüme geçişi kolaylaştırır. Ayrıntılar `docs/ONLINE.md` dosyasında.
 
 ## Telif ve lisanslar
 
 - Oyun motoru: Godot Engine (MIT).
-- 3D modeller: KayKit Character Pack Adventures, Skeletons, Medieval Hexagon Pack, Dungeon Remastered ve Halloween Bits, Kay Lousberg (kaylousberg.com), CC0.
-- Köy evleri ve arnavut kaldırımı dokusu: Medieval Village MegaKit, Quaternius (quaternius.com), CC0.
-- Tilki modeli: PixelMannen (CC0). Canlandırma: tomkranis (CC BY 4.0). glTF dönüşümü: AsoboStudio ve scurest (CC BY 4.0).
+- Çizimler: Liberated Pixel Cup (LPC) topluluğu. Karakterler Universal LPC Spritesheet Character Generator'dan (CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0); zemin, ağaç, kaya, ev ve eşyalar LPC Revised'dan (OGA-BY 3.0); su, lav ve çadır Source of Tales'tan (CC-BY-SA 3.0); kurt Stephen Challener ve William Thompson'dan (CC-BY 3.0).
+- Bütün yazarların ve kaynakların tam listesi `CREDITS_2D.txt` dosyasında.
+- `assets/2d` atlasları CC-BY-SA çizimlerden türetildiği için aynı lisansla (CC-BY-SA 3.0) paylaşılır.
 - Kod, ses ve arayüz simgeleri bu proje için yazıldı.
