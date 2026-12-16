@@ -1,4 +1,6 @@
 extends "res://src/core/sim_base.gd"
+
+var _gate_msg_t := -99.0
 ## Oyuncu eylemleri, canavar yapay zekâsı ve güncelleme döngüleri.
 
 const COMBO_ANIM := {"akinci": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Jump_Chop"],
@@ -194,7 +196,7 @@ func toggle_mount() -> void:
 	if P == null or not started or P.dead > 0:
 		return
 	if not P.horse:
-		log_("Binek kurdu Pazarcı Kerem satıyor")
+		log_("Binek kurdu köyündeki pazarcı satıyor")
 		return
 	P.mount = not P.mount
 	burst(P.x, P.y, "#b89a70", 10, 120, 3)
@@ -208,14 +210,15 @@ func respawn() -> void:
 		boss = null
 		ev("dungeon", {"on": false})
 	var st: Dictionary = P.st
-	P.x = CX
-	P.y = CY + 90
+	var hm: Dictionary = world.home(P.race)
+	P.x = hm.x
+	P.y = hm.y
 	P.hp = st.maxHp
 	P.mp = st.maxMp
 	P.dead = 0.0
 	P.ivt = 2.0
 	P.buffs = {}
-	toast("Köyde dirildin")
+	toast(world.towns[P.race].name + "'ta dirildin")
 	if pet != null:
 		pet.x = P.x - 30
 		pet.y = P.y
@@ -249,14 +252,21 @@ func collide_p() -> void:
 				v = signf(v) * hw
 			P.x = h.x + u * c - v * s
 			P.y = h.y + u * s + v * c
-	var dx: float = P.x - CX
-	var dy: float = P.y - CY
-	var r = U.hyp(dx, dy)
-	if r > 0 and absf(r - TOWN_R) < 14 and dg == null:
-		if not world.is_gate_angle(atan2(dy, dx)):
-			var R = TOWN_R - 14 if r < TOWN_R else TOWN_R + 14
-			P.x = CX + dx / r * R
-			P.y = CY + dy / r * R
+	for ti in world.towns.size():
+		var tw: Dictionary = world.towns[ti]
+		var dx: float = P.x - tw.x
+		var dy: float = P.y - tw.y
+		var r = U.hyp(dx, dy)
+		var TR: float = tw.r
+		if r > 0 and absf(r - TR) < 14 and dg == null:
+			var mine: bool = int(tw.race) == int(P.race)
+			if not mine or not world.is_gate_angle(atan2(dy, dx)):
+				var R = TR - 14 if r < TR else TR + 14
+				P.x = tw.x + dx / r * R
+				P.y = tw.y + dy / r * R
+				if not mine and r > TR and t - _gate_msg_t > 6.0:
+					_gate_msg_t = t
+					toast(tw.name + " " + DB.RACES[tw.race].pl + "ın köyü; kapılar sana kapalı", DB.RACES[tw.race].col)
 	for l in world.lakes:
 		var ddx: float = P.x - l.x
 		var ddy: float = P.y - l.y
@@ -348,7 +358,7 @@ func upd_player(dt: float) -> void:
 			P.zone = zn
 			P.zt = 0.0
 			if not first:
-				toast("Köy" if zn < 0 else DB.TIER_NAMES[zn], "#ffffff" if zn < 0 else DB.TIER_COL[zn])
+				toast(town_name() if zn < 0 else DB.TIER_NAMES[zn], "#ffffff" if zn < 0 else DB.TIER_COL[zn])
 				if zn >= 0 and P.lv < DB.TIER_LV[zn][0] - 2:
 					log_("Dikkat: buradaki canavarlar Lv." + str(DB.TIER_LV[zn][0]) + "+")
 	else:
@@ -384,14 +394,15 @@ func boss_ai(m: Dictionary, dt: float, d: float) -> void:
 			burst(m.x, m.y, "#dfe8f0" if T == "akboru" else "#ff7a3d", 2, 80, 4)
 		if c.t <= 0:
 			m.charge = null
-		var dx: float = m.x - CX
-		var dy: float = m.y - CY
-		var r = U.hyp(dx, dy)
-		var R = TOWN_R + 100
-		if r < R and dg == null:
-			m.x = CX + dx / r * R
-			m.y = CY + dy / r * R
-			m.charge = null
+		for tw in world.towns:
+			var dx: float = m.x - tw.x
+			var dy: float = m.y - tw.y
+			var r = U.hyp(dx, dy)
+			var R: float = tw.r + 100
+			if r < R and r > 0 and dg == null:
+				m.x = tw.x + dx / r * R
+				m.y = tw.y + dy / r * R
+				m.charge = null
 		if m.dg:
 			dg_clamp(m)
 		else:
@@ -558,15 +569,16 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 	if m.dg:
 		dg_clamp(m)
 	else:
-		var dx: float = m.x - CX
-		var dy: float = m.y - CY
-		var r = U.hyp(dx, dy)
-		var R: float = TOWN_R + 40 + m.r
-		if r < R and r > 0:
-			m.x = CX + dx / r * R
-			m.y = CY + dy / r * R
-			if m.state == "chase":
-				m.state = "return"
+		for tw in world.towns:
+			var dx: float = m.x - tw.x
+			var dy: float = m.y - tw.y
+			var r = U.hyp(dx, dy)
+			var R: float = tw.r + 40 + m.r
+			if r < R and r > 0:
+				m.x = tw.x + dx / r * R
+				m.y = tw.y + dy / r * R
+				if m.state == "chase":
+					m.state = "return"
 		for l in world.lakes:
 			var lx: float = m.x - l.x
 			var ly: float = m.y - l.y

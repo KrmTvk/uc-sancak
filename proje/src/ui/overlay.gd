@@ -98,6 +98,9 @@ func _arrows(vp: Vector2) -> void:
 		tg.append([sim.boss, Color("#ff4a3a")])
 	for c in sim.chests:
 		tg.append([c, Color("#f2c94c")])
+	for o in sim.ong:
+		if o.raid != null:
+			tg.append([o, Color("#ff4a3a")])
 	if sim.war != null:
 		tg.append([sim.world.warp, Color("#ffb35c")])
 	var center = vp / 2

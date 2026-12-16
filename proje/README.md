@@ -8,6 +8,13 @@
 2. Godot'yu aç, **İçe Aktar (Import)** de ve bu klasördeki `project.godot` dosyasını seç.
 3. İlk açılışta çizimler birkaç saniye içe aktarılır. Sonra **F5** ile oyun başlar.
 
+## Irklar ve ongun savaşı
+
+- Oyuna başlarken ırkını seçersin: **İnsan** (Ak Yurt köyünde başlar) ya da **Börü** (kurt soylu, Kara Oba'da başlar). Her ırkın kendi köyü, köylüleri ve görünüşü var; düşman ırkın köyünün kapıları sana kapalı.
+- Haritada 6 **ongun taşı** var. Düşman ırkın ongununa yaklaşınca bekçileri çıkar; onları yenip taşın dibinde durursan taş senin ırkına geçer.
+- Irkının elindeki her ongun %4 XP ve altın verir. Tek başına oynarken düşman ırk arada kendi ongunlarına baskın yapar; 100 saniyede savunmazsan ongun düşer.
+- Çok oyunculu sunucuya bağlıyken ongunların sahibi bütün oyuncular için ortaktır: bir Börü'nün aldığı ongun herkeste Börü'ye geçer.
+
 ## Kontroller
 
 - Klavye: WASD ya da ok tuşları yürür, tekerlek yakınlaştırır. Boşluk ya da sol tık en yakın düşmana saldırır (art arda 3'lü kombo), 1-2-3 beceriler, Q kırmızı iksir, E mavi iksir, F etkileşim, I çanta, R binek, M harita, C karakter, Enter sohbet, Esc kapat.

@@ -326,6 +326,7 @@ func start_game(p: Dictionary, saved = null) -> void:
 		var b = saved.get("bc")
 		if b is Array and b.size() == 4:
 			bc = b
+	init_onguns(saved)
 	if stock == null:
 		refresh_stock()
 	if quest == null:
@@ -339,8 +340,8 @@ func start_game(p: Dictionary, saved = null) -> void:
 	next_stone = 12.0
 	toast("Hoş geldin, " + P.name, DB.BANNERS[P.ban].col)
 	ev("tip", {"k": "start"})
-	log_("Köyün dışındaki mor ışıklı mühür taşlarını ara.")
-	log_("Demirci, Aktar ve Pazarcı köyün meydanında.")
+	log_(DB.RACES[P.race].town + " senin köyün. Dışarıdaki mor ışıklı mühür taşlarını ara.")
+	log_("Demirci, Aktar ve Pazarcı köyünün ortasında.")
 	log_("Sol üstteki ana görevi takip et; ekran kenarındaki oklar taşları ve boss'u gösterir.")
 	ev("started", {})
 	ev("save", {})
@@ -366,7 +367,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -375,7 +376,10 @@ func save_dict() -> Dictionary:
 	var o = {}
 	for k in SAVEK:
 		o[k] = P.get(k)
-	return {"v": 3, "p": o, "control": control, "quest": quest, "mk": mk, "cash": cash, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
+	var og := []
+	for g in ong:
+		og.append(int(g.own))
+	return {"v": 4, "p": o, "ong": og, "control": control, "quest": quest, "mk": mk, "cash": cash, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
 
 static func valid_save(s) -> bool:
 	return s is Dictionary and s.has("p") and s.p is Dictionary and int(s.p.get("cls", -1)) in [0, 1, 2] and int(s.p.get("ban", -1)) in [0, 1, 2]
@@ -404,6 +408,7 @@ func update(dt: float) -> void:
 				next_stone = U.rnd(28, 42)
 				if stones.size() < 9:
 					spawn_stone(true)
+			upd_onguns(dt)
 			if war != null:
 				upd_war(dt)
 			else:

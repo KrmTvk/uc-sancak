@@ -105,8 +105,8 @@ func _apply_sound() -> void:
 	hud.b_snd.icon = hud.icons["snd" if cfg.snd else "mute"]
 
 # ---------- başlat ----------
-func _on_start_new(nm: String, ban: int, cls: int) -> void:
-	sim.start_game(sim.new_player(nm, ban, cls))
+func _on_start_new(nm: String, ban: int, cls: int, race := 0) -> void:
+	sim.start_game(sim.new_player(nm, ban, cls, race))
 	_begin()
 
 func _on_continue() -> void:
@@ -251,6 +251,8 @@ func _drain() -> void:
 				save()
 			"hitstop":
 				hitstop = minf(.09, maxf(hitstop, d.t))
+			"ongun":
+				net.send_og(int(d.i), int(d.r))
 			"ending":
 				panel_k = "ending"
 				hud.open_panel(Panels.ending(sim))

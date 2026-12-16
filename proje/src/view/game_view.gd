@@ -44,6 +44,8 @@ var vein_nodes := {}
 var labels: Array = []
 var player_node: Actor
 var player_cls := -1
+var og_nodes := []
+var fires := []
 var mount_node: Actor
 var pet_node: Actor
 var keyed_mats: Array = []
@@ -51,6 +53,7 @@ var trees: Array = []
 var tree_grid := {}
 var faded: Array = []
 var flag: Polygon2D
+var flags: Array = []
 var war_node: Node2D
 var dungeon: Node2D
 var glow_tex: Texture2D
@@ -281,28 +284,33 @@ func _build_scenery() -> void:
 		static_lights.append({"p": Vector2(l.x, l.y), "r": l.r * 2.2, "c": Color(1, .45, .12), "k": "lava"})
 
 func _build_town() -> void:
-	var C := Vector2(DB.CX, DB.CY)
+	var oba_mat := Sheets.key_mat(Color(DB.RACES[1].col))
 	for h in world.houses:
-		_add(Sheets.prop("house%d" % h.v), h.x, h.y + h.hd)
-	# ahşap çit (palisat) ve kapı kuleleri
-	var a := 0.0
-	var R := DB.TOWN_R
-	var step := 12.0 / R
-	while a < TAU:
-		if not world.is_gate_angle(a):
-			var p := C + Vector2(cos(a), sin(a)) * R
-			var s := Sheets.prop("palisade")
-			_add(s, p.x, p.y + 4)
-		a += step
-	var mat := Sheets.key_mat(Color("#ff7a3d"))
-	keyed_mats.append(mat)
-	for g in World.ROADS:
-		for sd in [-1, 1]:
-			var b: float = g + sd * .2
-			var p := C + Vector2(cos(b), sin(b)) * R
-			var tw := Sheets.prop("gatetower")
-			tw.material = mat
-			_add(tw, p.x, p.y + 6)
+		if int(h.v) == 3:
+			var y := Sheets.prop("yurt")
+			y.material = oba_mat
+			_add(y, h.x, h.y + h.hd)
+		else:
+			_add(Sheets.prop("house%d" % h.v), h.x, h.y + h.hd)
+	# ahşap çit (palisat) ve ırk renginde bayraklı kapı kuleleri
+	for tw in world.towns:
+		var C := Vector2(tw.x, tw.y)
+		var R: float = tw.r
+		var a := 0.0
+		var step := 12.0 / R
+		while a < TAU:
+			if not world.is_gate_angle(a):
+				var p := C + Vector2(cos(a), sin(a)) * R
+				_add(Sheets.prop("palisade"), p.x, p.y + 4)
+			a += step
+		var mat := Sheets.key_mat(Color(DB.RACES[tw.race].col))
+		for g in World.ROADS:
+			for sd in [-1, 1]:
+				var b: float = g + sd * (.2 * DB.TOWN_R / R)
+				var p := C + Vector2(cos(b), sin(b)) * R
+				var gt := Sheets.prop("gatetower")
+				gt.material = mat
+				_add(gt, p.x, p.y + 6)
 	for tp in world.torches:
 		_add(Sheets.prop("lamp"), tp.x, tp.y)
 		static_lights.append({"p": Vector2(tp.x, tp.y - 70), "r": 170.0, "c": Color(1, .72, .35), "k": "lamp"})
@@ -312,9 +320,10 @@ func _build_town() -> void:
 	flag = Polygon2D.new()
 	flag.color = Color("#ff7a3d")
 	pole.add_child(flag)
+	flags.append(flag)
 	# köylüler
 	for n in world.npcs:
-		var ac := Actor.new().setup(n.id)
+		var ac := Actor.new().setup(n.id + ("_b" if int(n.get("r", 0)) == 1 else ""))
 		_add(ac, n.x, n.y)
 		npc_nodes.append({"node": ac, "n": n})
 	# köy süsleri
@@ -335,8 +344,45 @@ func _build_town() -> void:
 	for i in 4:
 		var b: float = i * PI / 2 + PI / 4
 		_add(Sheets.prop("bush%d" % (i % 6)), DB.CX + cos(b) * 240, DB.CY + sin(b) * 210)
+	# Kara Oba süsleri: ateş, kurt taşları, çadırlar
+	var ob: Dictionary = world.towns[1]
+	var fire := Sheets.prop("fire0", 1.6)
+	_add(fire, ob.x, ob.y + 10)
+	fires.append(fire)
+	static_lights.append({"p": Vector2(ob.x, ob.y - 10), "r": 260.0, "c": Color(1, .6, .25), "k": "lamp"})
+	for i in 6:
+		var b: float = i * TAU / 6 + .3
+		_add(Sheets.prop("rock_g_small"), ob.x + cos(b) * 48, ob.y + 10 + sin(b) * 34)
+	_add(Sheets.prop("seal1"), ob.x - 120, ob.y - 40)
+	_add(Sheets.prop("seal3"), ob.x + 120, ob.y - 40)
+	var bp := Sheets.prop("flagpole")
+	bp.material = oba_mat
+	_add(bp, ob.x + 30, ob.y - 60)
+	var of := Polygon2D.new()
+	of.color = Color(DB.RACES[1].col)
+	bp.add_child(of)
+	flags.append(of)
+	for n in world.npcs:
+		if int(n.get("r", 0)) != 1:
+			continue
+		match n.id:
+			"demirci":
+				_add(Sheets.prop("anvil"), n.x + 30, n.y + 8)
+			"pazar":
+				_add(Sheets.prop("crates"), n.x - 46, n.y + 4)
+				_add(Sheets.prop("barrels"), n.x + 48, n.y + 2)
+			"aktar":
+				_add(Sheets.prop("mush4"), n.x - 30, n.y + 26)
+				_add(Sheets.prop("fern0"), n.x + 40, n.y + 4)
 
 func _build_extras() -> void:
+	for o in world.onguns:
+		var on := Sheets.prop("ongun")
+		var om := Sheets.key_mat(Color(DB.RACES[o.own0].col))
+		on.material = om
+		_add(on, o.x, o.y)
+		og_nodes.append({"spr": on, "mat": om})
+		static_lights.append({"p": Vector2(o.x, o.y - 50), "r": 120.0, "c": Color(.8, .7, 1), "k": "og%d" % o.id})
 	for v in world.veins:
 		var s := Sheets.prop("ore_" + v.k, 1.7)
 		_add(s, v.x, v.y)
@@ -451,7 +497,8 @@ func _style(ac: Actor, o: Dictionary) -> void:
 
 func _make_mob(m: Dictionary) -> Actor:
 	if m.type == "asker":
-		var ac := Actor.new().setup(DB.CLASSES[m.cls].id)
+		var rc: int = int(m.get("race", 1 - int(sim.P.race) if sim.P != null else 1))
+		var ac := Actor.new().setup(DB.CLASSES[m.cls].id + ("_b" if rc == 1 else ""))
 		ac.mat.set_shader_parameter("key_col", Color(DB.BANNERS[m.ban].col))
 		_style(ac, {"tint": Color(.92, .9, .86)})
 		return ac
@@ -460,8 +507,8 @@ func _make_mob(m: Dictionary) -> Actor:
 	_style(ac2, spec[2])
 	return ac2
 
-func _class_actor(cls: int, ban: int) -> Actor:
-	var ac := Actor.new().setup(DB.CLASSES[cls].id)
+func _class_actor(cls: int, ban: int, race := 0) -> Actor:
+	var ac := Actor.new().setup(DB.CLASSES[cls].id + ("_b" if race == 1 else ""))
 	ac.mat.set_shader_parameter("key_col", Color(DB.BANNERS[ban].col))
 	return ac
 
@@ -490,11 +537,11 @@ func sync(dt: float) -> void:
 	var ref := Vector2(P.x, P.y) if live else cam.position
 	# oyuncu
 	if live:
-		if player_node == null or player_cls != P.cls:
+		if player_node == null or player_cls != P.cls * 10 + int(P.race):
 			if player_node:
 				player_node.queue_free()
-			player_node = _class_actor(P.cls, P.ban)
-			player_cls = P.cls
+			player_node = _class_actor(P.cls, P.ban, int(P.race))
+			player_cls = P.cls * 10 + int(P.race)
 			ys.add_child(player_node)
 		var pn := player_node
 		pn.visible = true
@@ -537,8 +584,6 @@ func sync(dt: float) -> void:
 		pn.mat.set_shader_parameter("flash", .55 if P.hurt > 0 else 0.0)
 		var blink: bool = P.ivt > 0 and P.dead <= 0 and fmod(sim.t, .2) < .1 and P.ivt < 1.9
 		pn.mat.set_shader_parameter("alpha", .35 if blink else 1.0)
-		for km in keyed_mats:
-			km.set_shader_parameter("key_col", Color(DB.BANNERS[P.ban].col))
 		flag.color = Color(DB.BANNERS[P.ban].col)
 	elif player_node:
 		player_node.visible = false
@@ -618,7 +663,7 @@ func sync(dt: float) -> void:
 	# paralı askerler
 	for m in sim.mercs:
 		var mn: Actor = _node_for(m.id, func():
-			var ac := _class_actor(m.d.cls, P.ban)
+			var ac := _class_actor(m.d.cls, P.ban, int(P.race))
 			_style(ac, {"tint": Color(1, .95, .88)})
 			return ac)
 		var rec: Dictionary = nodes[m.id]
@@ -636,11 +681,11 @@ func sync(dt: float) -> void:
 		for id in net.others:
 			var o: Dictionary = net.others[id]
 			var key: String = "net%d" % id
-			var sig: String = "%d|%d" % [o.cls, o.ban]
+			var sig: String = "%d|%d|%d" % [o.cls, o.ban, o.get("race", 0)]
 			if nodes.has(key) and nodes[key].get("sig", "") != sig:
 				nodes[key].node.queue_free()
 				nodes.erase(key)
-			var on: Actor = _node_for(key, func(): return _class_actor(o.cls, o.ban))
+			var on: Actor = _node_for(key, func(): return _class_actor(o.cls, o.ban, int(o.get("race", 0))))
 			var rec: Dictionary = nodes[key]
 			rec["sig"] = sig
 			rec.seen = true
@@ -705,6 +750,20 @@ func sync(dt: float) -> void:
 		vein_nodes[v.id].visible = v.cd <= 0
 		if live and v.cd <= 0 and U.dist(v, P) < 260:
 			labels.append({"p": Vector2(v.x, v.y - 50), "t": DB.MATS[v.k][0], "c": DB.MATS[v.k][1]})
+	for o in sim.ong:
+		var gn: Dictionary = og_nodes[int(o.id)]
+		var oc := Color(DB.RACES[int(o.own)].col)
+		gn.mat.set_shader_parameter("key_col", oc)
+		gn.mat.set_shader_parameter("glow_col", Color(oc.r, oc.g, oc.b, .35 + .25 * sin(t * 3.0)) if o.raid != null or o.cap > 0 else Color(0, 0, 0, 0))
+		if live and U.dist(o, P) < 900:
+			var lab: String = o.name + " Ongunu · " + DB.RACES[int(o.own)].name
+			if o.raid != null:
+				lab += " · baskın " + str(int(o.raid.t)) + " sn"
+			labels.append({"p": Vector2(o.x, o.y - 112), "t": lab, "c": oc.lightened(.25).to_html(), "npc": true})
+	if fires.size() > 0:
+		for f in fires:
+			var r: Array = Sheets.props["fire%d" % (int(t * 8.0) % 4)]
+			f.region_rect = Rect2(r[0], r[1], r[2], r[3])
 	if sim.war != null and live and U.dist(world.warp, P) < 1200:
 		labels.append({"p": Vector2(world.warp.x, world.warp.y - 130), "t": "Savaş Meydanı · bayrak %" + str(int(sim.war.cap)), "c": "#ffb35c"})
 	if sim.dg != null:
@@ -742,6 +801,10 @@ func _fade_trees(P) -> void:
 					faded.append(tr)
 
 func _wave_flag() -> void:
+	for f in flags:
+		_wave_one(f)
+
+func _wave_one(fl: Polygon2D) -> void:
 	var pts := PackedVector2Array()
 	var top := -116.0
 	var L := 40.0
@@ -753,7 +816,7 @@ func _wave_flag() -> void:
 	for i in range(n, -1, -1):
 		var u := float(i) / n
 		pts.append(Vector2(6 + u * L, top + Hh + sin(t * 4.0 - u * 4.0) * 3.0 * u - u * 3))
-	flag.polygon = pts
+	fl.polygon = pts
 
 # ---------- ek çizimler ----------
 func _draw_under() -> void:
@@ -811,6 +874,16 @@ func _draw_under() -> void:
 		elif m.blink != null:
 			ci.draw_circle(Vector2(m.blink.x, m.blink.y), 140, Color(.75, .48, 1, .18))
 			ci.draw_arc(Vector2(m.blink.x, m.blink.y), 140, 0, TAU, 48, Color(.75, .48, 1, .8), 3)
+	# ongun ele geçirme ve baskın halkaları
+	for o in sim.ong:
+		var c0 := Vector2(o.x, o.y)
+		if P != null and int(o.own) != int(P.race) and U.dist(o, P) < 400:
+			ci.draw_arc(c0, 115, 0, TAU, 48, Color(1, 1, 1, .25), 2)
+			if o.cap > 0:
+				var pc := Color(DB.RACES[int(P.race)].col)
+				ci.draw_arc(c0, 115, -PI / 2, -PI / 2 + TAU * o.cap / 100.0, 48, pc, 6)
+		if o.raid != null:
+			ci.draw_arc(c0, 130 + sin(t * 6.0) * 6.0, 0, TAU, 48, Color(1, .25, .2, .7), 4)
 	# mühür taşı halkası
 	for s in sim.stones:
 		if s.fall <= 0:

@@ -15,6 +15,16 @@ const BANNERS := [
 	{"name": "Yel Sancağı", "col": "#b892ff", "dark": "#4d2f8a", "bonus": "+%10 hız", "atk": 1.0, "def": 1.0, "spd": 1.1},
 ]
 
+## Irklar: her ırkın ayrı köyü var; ongun taşları için birbirleriyle savaşırlar.
+const RACES := [
+	{"id": "insan", "name": "İnsan", "town": "Ak Yurt", "col": "#f0c850", "desc": "Taş evli Ak Yurt'ta başlar", "pl": "İnsanlar"},
+	{"id": "boru", "name": "Börü", "town": "Kara Oba", "col": "#e0503c", "desc": "Kurt soylu, otağlı Kara Oba'da başlar", "pl": "Börüler"},
+]
+const OBA_D := 1350.0
+const OBA_R := 330.0
+## Ongun başına XP ve altın artışı
+const ONGUN_B := .04
+
 const CLASSES := [
 	{"id": "akinci", "name": "Akıncı", "poss": "Akıncısı", "desc": "Kılıç, yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
 		"sk": [{"n": "Hücum", "mp": 10, "cd": 4.0, "lv": 1}, {"n": "Kasırga", "mp": 22, "cd": 7.0, "lv": 3}, {"n": "Demir Deri", "mp": 30, "cd": 18.0, "lv": 6}]},
@@ -152,6 +162,7 @@ const TIPS := {
 	"stat": "Seviye atladın: 3 durum puanı ve 1 beceri puanı kazandın. Menüden Durum ve Beceri sekmelerinde harca.",
 	"lowhp": "Canın azaldı! Can düğmesiyle kırmızı iksir iç ya da köye dön; köyde can hızla dolar.",
 	"night": "Gece oldu: canavarlar daha güçlü ama %50 fazla XP ve altın veriyor.",
+	"ongun": "Ongun taşı! Düşman ırkın taşı. Bekçilerini yen, taşın dibinde dur; taş senin ırkına geçer. Irkının her ongunu %4 XP ve altın verir.",
 	"boss": "Boss uyandı! Kırmızı şerit hücum, mor halka patlama demek: uyarıyı görünce yer değiştir.",
 	"start_touch": "Sol yarıda parmağını sürükleyerek yürü, sağ yarıda iki parmakla yakınlaştır. Saldır en yakın düşmana vurur; art arda basınca 3'lü kombo yaparsın.",
 	"start_key": "WASD ya da ok tuşlarıyla yürü, tekerlekle yakınlaştır. Boşluk ya da sol tık en yakın düşmana saldırır; art arda basınca 3'lü kombo yaparsın.",
@@ -164,4 +175,4 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["ayar", "Ayar"]]
 
-const VERSION := "4.0 (2D)"
+const VERSION := "4.1 (2D)"

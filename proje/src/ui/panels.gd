@@ -222,7 +222,8 @@ static func _stats(sim: Sim) -> Array:
 		out.append({"row": [b(a[1] + " " + str(P.at[a[0]])) + "\n[font_size=13]Puan başına " + a[2] + "[/font_size]", ""], "btns": [btn("+1", "st:" + a[0] + ":1", P.sp > 0), btn("+5", "st:" + a[0] + ":5", P.sp >= 5)]})
 	out.append({"acts": [btn("Puanları sıfırla (" + U.fmt(150 * P.lv) + " altın)", "st:reset:0", sim.spent() > 0)]})
 	out.append({"h3": "Bilgiler"})
-	var rows = [["Seviye", str(P.lv) + (" (ustalık)" if P.lv >= 40 else "") + " · " + U.fmt(P.xp) + " / " + U.fmt(U.xp_need(P.lv)) + " XP"], ["Sancak", bn.name + ", " + bn.bonus], ["Sınıf", cl.name],
+	var rows = [["Seviye", str(P.lv) + (" (ustalık)" if P.lv >= 40 else "") + " · " + U.fmt(P.xp) + " / " + U.fmt(U.xp_need(P.lv)) + " XP"], ["Irk", DB.RACES[P.race].name + " · " + DB.RACES[P.race].town], ["Sancak", bn.name + ", " + bn.bonus], ["Sınıf", cl.name],
+		["Ongunlar", str(sim.og_count()) + " / " + str(sim.ong.size()) + " ırkının (+%" + str(int(round(sim.og_count() * DB.ONGUN_B * 100))) + " XP ve altın) · ele geçirdiğin " + str(int(P.get("ogc", 0)))],
 		["Can", st.maxHp], ["Mana", st.maxMp], ["Saldırı", int(round(st.atk))], ["Hasar azaltma", "%" + str(int(round((1 - st.dr) * 100)))], ["Kritik", "%" + str(int(round(st.crit * 100)))],
 		["Saldırı hızı", "+%" + str(int(round((cl.cd / st.cd - 1) * 100)))], ["Beceri gücü", "+%" + str(int(round((st.skm - 1) * 100)))], ["Can çalma", "%" + str(int(st.g.ls))],
 		["XP / altın bonusu", "+%" + str(int(st.g.xp)) + " / +%" + str(int(st.g.gold))], ["Silah / zırh yuvası", "+" + str(P.w) + " / +" + str(P.a)], ["Kırılan taş", P.stones],

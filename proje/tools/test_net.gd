@@ -22,7 +22,7 @@ func _process(_dt: float) -> bool:
 	OS.delay_msec(15)
 	if f == 5:
 		main.net.chat.connect(func(n, b, m): chats.append(n + ":" + m))
-		main.hud.start_new.emit(nm, 0 if nm == "A" else 1, 0 if nm == "A" else 1)
+		main.hud.start_new.emit(nm, 0 if nm == "A" else 1, 0 if nm == "A" else 1, 0 if nm == "A" else 1)
 	if f > 5 and main.sim.P != null:
 		main.sim.P.ivt = 999.0
 		var a: float = f * .03 + (0.0 if nm == "A" else PI)
@@ -33,12 +33,15 @@ func _process(_dt: float) -> bool:
 	if ms > 4500 and not get_meta("c2", false):
 		set_meta("c2", true)
 		main.sim.apply_cmd({"c": "atk", "on": true})
+		# A (İnsan) Börülerin 0. ongununu alır; B bunu sunucudan duymalı
+		if nm == "A":
+			main.sim.og_capture(main.sim.ong[0])
 	if ms > 9000:
 		var o = main.net.others.values()
 		var vis := 0
 		for k in main.view.nodes:
 			if str(k).begins_with("net"):
 				vis += 1
-		print("NET ", nm, " state=", main.net.state, " others=", o.size(), " firstpos=", ([int(o[0].x), int(o[0].y), o[0].name, o[0].lv] if o.size() > 0 else []), " nodes=", vis, " chats=", chats)
+		print("NET ", nm, " state=", main.net.state, " others=", o.size(), " firstpos=", ([int(o[0].x), int(o[0].y), o[0].name, o[0].lv] if o.size() > 0 else []), " nodes=", vis, " chats=", chats, " og0=", main.sim.ong[0].own, " race_other=", (o[0].race if o.size() > 0 else -1))
 		quit()
 	return false

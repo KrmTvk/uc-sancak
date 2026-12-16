@@ -39,7 +39,7 @@ func _process(_dt: float) -> bool:
 			if f > 10:
 				main.cfg["auto"] = true
 				main._auto_q = true
-				main.hud.start_new.emit("Bilge", 1, 1)
+				main.hud.start_new.emit("Bilge", 1, 1, 1)
 				main.hud.close_panel()
 				stage = 1
 				wait = 20

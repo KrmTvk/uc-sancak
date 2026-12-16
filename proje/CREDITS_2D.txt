@@ -96,6 +96,10 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Yazarlar: Nila122, bluecarrot16, JaidynReiman
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/drakes-and-lizardfolk
+   - body/tail/wolf
+     Yazarlar: JaidynReiman
+     Lisans: OGA-BY 3.0+, CC-BY 3.0+, GPL 3.0
+     https://opengameart.org/content/lpc-furry-ears-tails-for-rpg-sprites
    - body/wings/lizard
      Yazarlar: JaidynReiman, Nila122, bluecarrot16
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -275,6 +279,20 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
      https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
      https://opengameart.org/content/lpc-folk
+   - head/heads/wolf/female
+     Yazarlar: bluecarrot16, Sander Frenken (castelonia), Benjamin K. Smith (BenCreating), William.Thompsonj, Stephen Challener (Redshrike)
+     Lisans: CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+     https://opengameart.org/content/lpc-wolf-animation
+     https://opengameart.org/content/lpc-wolfman
+     https://opengameart.org/content/lpc-character-bases
+   - head/heads/wolf/male
+     Yazarlar: bluecarrot16, Sander Frenken (castelonia), Benjamin K. Smith (BenCreating), William.Thompsonj, Stephen Challener (Redshrike)
+     Lisans: CC-BY-SA 3.0, GPL 3.0
+     https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+     https://opengameart.org/content/lpc-wolf-animation
+     https://opengameart.org/content/lpc-wolfman
+     https://opengameart.org/content/lpc-character-bases
    - legs/armour/plate
      Yazarlar: bluecarrot16, JaidynReiman, Michael Whitlock (bigbeargames), Matthew Krohn (makrohn), Johannes Sjölund (wulax)
      Lisans: OGA-BY 3.0, CC-BY-SA 3.0, GPL 3.0
@@ -1355,4 +1373,4 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
    https://opengameart.org/content/lpc-wolf-animation - Lisans: CC-BY 3.0 / GPL 3.0 / OGA-BY 3.0
    (Concordia projesindeki 8 yönlü sayfadan alındı: https://github.com/makrohn/concordia)
 
-5) Çit direği, kapı kulesi ve bayrak direği oyun için çizildi (CC0).
+5) Çit direği, kapı kulesi, bayrak direği, ongun taşı ve otağ (keçe çadır) oyun için çizildi (CC0).

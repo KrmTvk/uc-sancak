@@ -10,6 +10,13 @@ uniform float sat = 1.0;
 uniform vec4 glow_col : source_color = vec4(0.0);
 uniform float alpha = 1.0;
 
+// fragment() içinde COLOR zaten doku rengini içerir; düğüm rengini (modulate) ayrıca taşırız.
+varying vec4 vcol;
+
+void vertex() {
+	vcol = COLOR;
+}
+
 vec4 keyed(vec4 c) {
 	if (c.a > 0.0 && c.g < 0.03 && abs(c.r - c.b) < 0.03 && c.r > 0.25) {
 		float l = clamp((c.r - 0.31) / 0.63, 0.0, 1.0);
@@ -32,5 +39,5 @@ void fragment() {
 	}
 	c.rgb = mix(c.rgb, vec3(1.0), flash);
 	c.a *= alpha;
-	COLOR = c * COLOR;
+	COLOR = c * vcol;
 }

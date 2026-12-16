@@ -24,14 +24,17 @@ static func build_tex(w: World) -> void:
 		for i in N:
 			var x = (i + .5) * k
 			var y = (j + .5) * k
-			var r = U.hyp(x - DB.CX, y - DB.CY) + U.nz(x, y) * 110
+			var r = w.town_dist(x, y) + U.nz(x, y) * 110
 			var col = c0.lerp(c1, U.sstep(760, 940, r)).lerp(c2, U.sstep(1260, 1440, r)).lerp(c3, U.sstep(1860, 2040, r))
-			var h = w.h_at(x, y)
-			col = col.lerp(Color(.42, .38, .36), U.sstep(160, 340, h))
+			var e = maxf(absf(x - DB.CX), absf(y - DB.CY))
+			col = col.lerp(Color(.32, .3, .34), U.sstep(DB.W / 2 - 160, DB.W / 2, e))
 			if w.road_dist(x, y) < 30:
 				col = Color8(176, 146, 98)
-			if U.hyp(x - DB.CX, y - DB.CY) < DB.TOWN_R:
+			var ti: int = w.town_at(x, y)
+			if ti == 0:
 				col = Color8(189, 177, 155)
+			elif ti == 1:
+				col = Color8(150, 118, 92)
 			img.set_pixel(i, j, col)
 	for l in w.lakes:
 		_disc(img, l.x / k, l.y / k, l.r / k, Color8(47, 111, 122))
@@ -63,13 +66,15 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(o, Vector2(s, s)), false)
 		var k = s / DB.W
 		var tp = func(x, y): return o + Vector2(x, y) * k
-		draw_arc(tp.call(DB.CX, DB.CY), DB.TOWN_R * k, 0, TAU, 32, Color.WHITE, 2)
+		for tw in sim.world.towns:
+			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, Color(DB.RACES[tw.race].col), 2)
 		var labs = [[600, 0], [1100, 1], [1650, 2], [2250, 3]]
 		for e in labs:
 			var a = -PI / 2 - .5
 			var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])
 			_txt(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), Color(DB.TIER_COL[e[1]]), 13)
-		_txt(tp.call(DB.CX, DB.CY) + Vector2(0, 5), "Köy", Color.WHITE, 13)
+		for tw in sim.world.towns:
+			_txt(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, Color(DB.RACES[tw.race].col).lightened(.3), 13)
 		_marks(tp, 6.0)
 		if P != null:
 			_arrow(tp.call(P.x, P.y), P.face, 11)
@@ -113,6 +118,14 @@ func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> vo
 			if ok.call(p):
 				draw_circle(p, s * .8 + 1, Color(DB.BANNERS[o.ban].col))
 				draw_arc(p, s * .8 + 1, 0, TAU, 12, Color.WHITE, 1.0)
+	for o in sim.ong:
+		var p: Vector2 = tp.call(o.x, o.y)
+		if ok.call(p):
+			var oc := Color(DB.RACES[int(o.own)].col)
+			draw_rect(Rect2(p - Vector2(s, s) * .9, Vector2(s, s) * 1.8), oc)
+			draw_rect(Rect2(p - Vector2(s, s) * .9, Vector2(s, s) * 1.8), Color.WHITE if o.raid != null and fmod(sim.t, .6) < .3 else Color(0, 0, 0, .7), false, 1.0)
+			if clip_r == 0.0:
+				_txt(p + Vector2(0, -9), o.name, oc.lightened(.25), 11)
 	for st in sim.stones:
 		var p: Vector2 = tp.call(st.x, st.y)
 		if ok.call(p):
@@ -131,9 +144,11 @@ func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> vo
 			draw_circle(p, s + 2, Color("#ff3b2f"))
 			draw_arc(p, s + 2, 0, TAU, 16, Color.WHITE, 1.5)
 	if clip_r == 0.0:
-		var p: Vector2 = tp.call(sim.world.npcs[4].x, sim.world.npcs[4].y)
-		draw_circle(p, s, Color("#b48cff"))
-		_txt(p + Vector2(0, -8), "Kule", Color("#d6a6ff"), 12)
+		for n in sim.world.npcs:
+			if n.id == "kule":
+				var p: Vector2 = tp.call(n.x, n.y)
+				draw_circle(p, s, Color("#b48cff"))
+				_txt(p + Vector2(0, -8), "Kule", Color("#d6a6ff"), 12)
 		var w: Vector2 = tp.call(sim.world.warp.x, sim.world.warp.y)
 		_txt(w + Vector2(0, -8), "Savaş Meydanı", Color("#ffb35c"), 12)
 

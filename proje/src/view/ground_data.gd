@@ -9,8 +9,8 @@ const NX := 212
 const NY := 164
 const PATH := "res://assets/2d/ground_data.png"
 
-static func tierf(x: float, y: float) -> float:
-	var d := U.hyp(x - DB.CX, y - DB.CY) + U.nz(x, y) * 110.0
+static func tierf(w: World, x: float, y: float) -> float:
+	var d := w.town_dist(x, y) + U.nz(x, y) * 110.0
 	return U.sstep(820, 880, d) + U.sstep(1320, 1380, d) + U.sstep(1920, 1980, d)
 
 static func h(x: float, y: float) -> float:
@@ -36,14 +36,17 @@ static func build(w: World) -> Image:
 			elif x > W + 40 or y > W + 40:
 				bits = 64
 			else:
-				tf = tierf(x, y)
+				tf = tierf(w, x, y)
 				var r := U.hyp(x - DB.CX, y - DB.CY)
 				var road := w.near_road(x, y, 40 + 8 * U.nz(x * 3.1, y * 2.7))
 				var n := U.nz(x * 4.3 + 911, y * 3.9 - 377) * .5 + .5
-				if absf(x - DB.CX) <= 176 and absf(y - DB.CY + 16) <= 144:
+				var ti := w.town_at(x, y, -6)
+				if ti == 0 and absf(x - DB.CX) <= 176 and absf(y - DB.CY + 16) <= 144:
 					bits = 4
-				elif r < DB.TOWN_R - 6:
-					if not road and n > .32:
+				elif ti >= 0:
+					var tw: Dictionary = w.towns[ti]
+					var rc := U.hyp(x - tw.x, y - tw.y)
+					if not road and n > .32 and not (ti == 1 and rc < 100):
 						bits = 1
 				else:
 					var grass := false

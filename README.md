@@ -1,6 +1,6 @@
 # Üç Sancak
 
-Godot 4.7 ile yapılmış, tarayıcıda ve telefonda oynanan 2D açık dünya aksiyon RPG. Yukarıdan, 3/4 açıyla bakılan piksel çizimli bir dünya.
+Godot 4.7 ile yapılmış, tarayıcıda ve telefonda oynanan 2D açık dünya aksiyon RPG. Yukarıdan, 3/4 açıyla bakılan piksel çizimli bir dünya. İki ırk (İnsan ve Börü) ayrı köylerde başlar ve haritadaki ongun taşları için savaşır.
 
 **Oyna:** https://krmtvk.github.io/uc-sancak/ (depo herkese açık yapılıp GitHub Pages açılınca çalışır)
 

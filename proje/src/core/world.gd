@@ -23,15 +23,22 @@ var hgt := PackedFloat32Array()
 
 ## Köy evleri: [açı (derece), ev çizimi (0 büyük taş ev, 1 tuğla ev, 2 ahşap ev)]
 const HOUSE_SPEC := [[27, 1], [63, 2], [117, 0], [153, 2], [207, 1], [243, 0], [297, 2], [333, 1]]
-## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel
-const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28]]
+## Kara Oba otağlarının açıları
+const YURT_SPEC := [35, 68, 112, 145, 215, 248, 292, 325]
+## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel; 3 = otağ
+const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28], [44, 22]]
+## Ongun taşları: [x farkı, y farkı (köy merkezine göre), başlangıç sahibi ırk]
+const ONGUN_SPEC := [[720, 640, 1], [-720, 640, 1], [700, -700, 0], [-700, -700, 0], [1450, 250, 0], [-1450, 250, 1]]
+const ONGUN_NAMES := ["Doğu Yarı", "Batı Yarı", "Kuzey Yel", "Kuzey Kaya", "Gün Doğusu", "Gün Batısı"]
+var towns := []
+var onguns := []
 var houses := []
 var npcs := [
-	{"id": "demirci", "name": "Demirci Ural", "x": CX - 130, "y": CY + 40},
-	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 130, "y": CY + 40},
-	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 30, "y": CY + 200},
-	{"id": "aga", "name": "Ağa Bora", "x": CX - 70, "y": CY - 175},
-	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": CX - 455, "y": CY + 540},
+	{"id": "demirci", "name": "Demirci Ural", "x": CX - 130, "y": CY + 40, "r": 0},
+	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 130, "y": CY + 40, "r": 0},
+	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 30, "y": CY + 200, "r": 0},
+	{"id": "aga", "name": "Ağa Bora", "x": CX - 70, "y": CY - 175, "r": 0},
+	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": CX - 455, "y": CY + 540, "r": 0},
 ]
 var pole := {"x": CX, "y": CY - 40}
 var warp := {"x": CX + 40, "y": CY - 1150}
@@ -44,6 +51,23 @@ func _sr() -> float:
 	return float(_seed) / 2147483647.0
 
 func _init() -> void:
+	var ox := CX - road_off(DB.OBA_D)
+	var oy := CY + DB.OBA_D
+	towns = [{"x": CX, "y": CY, "r": TOWN_R, "race": 0, "name": "Ak Yurt"}, {"x": ox, "y": oy, "r": DB.OBA_R, "race": 1, "name": "Kara Oba"}]
+	for i in ONGUN_SPEC.size():
+		var o: Array = ONGUN_SPEC[i]
+		onguns.append({"id": i, "x": CX + float(o[0]), "y": CY + float(o[1]), "own0": int(o[2]), "name": ONGUN_NAMES[i]})
+	for a in YURT_SPEC:
+		var r := deg_to_rad(a)
+		var f: Array = HOUSE_FOOT[3]
+		houses.append({"x": ox + cos(r) * 215, "y": oy + sin(r) * 200, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": 3})
+	npcs.append_array([
+		{"id": "demirci", "name": "Demirci Bars", "x": ox - 110, "y": oy + 20, "r": 1},
+		{"id": "aktar", "name": "Aktar Ayşıl", "x": ox + 110, "y": oy + 20, "r": 1},
+		{"id": "pazar", "name": "Pazarcı Tolun", "x": ox - 30, "y": oy + 125, "r": 1},
+		{"id": "aga", "name": "Bey Alper", "x": ox - 60, "y": oy - 115, "r": 1},
+		{"id": "kule", "name": "Kule Bekçisi Kaya", "x": ox + 70, "y": oy - 120, "r": 1},
+	])
 	for i in HOUSE_SPEC.size():
 		var s: Array = HOUSE_SPEC[i]
 		var a := deg_to_rad(s[0])
@@ -56,9 +80,37 @@ func _init() -> void:
 	_gen_height()
 
 # ---------- sorgular ----------
+## En yakın köye uzaklık (bölgeler köylerden dışarı doğru zorlaşır)
+func town_dist(x: float, y: float) -> float:
+	var d := U.hyp(x - CX, y - CY)
+	if towns.size() > 1:
+		d = minf(d, U.hyp(x - towns[1].x, y - towns[1].y))
+	return d
+
 func tier_at(x: float, y: float) -> int:
-	var d := U.hyp(x - CX, y - CY) + U.nz(x, y) * 110.0
+	var d := town_dist(x, y) + U.nz(x, y) * 110.0
 	return 0 if d < 850 else (1 if d < 1350 else (2 if d < 1950 else 3))
+
+## Bir köyün içinde mi (köyün sırası, yoksa -1)
+func town_at(x: float, y: float, m := 0.0) -> int:
+	for i in towns.size():
+		var t: Dictionary = towns[i]
+		if U.hyp(x - t.x, y - t.y) < t.r + m:
+			return i
+	return -1
+
+func near_town(x: float, y: float, m: float) -> bool:
+	return town_at(x, y, m) >= 0
+
+func near_ongun(x: float, y: float, m: float) -> bool:
+	for o in onguns:
+		if U.hyp(x - o.x, y - o.y) < m:
+			return true
+	return false
+
+func home(race: int) -> Dictionary:
+	var t: Dictionary = towns[clampi(race, 0, towns.size() - 1)]
+	return {"x": t.x, "y": t.y + 90}
 
 static func road_off(t: float) -> float:
 	return sin(t * .004) * 70.0 + sin(t * .011) * 22.0
@@ -101,7 +153,7 @@ func in_lake(x: float, y: float, m := 0.0) -> bool:
 	return false
 
 func in_town(x: float, y: float) -> bool:
-	return U.hyp(x - CX, y - CY) < TOWN_R
+	return town_at(x, y) >= 0
 
 func is_gate_angle(a: float) -> bool:
 	for g in ROADS:
@@ -150,7 +202,7 @@ func _gen_lava() -> void:
 		var y := _sr() * W
 		var r := 90 + _sr() * 60
 		var t := tier_at(x, y)
-		if t > 1 or x < 300 or y < 300 or x > W - 300 or y > W - 300 or U.hyp(x - CX, y - CY) < TOWN_R + 260 or near_road(x, y, r + 90):
+		if t > 1 or x < 300 or y < 300 or x > W - 300 or y > W - 300 or near_town(x, y, 260) or near_road(x, y, r + 90) or near_ongun(x, y, r + 140):
 			continue
 		var bad := false
 		for l in lakes:
@@ -165,7 +217,7 @@ func _gen_lava() -> void:
 		var x := _sr() * W
 		var y := _sr() * W
 		var t := tier_at(x, y)
-		if x < 200 or y < 200 or x > W - 200 or y > W - 200 or U.hyp(x - CX, y - CY) < TOWN_R + 250 or near_road(x, y, 60) or in_lava(x, y, 60) or in_lake(x, y, 80):
+		if x < 200 or y < 200 or x > W - 200 or y > W - 200 or near_town(x, y, 250) or near_road(x, y, 60) or in_lava(x, y, 60) or in_lake(x, y, 80) or near_ongun(x, y, 160):
 			continue
 		if t == 0 and _sr() < .6:
 			continue
@@ -185,8 +237,7 @@ func _gen_deco() -> void:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
-		var r := U.hyp(x - CX, y - CY)
-		if r < TOWN_R + 110 or near_road(x, y, 60) or x < 40 or y < 40 or x > W - 40 or y > W - 40:
+		if near_town(x, y, 110) or near_road(x, y, 60) or near_ongun(x, y, 130) or x < 40 or y < 40 or x > W - 40 or y > W - 40:
 			continue
 		var t := tier_at(x, y)
 		if (t == 1 and _sr() < .45) or (t == 3 and (_sr() < .6 or in_lava(x, y, 40))) or in_lake(x, y, 40):
@@ -202,13 +253,13 @@ func _gen_deco() -> void:
 	for i in 330:
 		var x := _sr() * W
 		var y := _sr() * W
-		if U.hyp(x - CX, y - CY) < TOWN_R + 60 or near_road(x, y, 40) or in_lava(x, y, 30):
+		if near_town(x, y, 60) or near_road(x, y, 40) or in_lava(x, y, 30) or near_ongun(x, y, 90):
 			continue
 		rocks.append({"x": x, "y": y, "s": .6 + _sr() * .9, "v": _sr(), "t": tier_at(x, y)})
 	for i in 1500:
 		var x := _sr() * W
 		var y := _sr() * W
-		if U.hyp(x - CX, y - CY) < TOWN_R + 30 or near_road(x, y, 30) or in_lake(x, y, 10) or in_lava(x, y, 10):
+		if near_town(x, y, 30) or near_road(x, y, 30) or in_lake(x, y, 10) or in_lava(x, y, 10):
 			continue
 		deco.append({"x": x, "y": y, "t": tier_at(x, y), "k": _sr(), "v": _sr()})
 	var a := 0.0
@@ -222,6 +273,11 @@ func _gen_deco() -> void:
 			torches.append({"x": CX + cos(b) * (TOWN_R - 22), "y": CY + sin(b) * (TOWN_R - 22)})
 	torches.append({"x": CX - 60, "y": CY - 30})
 	torches.append({"x": CX + 60, "y": CY - 30})
+	var ob: Dictionary = towns[1]
+	for g in ROADS:
+		for s in [-1, 1]:
+			var b: float = g + s * .26
+			torches.append({"x": ob.x + cos(b) * (ob.r - 22), "y": ob.y + sin(b) * (ob.r - 22)})
 
 func _gen_height() -> void:
 	hgt.resize(HG * HG)

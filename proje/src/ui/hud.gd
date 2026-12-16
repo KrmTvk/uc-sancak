@@ -5,7 +5,7 @@ extends CanvasLayer
 
 signal cmd(c: Dictionary)
 signal ui_act(a: String)
-signal start_new(nm: String, ban: int, cls: int)
+signal start_new(nm: String, ban: int, cls: int, race: int)
 signal start_continue
 signal chat_send(text: String)
 
@@ -49,10 +49,12 @@ var pvbox: VBoxContainer
 var start_screen: Control
 var name_in: LineEdit
 var ban_row: HBoxContainer
+var race_row: HBoxContainer
 var cls_row: HBoxContainer
 var go_btn: Button
 var cont_btn: Button
 var sel_ban = 0
+var sel_race = 0
 var sel_cls = 0
 var confirm_new = false
 var icons = {}
@@ -374,7 +376,7 @@ func update_hud() -> void:
 		return
 	_layout()
 	var P = sim.P
-	var zn: String = "Mühür Kulesi" if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else "Köy")
+	var zn: String = "Mühür Kulesi" if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else sim.town_name())
 	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
@@ -698,20 +700,20 @@ func _build_start() -> void:
 	var card = PanelContainer.new()
 	cc.add_child(card)
 	var v = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 6)
 	v.custom_minimum_size.x = 520
 	card.add_child(v)
 	var t = Label.new()
 	t.text = "Üç Sancak"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 46)
+	t.add_theme_font_size_override("font_size", 38)
 	t.add_theme_color_override("font_color", Color("#ffd8a8"))
 	v.add_child(t)
 	var st = Label.new()
-	st.text = "Gökten mühür taşları düşüyor. Sancağını seç, taşları kır, Kül Ejderi'ni yen."
+	st.text = "İnsanlar ve Börüler ongun taşları için savaşıyor. Irkını ve sancağını seç, mühür taşlarını kır, Kül Ejderi'ni yen."
 	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st.add_theme_font_size_override("font_size", 15)
+	st.add_theme_font_size_override("font_size", 14)
 	v.add_child(st)
 	var nl = Label.new()
 	nl.text = "Adın"
@@ -721,6 +723,11 @@ func _build_start() -> void:
 	name_in.text = DB.NAMES.pick_random()
 	name_in.custom_minimum_size.y = 42
 	v.add_child(name_in)
+	var rl = Label.new()
+	rl.text = "Irkın"
+	v.add_child(rl)
+	race_row = HBoxContainer.new()
+	v.add_child(race_row)
 	var bl = Label.new()
 	bl.text = "Sancağın"
 	v.add_child(bl)
@@ -752,7 +759,7 @@ func _opt(title: String, sub: String, on: bool, col: Color, icon: String) -> But
 	var b = Button.new()
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.custom_minimum_size = Vector2(0, 92)
+	b.custom_minimum_size = Vector2(0, 74)
 	var s = _sb(Color("#241c2e") if on else Color("#18121f"), col if on else Color("#3a3046"), 12, 3 if on else 1, 8)
 	for k in ["normal", "hover", "pressed"]:
 		b.add_theme_stylebox_override(k, s)
@@ -788,6 +795,16 @@ func _opt(title: String, sub: String, on: bool, col: Color, icon: String) -> But
 	return b
 
 func _render_opts() -> void:
+	for c in race_row.get_children():
+		c.queue_free()
+	for i in 2:
+		var rc: Dictionary = DB.RACES[i]
+		var rb = _opt(rc.name, rc.desc, i == sel_race, Color(rc.col), "")
+		rb.custom_minimum_size.y = 64
+		rb.pressed.connect(func():
+			sel_race = i
+			_render_opts())
+		race_row.add_child(rb)
 	for c in ban_row.get_children():
 		c.queue_free()
 	for c in cls_row.get_children():
@@ -827,4 +844,4 @@ func _on_go() -> void:
 	var nm = name_in.text.strip_edges().substr(0, 12)
 	if nm == "":
 		nm = DB.NAMES.pick_random()
-	start_new.emit(nm, sel_ban, sel_cls)
+	start_new.emit(nm, sel_ban, sel_cls, sel_race)

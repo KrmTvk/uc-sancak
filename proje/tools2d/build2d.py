@@ -8,6 +8,7 @@ oyunun kullandığı atlasları üretir:
   assets/2d/chars/*.png     karakter atlasları (lpc_compose.py çıktısı) + kurt
 """
 import json
+import math
 import os
 import random
 import shutil
@@ -200,6 +201,96 @@ def flag_pole():
     return im
 
 
+
+def ongun():
+    """Ongun taşı: üstü yuvarlak, runik yazılı dikili taş; sahibinin renginde kurdeleler."""
+    W, H = 44, 104
+    im = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(im)
+    # kaide
+    d.rectangle((4, H - 12, W - 5, H - 1), fill=(40, 38, 48))
+    d.rectangle((5, H - 11, W - 6, H - 2), fill=(112, 108, 120))
+    d.line((5, H - 11, W - 6, H - 11), fill=(150, 146, 158))
+    # gövde
+    x0, x1, y0, y1 = 10, W - 11, 10, H - 12
+    d.rounded_rectangle((x0, y0, x1, y1), radius=10, fill=(34, 32, 42))
+    d.rounded_rectangle((x0 + 1, y0 + 1, x1 - 1, y1), radius=9, fill=(128, 124, 138))
+    d.rectangle((x1 - 6, y0 + 8, x1 - 1, y1), fill=(104, 100, 116))
+    d.rectangle((x0 + 1, y0 + 8, x0 + 3, y1), fill=(150, 146, 160))
+    # runik çizgiler (Orhun yazısını andıran)
+    rnd = random.Random(11)
+    for row in range(7):
+        y = y0 + 12 + row * 10
+        x = x0 + 6
+        while x < x1 - 8:
+            k = rnd.randint(0, 3)
+            c = (62, 58, 74)
+            if k == 0:
+                d.line((x, y, x, y + 6), fill=c)
+                d.line((x, y + 3, x + 3, y), fill=c)
+            elif k == 1:
+                d.line((x, y, x + 3, y + 6), fill=c)
+                d.line((x + 3, y, x, y + 6), fill=c)
+            elif k == 2:
+                d.line((x, y + 6, x + 2, y), fill=c)
+                d.line((x + 2, y, x + 4, y + 6), fill=c)
+            else:
+                d.line((x + 1, y, x + 1, y + 6), fill=c)
+                d.line((x + 1, y + 3, x + 4, y + 3), fill=c)
+            x += 6
+    # kurt başı kabartması
+    d.polygon([(W // 2 - 6, y0 + 4), (W // 2, y0 + 9), (W // 2 + 6, y0 + 4), (W // 2 + 4, y0 + 11), (W // 2, y0 + 13), (W // 2 - 4, y0 + 11)], fill=(84, 80, 96))
+    # kurdeleler (KEY: oyunda sahibinin rengine döner)
+    for side, xs in ((-1, x0), (1, x1)):
+        pts = [(xs, y0 + 22), (xs + side * 9, y0 + 30), (xs + side * 6, y0 + 44), (xs + side * 10, y0 + 56), (xs + side * 3, y0 + 52), (xs, y0 + 34)]
+        d.polygon(pts, fill=KEY[3])
+        d.line(pts[:3], fill=KEY[5])
+        d.line(pts[3:], fill=KEY[1])
+    d.rectangle((x0, y0 + 20, x1, y0 + 24), fill=KEY[2])
+    d.line((x0, y0 + 20, x1, y0 + 20), fill=KEY[4])
+    return im
+
+
+def yurt():
+    """Keçe çadır (otağ): yuvarlak duvar, kubbe çatı, süslü kapı; bant KEY renginde."""
+    W, H = 100, 86
+    im = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(im)
+    cx = W // 2
+    # duvar
+    d.rectangle((6, 44, W - 7, H - 4), fill=(48, 36, 30))
+    d.rectangle((7, 45, W - 8, H - 5), fill=(222, 206, 172))
+    d.rectangle((W - 30, 45, W - 8, H - 5), fill=(196, 178, 146))
+    d.rectangle((7, 45, 14, H - 5), fill=(236, 224, 196))
+    d.ellipse((6, H - 14, W - 7, H + 4), fill=(48, 36, 30))
+    d.ellipse((7, H - 13, W - 8, H + 2), fill=(196, 178, 146))
+    # kafes bantları
+    for y in (52, 70):
+        d.line((8, y, W - 9, y), fill=(150, 112, 80))
+    d.rectangle((7, 58, W - 8, 63), fill=KEY[2])
+    d.line((7, 58, W - 8, 58), fill=KEY[4])
+    d.line((7, 63, W - 8, 63), fill=KEY[1])
+    # kubbe
+    d.pieslice((2, 8, W - 3, 80), 180, 360, fill=(48, 36, 30))
+    d.pieslice((4, 10, W - 5, 78), 180, 360, fill=(206, 190, 158))
+    d.pieslice((cx, 12, W - 7, 76), 270, 360, fill=(180, 162, 130))
+    for i in range(9):
+        a = math.pi + (i + .5) * math.pi / 9
+        d.line((cx, 18, cx + math.cos(a) * (W / 2 - 6), 44 + math.sin(a) * 2), fill=(160, 140, 110))
+    d.line((4, 44, W - 5, 44), fill=(48, 36, 30), width=2)
+    # tepelik
+    d.ellipse((cx - 9, 6, cx + 9, 16), fill=(48, 36, 30))
+    d.ellipse((cx - 7, 7, cx + 7, 14), fill=(120, 88, 60))
+    # kapı
+    d.rectangle((cx - 11, 54, cx + 11, H - 6), fill=(48, 36, 30))
+    d.rectangle((cx - 10, 55, cx + 10, H - 6), fill=(150, 64, 40))
+    d.line((cx, 55, cx, H - 6), fill=(96, 40, 26))
+    for y in range(58, H - 8, 6):
+        d.line((cx - 8, y, cx - 3, y + 3), fill=(220, 170, 80))
+        d.line((cx + 3, y + 3, cx + 8, y), fill=(220, 170, 80))
+    return im
+
+
 def props():
     sm = E + "Terrain/trees_summer.png"
     au = E + "Terrain/trees_autumn.png"
@@ -250,6 +341,9 @@ def props():
     add("house2", load(E + "Structure/Structures/Paneled House A.png"))
     add("fountain", load(E + "Structure/Misc/Fountain A.png"))
     add("palisade", palisade())
+    add("ongun", ongun())
+    add("yurt", yurt())
+    add("campfire_big", cut(E + "Objects/Small Items/Fire, Camp.png", (0, 32, 32, 64)), None, None)
     add("gatetower", gate_tower())
     add("flagpole", flag_pole(), 5, 118)
     add("barrel", cut(E + "Objects/Furniture/Barrel.png", (0, 0, 32, 64)))

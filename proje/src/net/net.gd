@@ -46,6 +46,8 @@ func disconnect_net() -> void:
 	ws = null
 	state = "off"
 	my_id = -1
+	if sim != null:
+		sim.set_meta("online", false)
 	others.clear()
 	status_changed.emit()
 
@@ -77,7 +79,12 @@ func _hello() -> void:
 	var P = sim.P
 	if P == null:
 		return
-	_send({"t": "hello", "name": P.name, "ban": P.ban, "cls": P.cls, "look": look_sig(), "lv": P.lv, "x": P.x, "y": P.y, "f": P.face})
+	_send({"t": "hello", "name": P.name, "race": int(P.race), "ban": P.ban, "cls": P.cls, "look": look_sig(), "lv": P.lv, "x": P.x, "y": P.y, "f": P.face})
+
+## Ongun ele geçirme haberini sunucuya yollar (ırk savaşı herkes için ortak).
+func send_og(i: int, r: int) -> void:
+	if online():
+		_send({"t": "og", "i": i, "r": r})
 
 func send_act(a: String) -> void:
 	_send({"t": "act", "a": a})
@@ -98,7 +105,7 @@ func _add(p: Dictionary) -> void:
 	var id := int(p.id)
 	if id == my_id:
 		return
-	others[id] = {"id": id, "name": str(p.name), "ban": clampi(int(p.ban), 0, 2), "cls": clampi(int(p.cls), 0, 2), "look": str(p.get("look", "")), "lv": int(p.get("lv", 1)),
+	others[id] = {"id": id, "name": str(p.name), "race": clampi(int(p.get("race", 0)), 0, 1), "ban": clampi(int(p.ban), 0, 2), "cls": clampi(int(p.cls), 0, 2), "look": str(p.get("look", "")), "lv": int(p.get("lv", 1)),
 		"x": float(p.x), "y": float(p.y), "f": float(p.f), "tx": float(p.x), "ty": float(p.y), "tf": float(p.f), "mv": 0, "hp": 1.0, "mhp": 1.0, "mnt": 0, "dg": 0, "act": "", "actT": -9.0}
 
 func _handle(m) -> void:
@@ -111,6 +118,11 @@ func _handle(m) -> void:
 			for p in m.players:
 				_add(p)
 			sys.emit("Sunucuya bağlandın. Çevrimiçi: " + str(others.size() + 1))
+			sim.set_meta("online", true)
+			var og = m.get("og")
+			if og is Array and sim.P != null:
+				for i in og.size():
+					sim.set_ongun(i, clampi(int(og[i]), 0, 1), false)
 			status_changed.emit()
 		"join":
 			_add(m.p)
@@ -140,6 +152,13 @@ func _handle(m) -> void:
 				o.lv = int(e[7])
 				o.mnt = int(e[8])
 				o.dg = int(e[9])
+		"og":
+			if sim.P != null:
+				var i := int(m.i)
+				var r := clampi(int(m.r), 0, 1)
+				if i >= 0 and i < sim.ong.size() and int(sim.ong[i].own) != r:
+					sim.set_ongun(i, r, false)
+					sys.emit(str(m.get("name", "Biri")) + ", " + str(sim.ong[i].name) + " ongununu " + DB.RACES[r].pl + "a kazandırdı")
 		"chat":
 			chat.emit(str(m.name), clampi(int(m.ban), 0, 2), str(m.msg))
 		"sys":
@@ -182,6 +201,7 @@ func _process(dt: float) -> void:
 		others.clear()
 		my_id = -1
 		state = "error"
+		sim.set_meta("online", false)
 		_retry = 6.0
 		status_changed.emit()
 

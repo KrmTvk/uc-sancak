@@ -32,6 +32,7 @@ var started = false
 var pop_t = 0.0
 var save_t = 10.0
 var pet = null
+var ong := []          # ongun taşlarının durumu (ırk savaşı)
 var mk: Array = []
 var cash = 0
 var stock = null
@@ -87,6 +88,22 @@ func beep(f: float, d := .08, type := "square", v := .05, slide := 0.0) -> void:
 func shake(v: float) -> void:
 	ev("shake", {"v": v})
 
+func town_name() -> String:
+	if P == null:
+		return "Köy"
+	var i: int = world.town_at(P.x, P.y)
+	return world.towns[i].name if i >= 0 else "Köy"
+
+## Oyuncunun ırkına ait ongun sayısı
+func og_count() -> int:
+	if P == null:
+		return 0
+	var n := 0
+	for o in ong:
+		if int(o.own) == int(P.race):
+			n += 1
+	return n
+
 func tip(k: String) -> void:
 	if P == null or P.tips.has(k):
 		return
@@ -104,25 +121,27 @@ func is_night() -> bool:
 func in_town(o = null) -> bool:
 	if o == null:
 		o = P
-	return U.hyp(o.x - CX, o.y - CY) < TOWN_R
+	return world.town_at(o.x, o.y) >= 0
 
 # ---------- oyuncu ----------
-func new_player(nm: String, ban: int, cls: int) -> Dictionary:
-	return {"name": nm, "ban": ban, "cls": cls, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
+func new_player(nm: String, ban: int, cls: int, race := 0) -> Dictionary:
+	return {"name": nm, "ban": ban, "cls": cls, "race": race, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
 		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
 		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": ""}
 
 func init_player(p: Dictionary) -> Dictionary:
-	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)))
+	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)), int(p.get("race", 0)))
 	for k in defs:
 		if not p.has(k) or p[k] == null and k != "daily":
 			p[k] = defs[k]
-	for k in ["ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "sp", "kp", "kills", "nk", "msold", "fishN", "mineN", "dgWin", "warWin"]:
+	for k in ["race", "ogc", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "sp", "kp", "kills", "nk", "msold", "fishN", "mineN", "dgWin", "warWin"]:
 		p[k] = int(p[k])
 	if not p.eq.has("sil") or p.eq.sil == null:
 		p.eq["sil"] = mk_item("sil", 1, 0, p.cls)
-	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": CX, "y": CY + 90, "face": -PI / 2, "atkT": 0.0, "swing": 0.0,
+	p.race = clampi(int(p.race), 0, 1)
+	var hm: Dictionary = world.home(p.race)
+	p.merge({"mount": false, "zone": -9, "zt": 0.0, "lavaT": 0.0, "x": hm.x, "y": hm.y, "face": -PI / 2, "atkT": 0.0, "swing": 0.0,
 		"skCd": [0.0, 0.0, 0.0], "buffs": {}, "walk": 0.0, "dead": 0.0, "ivt": 0.0, "dash": null, "hurt": 0.0, "fa": "", "faS": 0.0, "healPw": 1.0,
 		"combo": 0, "comboT": 0.0}, true)
 	P = p
@@ -169,7 +188,7 @@ func stats(p = null) -> Dictionary:
 		"spd": c.speed * b.spd * (1.35 if wind else 1.0) * (1 + g.spd / 100.0),
 		"crit": .08 + (.3 if wind else 0.0) + g.crit / 100.0 + .003 * A.cev,
 		"cd": c.cd * (.7 if wind else 1.0) / (1 + g.aspd / 100.0 + .005 * A.cev),
-		"ls": g.ls / 100.0, "xpB": g.xp / 100.0, "goldB": g.gold / 100.0, "g": g}
+		"ls": g.ls / 100.0, "xpB": g.xp / 100.0 + og_count() * DB.ONGUN_B, "goldB": g.gold / 100.0 + og_count() * DB.ONGUN_B, "g": g}
 
 func lv_mul(l: int) -> float:
 	var d: int = l - P.lv
@@ -216,7 +235,7 @@ func populate() -> void:
 	var near = 0
 	for m in mobs:
 		var d = U.dist(m, f)
-		if d > 1600 and not m.boss:
+		if d > 1600 and not m.boss and not m.has("og") and not m.has("ograid"):
 			m.dead = true
 		elif d < 1000:
 			near += 1
@@ -228,7 +247,7 @@ func populate() -> void:
 		var d = U.rnd(560, 950)
 		var x: float = f.x + cos(a) * d
 		var y: float = f.y + sin(a) * d
-		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or U.hyp(x - CX, y - CY) < TOWN_R + 160 or world.in_lake(x, y, 30):
+		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or world.near_town(x, y, 160) or world.in_lake(x, y, 30):
 			continue
 		var tr = world.tier_at(x, y)
 		var type: String = U.pick(DB.TIER_MOBS[tr])
@@ -252,7 +271,7 @@ func spawn_stone(ann: bool):
 			var d = U.rnd(TOWN_R + 260, 2400)
 			x = CX + cos(a) * d
 			y = CY + sin(a) * d
-		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or U.hyp(x - CX, y - CY) < TOWN_R + 220 or world.in_lake(x, y, 50):
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 220) or world.in_lake(x, y, 50):
 			continue
 		var tr = world.tier_at(x, y)
 		var L: Array = DB.TIER_LV[tr]
@@ -281,8 +300,8 @@ func stone_hit(s: Dictionary) -> void:
 
 func spawn_boss(tr := 3, sx = null, sy = null) -> void:
 	var type: String = DB.BOSS_T[tr]
-	var x = CX
-	var y = CY + 900
+	var x = CX + 900
+	var y = CY
 	if sx != null:
 		var a = atan2(sy - P.y, sx - P.x)
 		x = clampf(sx + cos(a) * 180, 120, W - 120)
@@ -293,7 +312,7 @@ func spawn_boss(tr := 3, sx = null, sy = null) -> void:
 			var d = U.rnd(550, 800)
 			var tx: float = P.x + cos(a) * d
 			var ty: float = P.y + sin(a) * d
-			if tx > 200 and ty > 200 and tx < W - 200 and ty < W - 200 and U.hyp(tx - CX, ty - CY) > TOWN_R + 320:
+			if tx > 200 and ty > 200 and tx < W - 200 and ty < W - 200 and not world.near_town(tx, ty, 320):
 				x = tx
 				y = ty
 				break
@@ -321,7 +340,7 @@ func spawn_raid() -> void:
 	var y = clampf(P.y + sin(a) * 600, 150, W - 150)
 	for i in 3:
 		var cl = 1 if i == 2 else U.ri(0, 2)
-		mk_mob("asker", x + U.rnd(-50, 50), y + U.rnd(-50, 50), maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "ban": bi, "cls": cl, "ranged": cl != 0, "state": "chase",
+		mk_mob("asker", x + U.rnd(-50, 50), y + U.rnd(-50, 50), maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "ban": bi, "cls": cl, "ranged": cl != 0, "state": "chase", "race": 1 - int(P.race),
 			"name": bn.name.split(" ")[0] + " " + DB.CLASSES[cl].poss})
 	toast(bn.name + " baskını!", bn.col)
 	log_("Rakip sancak askerleri geliyor")

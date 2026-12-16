@@ -204,7 +204,67 @@ func _init() -> void:
 	sim.to_start()
 	sim.start_game(back.p, back)
 	check("load", sim.P.lv == back.p.lv and sim.P.horse)
+	# ırklar ve ongunlar
+	sim.to_start()
+	sim.start_game(sim.new_player("Kurt", 0, 0, 1))
+	P = sim.P
+	var ob: Dictionary = sim.world.towns[1]
+	check("börü starts in oba", U.hyp(P.x - ob.x, P.y - ob.y) < ob.r and sim.in_town(), [P.x, P.y])
+	check("oba name", sim.town_name() == "Kara Oba", sim.town_name())
+	check("onguns init", sim.ong.size() == 6 and sim.og_count() == 3, sim.og_count())
+	# düşman köyünün kapısı kapalı: Ak Yurt'un güney kapısından girmeye çalış
+	P.x = DB.CX + 2
+	P.y = DB.CY + DB.TOWN_R + 40
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": -1.0})
+	run(2)
+	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
+	check("enemy gate closed", U.hyp(P.x - DB.CX, P.y - DB.CY) > DB.TOWN_R, P.y - DB.CY)
+	# insan ongununu al
+	var og: Dictionary = sim.ong[2]
+	P.lv = 12
+	P.st = sim.stats()
+	P.hp = P.st.maxHp
+	P.ivt = 999.0
+	var xb0: float = P.st.xpB
+	P.x = og.x + 60
+	P.y = og.y
+	run(.5)
+	var guards := sim.mobs.filter(func(m): return int(m.get("og", -1)) == 2)
+	check("guards spawned", guards.size() >= 3 and int(guards[0].race) == 0, guards.size())
+	for m in guards:
+		m.hp = 0
+		m.dead = true
+	sim.mobs = sim.mobs.filter(func(m): return not m.dead)
+	P.x = og.x + 40
+	P.y = og.y + 10
+	var g0: int = P.gold
+	run(8)
+	check("ongun captured", int(og.own) == 1 and sim.og_count() == 4 and P.gold > g0, [og.own, og.cap])
+	P.st = sim.stats()
+	check("ongun bonus", P.st.xpB > xb0 + .03, [xb0, P.st.xpB])
+	var sv2 := sim.save_dict()
+	sim.to_start()
+	sim.start_game(sv2.p, sv2)
+	check("ongun saved", int(sim.ong[2].own) == 1 and int(sim.P.race) == 1)
+	sim.set_ongun(2, 0, false)
+	check("remote set", int(sim.ong[2].own) == 0)
+	# baskın: süre dolunca ongun düşer
+	P = sim.P
+	P.lv = 12
+	sim.og_raid_t = 0.0
+	P.x = sim.world.towns[1].x
+	P.y = sim.world.towns[1].y
+	run(.2)
+	var raided := sim.ong.filter(func(o): return o.raid != null)
+	check("raid started", raided.size() == 1, raided.size())
+	if raided.size() == 1:
+		var ro: Dictionary = raided[0]
+		ro.raid.t = .1
+		run(.5)
+		check("raid lost", int(ro.own) == 0 and ro.raid == null)
 	# uzun çalışma
+	sim.to_start()
+	sim.start_game(back.p, back)
 	sim.P.ivt = 0
 	var t1 := Time.get_ticks_msec()
 	sim.apply_cmd({"c": "move", "x": 1.0, "y": 0.3})

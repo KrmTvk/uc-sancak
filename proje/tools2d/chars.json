@@ -1,182 +1,1486 @@
 {
- "akinci": {"body": "male", "anims": ["walk", "slash", "hurt", "sit"], "items": [
-  {"def": "body/body", "recolor": {"body": "olive"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "olive"}},
-  {"def": "hair/short/hair_plain", "recolor": {"hair": "black"}},
-  {"def": "hair/beards/beards_trimmed", "recolor": {"hair": "black"}},
-  {"def": "legs/legs_armour", "recolor": {"metal": "iron"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "brown"}},
-  {"def": "torso/armour/torso_armour_plate", "recolor": {"metal": "steel"}},
-  {"def": "arms/arms_armour", "recolor": {"metal": "steel"}},
-  {"def": "torso/cape/cape_solid", "recolor": {"cloth": "KEY"}},
-  {"def": "headwear/helmets/helmets/hat_helmet_pointed", "recolor": {"metal": "steel"}},
-  {"def": "weapons/shields/shield_round", "variant": "silver"},
-  {"def": "weapons/sword/weapon_sword_arming", "variant": "steel"}
- ]},
- "yayci": {"body": "male", "anims": ["walk", "shoot", "hurt", "sit"], "items": [
-  {"def": "body/body", "recolor": {"body": "olive"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "olive"}},
-  {"def": "hair/short/hair_messy2", "recolor": {"hair": "dark_brown"}},
-  {"def": "hair/mustaches/beards_mustache", "recolor": {"hair": "dark_brown"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "brown"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "leather"}},
-  {"def": "torso/armour/torso_armour_leather", "recolor": {"cloth": {"to": "walnut", "from": "leather"}}},
-  {"def": "torso/backpack/quiver", "variant": "quiver"},
-  {"def": "torso/cape/cape_solid", "recolor": {"cloth": "KEY"}},
-  {"def": "headwear/hats/caps/hat_cap_leather", "variant": "brown"},
-  {"def": "weapons/ranged/bow/weapon_ranged_bow_recurve", "variant": "medium"}
- ]},
- "simya": {"body": "female", "anims": ["walk", "spellcast", "hurt", "sit"], "items": [
-  {"def": "body/body", "recolor": {"body": "olive"}},
-  {"def": "head/heads/human/heads_human_female", "recolor": {"body": "olive"}},
-  {"def": "hair/long/hair_long_straight", "recolor": {"hair": "black"}},
-  {"def": "torso/shirts/torso_clothes_robe", "variant": "purple"},
-  {"def": "feet/shoes/feet_shoes_basic", "recolor": {"cloth": "brown"}},
-  {"def": "torso/cape/cape_solid", "recolor": {"cloth": "KEY"}},
-  {"def": "headwear/coverings/hoods/hat_hood_cloth", "recolor": {"cloth": "charcoal"}},
-  {"def": "weapons/magic/weapon_magic_simple", "variant": "simple"}
- ]},
- "haydut": {"body": "male", "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "taupe"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "taupe"}},
-  {"def": "hair/short/hair_messy", "recolor": {"hair": "dark_brown"}},
-  {"def": "hair/beards/beards_beard", "recolor": {"hair": "dark_brown"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "charcoal"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "black"}},
-  {"def": "torso/armour/torso_armour_leather", "recolor": {"cloth": {"to": "brown", "from": "leather"}}},
-  {"def": "headwear/coverings/bandana/hat_bandana", "recolor": {"cloth": "maroon"}},
-  {"def": "weapons/sword/weapon_sword_dagger", "variant": "dagger"}
- ]},
- "golem": {"body": "male", "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/special/body_skeleton"},
-  {"def": "head/heads/undead/heads_skeleton"},
-  {"def": "torso/torso_chainmail", "recolor": {"metal": "iron"}},
-  {"def": "headwear/helmets/helmets/hat_helmet_barbuta", "recolor": {"metal": "iron"}},
-  {"def": "weapons/shields/shield_round", "variant": "brown"},
-  {"def": "weapons/sword/weapon_sword_arming", "variant": "iron"}
- ]},
- "golge": {"body": "male", "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/special/body_skeleton"},
-  {"def": "head/heads/undead/heads_skeleton"},
-  {"def": "torso/cape/cape_tattered", "recolor": {"cloth": "black"}},
-  {"def": "headwear/coverings/hoods/hat_hood_cloth", "recolor": {"cloth": "black"}},
-  {"def": "weapons/sword/weapon_sword_dagger", "variant": "dagger"}
- ]},
- "ayi": {"body": "male", "canvas": 192, "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/special/body_skeleton"},
-  {"def": "head/heads/undead/heads_skeleton"},
-  {"def": "torso/armour/torso_armour_legion", "recolor": {"metal": "bronze"}},
-  {"def": "headwear/helmets/helmets/hat_helmet_horned", "recolor": {"metal": "bronze"}},
-  {"def": "weapons/blunt/weapon_blunt_waraxe", "variant": "waraxe"}
- ]},
- "kertenkele": {"body": "male", "anims": ["walk", "thrust", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "dark_green"}},
-  {"def": "head/heads/reptile/heads_lizard_male", "recolor": {"body": {"to": "dark_green", "from": "green"}}},
-  {"def": "body/lizard/tail_lizard", "recolor": {"body": {"to": "dark_green", "from": "green"}}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "black"}},
-  {"def": "torso/armour/torso_armour_leather", "recolor": {"cloth": {"to": "maroon", "from": "leather"}}},
-  {"def": "weapons/polearm/weapon_polearm_spear", "variant": "dark"}
- ]},
- "kordev": {"body": "male", "canvas": 192, "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "fur_black"}},
-  {"def": "head/heads/beast/heads_minotaur", "recolor": {"body": {"to": "fur_black", "from": "fur_tan"}}},
-  {"def": "legs/legs_armour", "recolor": {"metal": "iron"}},
-  {"def": "torso/armour/torso_armour_plate", "recolor": {"metal": "iron"}},
-  {"def": "arms/arms_armour", "recolor": {"metal": "iron"}},
-  {"def": "weapons/blunt/weapon_blunt_waraxe", "variant": "waraxe"}
- ]},
- "cadi": {"body": "female", "anims": ["walk", "spellcast", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "zombie"}},
-  {"def": "head/heads/human/heads_human_female", "recolor": {"body": "zombie"}},
-  {"def": "hair/long/hair_long_messy", "recolor": {"hair": "white"}},
-  {"def": "torso/shirts/torso_clothes_robe", "variant": "black"},
-  {"def": "headwear/coverings/hoods/hat_hood_cloth", "recolor": {"cloth": "black"}},
-  {"def": "weapons/magic/weapon_magic_simple", "variant": "simple"}
- ]},
- "karabas": {"body": "male", "canvas": 192, "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "dark_green"}},
-  {"def": "head/heads/fantasy/heads_orc_male", "recolor": {"body": {"to": "dark_green", "from": "green"}}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "black"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "black"}},
-  {"def": "torso/armour/torso_armour_legion", "recolor": {"metal": "iron"}},
-  {"def": "torso/cape/cape_tattered", "recolor": {"cloth": "black"}},
-  {"def": "headwear/helmets/helmets/hat_helmet_horned", "recolor": {"metal": "iron"}},
-  {"def": "weapons/blunt/weapon_blunt_waraxe", "variant": "waraxe"}
- ]},
- "golgekam": {"body": "female", "anims": ["walk", "spellcast", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": "lavender"}},
-  {"def": "head/heads/undead/heads_vampire", "recolor": {"body": "lavender"}},
-  {"def": "hair/long/hair_long_straight", "recolor": {"hair": "black"}},
-  {"def": "torso/shirts/torso_clothes_robe", "variant": "black"},
-  {"def": "torso/cape/cape_tattered", "recolor": {"cloth": "purple"}},
-  {"def": "headwear/coverings/hoods/hat_hood_cloth", "recolor": {"cloth": "purple"}},
-  {"def": "weapons/magic/weapon_magic_simple", "variant": "simple"}
- ]},
- "kuleb": {"body": "male", "canvas": 192, "anims": ["walk", "slash", "hurt"], "items": [
-  {"def": "body/special/body_skeleton"},
-  {"def": "head/heads/undead/heads_skeleton"},
-  {"def": "legs/legs_armour", "recolor": {"metal": "gold"}},
-  {"def": "torso/armour/torso_armour_plate", "recolor": {"metal": "gold"}},
-  {"def": "arms/arms_armour", "recolor": {"metal": "gold"}},
-  {"def": "torso/cape/cape_tattered", "recolor": {"cloth": "red"}},
-  {"def": "headwear/hats/formal/hat_formal_crown", "variant": "crown_gold"},
-  {"def": "weapons/sword/weapon_sword_longsword", "variant": "longsword"}
- ]},
- "ejder": {"body": "male", "anims": ["walk", "slash", "spellcast", "hurt"], "items": [
-  {"def": "body/body", "recolor": {"body": ["#1a0806", "#4a120a", "#7a1e10", "#b0341a", "#e0602a", "#ffb060"]}},
-  {"def": "head/heads/reptile/heads_lizard_male", "recolor": {"body": {"to": ["#1a0806", "#4a120a", "#7a1e10", "#b0341a", "#e0602a", "#ffb060"], "from": "green"}}},
-  {"def": "body/lizard/tail_lizard", "recolor": {"body": {"to": ["#1a0806", "#4a120a", "#7a1e10", "#b0341a", "#e0602a", "#ffb060"], "from": "green"}}},
-  {"def": "body/lizard/wings_lizard", "recolor": {"body": {"to": ["#120406", "#2e0a0a", "#4a120e", "#6e1c12", "#9a2c18", "#c84a22"], "from": "green"}}},
-  {"def": "legs/legs_armour", "recolor": {"metal": "iron"}}
- ]},
- "demirci": {"body": "male", "anims": ["walk"], "maxf": 1, "items": [
-  {"def": "body/body", "recolor": {"body": "bronze"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "bronze"}},
-  {"def": "hair/bald/hair_buzzcut", "recolor": {"hair": "black"}},
-  {"def": "hair/beards/beards_beard", "recolor": {"hair": "black"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "charcoal"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "black"}},
-  {"def": "torso/shirts/sleeveless/torso_clothes_sleeveless", "recolor": {"cloth": "gray"}},
-  {"def": "torso/aprons/torso_aprons_apron", "variant": "brown"}
- ]},
- "aktar": {"body": "female", "anims": ["walk"], "maxf": 1, "items": [
-  {"def": "body/body", "recolor": {"body": "light"}},
-  {"def": "head/heads/human/heads_human_female", "recolor": {"body": "light"}},
-  {"def": "hair/long/hair_long", "recolor": {"hair": "chestnut"}},
-  {"def": "torso/shirts/torso_clothes_robe", "variant": "forest green"},
-  {"def": "feet/shoes/feet_shoes_basic", "recolor": {"cloth": "brown"}}
- ]},
- "pazar": {"body": "male", "anims": ["walk"], "maxf": 1, "items": [
-  {"def": "body/body", "recolor": {"body": "amber"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "amber"}},
-  {"def": "hair/short/hair_parted", "recolor": {"hair": "chestnut"}},
-  {"def": "hair/mustaches/beards_handlebar", "recolor": {"hair": "chestnut"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "navy"}},
-  {"def": "feet/shoes/feet_shoes_basic", "recolor": {"cloth": "brown"}},
-  {"def": "torso/shirts/longsleeve/torso_clothes_longsleeve", "recolor": {"cloth": "white"}},
-  {"def": "torso/vest/torso_clothes_vest", "recolor": {"cloth": "red"}},
-  {"def": "headwear/hats/caps/hat_cap_leather", "variant": "red"}
- ]},
- "aga": {"body": "male", "anims": ["walk"], "maxf": 1, "items": [
-  {"def": "body/body", "recolor": {"body": "olive"}},
-  {"def": "head/heads/human/heads_human_male_elderly", "recolor": {"body": "olive"}},
-  {"def": "hair/beards/beards_medium", "recolor": {"hair": "gray"}},
-  {"def": "hair/short/hair_plain", "recolor": {"hair": "gray"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "black"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "black"}},
-  {"def": "torso/shirts/longsleeve/torso_clothes_longsleeve", "recolor": {"cloth": "white"}},
-  {"def": "torso/jacket/torso_jacket_tabard", "variant": "maroon"},
-  {"def": "torso/cape/cape_solid", "recolor": {"cloth": "maroon"}}
- ]},
- "kule": {"body": "male", "anims": ["walk"], "maxf": 1, "items": [
-  {"def": "body/body", "recolor": {"body": "light"}},
-  {"def": "head/heads/human/heads_human_male", "recolor": {"body": "light"}},
-  {"def": "hair/beards/beards_trimmed", "recolor": {"hair": "light_brown"}},
-  {"def": "legs/pants/legs_pants", "recolor": {"cloth": "charcoal"}},
-  {"def": "feet/boots/feet_boots_basic", "recolor": {"cloth": "black"}},
-  {"def": "torso/torso_chainmail", "recolor": {"metal": "steel"}},
-  {"def": "torso/jacket/torso_jacket_tabard", "variant": "blue"},
-  {"def": "headwear/helmets/helmets/hat_helmet_nasal", "recolor": {"metal": "steel"}},
-  {"def": "weapons/polearm/weapon_polearm_spear", "variant": "steel"}
- ]}
+ "akinci": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "hair/short/hair_plain",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "hair/beards/beards_trimmed",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "legs/legs_armour",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_plate",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "arms/arms_armour",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_pointed",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "weapons/shields/shield_round",
+    "variant": "silver"
+   },
+   {
+    "def": "weapons/sword/weapon_sword_arming",
+    "variant": "steel"
+   }
+  ]
+ },
+ "yayci": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "shoot",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "hair/short/hair_messy2",
+    "recolor": {
+     "hair": "dark_brown"
+    }
+   },
+   {
+    "def": "hair/mustaches/beards_mustache",
+    "recolor": {
+     "hair": "dark_brown"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "leather"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_leather",
+    "recolor": {
+     "cloth": {
+      "to": "walnut",
+      "from": "leather"
+     }
+    }
+   },
+   {
+    "def": "torso/backpack/quiver",
+    "variant": "quiver"
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/hats/caps/hat_cap_leather",
+    "variant": "brown"
+   },
+   {
+    "def": "weapons/ranged/bow/weapon_ranged_bow_recurve",
+    "variant": "medium"
+   }
+  ]
+ },
+ "simya": {
+  "body": "female",
+  "anims": [
+   "walk",
+   "spellcast",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_female",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "hair/long/hair_long_straight",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "purple"
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/coverings/hoods/hat_hood_cloth",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "weapons/magic/weapon_magic_simple",
+    "variant": "simple"
+   }
+  ]
+ },
+ "haydut": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "taupe"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "taupe"
+    }
+   },
+   {
+    "def": "hair/short/hair_messy",
+    "recolor": {
+     "hair": "dark_brown"
+    }
+   },
+   {
+    "def": "hair/beards/beards_beard",
+    "recolor": {
+     "hair": "dark_brown"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_leather",
+    "recolor": {
+     "cloth": {
+      "to": "brown",
+      "from": "leather"
+     }
+    }
+   },
+   {
+    "def": "headwear/coverings/bandana/hat_bandana",
+    "recolor": {
+     "cloth": "maroon"
+    }
+   },
+   {
+    "def": "weapons/sword/weapon_sword_dagger",
+    "variant": "dagger"
+   }
+  ]
+ },
+ "golem": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/special/body_skeleton"
+   },
+   {
+    "def": "head/heads/undead/heads_skeleton"
+   },
+   {
+    "def": "torso/torso_chainmail",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_barbuta",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "weapons/shields/shield_round",
+    "variant": "brown"
+   },
+   {
+    "def": "weapons/sword/weapon_sword_arming",
+    "variant": "iron"
+   }
+  ]
+ },
+ "golge": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/special/body_skeleton"
+   },
+   {
+    "def": "head/heads/undead/heads_skeleton"
+   },
+   {
+    "def": "torso/cape/cape_tattered",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "headwear/coverings/hoods/hat_hood_cloth",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "weapons/sword/weapon_sword_dagger",
+    "variant": "dagger"
+   }
+  ]
+ },
+ "ayi": {
+  "body": "male",
+  "canvas": 192,
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/special/body_skeleton"
+   },
+   {
+    "def": "head/heads/undead/heads_skeleton"
+   },
+   {
+    "def": "torso/armour/torso_armour_legion",
+    "recolor": {
+     "metal": "bronze"
+    }
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_horned",
+    "recolor": {
+     "metal": "bronze"
+    }
+   },
+   {
+    "def": "weapons/blunt/weapon_blunt_waraxe",
+    "variant": "waraxe"
+   }
+  ]
+ },
+ "kertenkele": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "thrust",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "dark_green"
+    }
+   },
+   {
+    "def": "head/heads/reptile/heads_lizard_male",
+    "recolor": {
+     "body": {
+      "to": "dark_green",
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "body/lizard/tail_lizard",
+    "recolor": {
+     "body": {
+      "to": "dark_green",
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_leather",
+    "recolor": {
+     "cloth": {
+      "to": "maroon",
+      "from": "leather"
+     }
+    }
+   },
+   {
+    "def": "weapons/polearm/weapon_polearm_spear",
+    "variant": "dark"
+   }
+  ]
+ },
+ "kordev": {
+  "body": "male",
+  "canvas": 192,
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_black"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_minotaur",
+    "recolor": {
+     "body": {
+      "to": "fur_black",
+      "from": "fur_tan"
+     }
+    }
+   },
+   {
+    "def": "legs/legs_armour",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_plate",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "arms/arms_armour",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "weapons/blunt/weapon_blunt_waraxe",
+    "variant": "waraxe"
+   }
+  ]
+ },
+ "cadi": {
+  "body": "female",
+  "anims": [
+   "walk",
+   "spellcast",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "zombie"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_female",
+    "recolor": {
+     "body": "zombie"
+    }
+   },
+   {
+    "def": "hair/long/hair_long_messy",
+    "recolor": {
+     "hair": "white"
+    }
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "black"
+   },
+   {
+    "def": "headwear/coverings/hoods/hat_hood_cloth",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "weapons/magic/weapon_magic_simple",
+    "variant": "simple"
+   }
+  ]
+ },
+ "karabas": {
+  "body": "male",
+  "canvas": 192,
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "dark_green"
+    }
+   },
+   {
+    "def": "head/heads/fantasy/heads_orc_male",
+    "recolor": {
+     "body": {
+      "to": "dark_green",
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_legion",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "torso/cape/cape_tattered",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_horned",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "weapons/blunt/weapon_blunt_waraxe",
+    "variant": "waraxe"
+   }
+  ]
+ },
+ "golgekam": {
+  "body": "female",
+  "anims": [
+   "walk",
+   "spellcast",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "lavender"
+    }
+   },
+   {
+    "def": "head/heads/undead/heads_vampire",
+    "recolor": {
+     "body": "lavender"
+    }
+   },
+   {
+    "def": "hair/long/hair_long_straight",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "black"
+   },
+   {
+    "def": "torso/cape/cape_tattered",
+    "recolor": {
+     "cloth": "purple"
+    }
+   },
+   {
+    "def": "headwear/coverings/hoods/hat_hood_cloth",
+    "recolor": {
+     "cloth": "purple"
+    }
+   },
+   {
+    "def": "weapons/magic/weapon_magic_simple",
+    "variant": "simple"
+   }
+  ]
+ },
+ "kuleb": {
+  "body": "male",
+  "canvas": 192,
+  "anims": [
+   "walk",
+   "slash",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/special/body_skeleton"
+   },
+   {
+    "def": "head/heads/undead/heads_skeleton"
+   },
+   {
+    "def": "legs/legs_armour",
+    "recolor": {
+     "metal": "gold"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_plate",
+    "recolor": {
+     "metal": "gold"
+    }
+   },
+   {
+    "def": "arms/arms_armour",
+    "recolor": {
+     "metal": "gold"
+    }
+   },
+   {
+    "def": "torso/cape/cape_tattered",
+    "recolor": {
+     "cloth": "red"
+    }
+   },
+   {
+    "def": "headwear/hats/formal/hat_formal_crown",
+    "variant": "crown_gold"
+   },
+   {
+    "def": "weapons/sword/weapon_sword_longsword",
+    "variant": "longsword"
+   }
+  ]
+ },
+ "ejder": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "spellcast",
+   "hurt"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": [
+      "#1a0806",
+      "#4a120a",
+      "#7a1e10",
+      "#b0341a",
+      "#e0602a",
+      "#ffb060"
+     ]
+    }
+   },
+   {
+    "def": "head/heads/reptile/heads_lizard_male",
+    "recolor": {
+     "body": {
+      "to": [
+       "#1a0806",
+       "#4a120a",
+       "#7a1e10",
+       "#b0341a",
+       "#e0602a",
+       "#ffb060"
+      ],
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "body/lizard/tail_lizard",
+    "recolor": {
+     "body": {
+      "to": [
+       "#1a0806",
+       "#4a120a",
+       "#7a1e10",
+       "#b0341a",
+       "#e0602a",
+       "#ffb060"
+      ],
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "body/lizard/wings_lizard",
+    "recolor": {
+     "body": {
+      "to": [
+       "#120406",
+       "#2e0a0a",
+       "#4a120e",
+       "#6e1c12",
+       "#9a2c18",
+       "#c84a22"
+      ],
+      "from": "green"
+     }
+    }
+   },
+   {
+    "def": "legs/legs_armour",
+    "recolor": {
+     "metal": "iron"
+    }
+   }
+  ]
+ },
+ "demirci": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "bronze"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "bronze"
+    }
+   },
+   {
+    "def": "hair/bald/hair_buzzcut",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "hair/beards/beards_beard",
+    "recolor": {
+     "hair": "black"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/sleeveless/torso_clothes_sleeveless",
+    "recolor": {
+     "cloth": "gray"
+    }
+   },
+   {
+    "def": "torso/aprons/torso_aprons_apron",
+    "variant": "brown"
+   }
+  ]
+ },
+ "aktar": {
+  "body": "female",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "light"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_female",
+    "recolor": {
+     "body": "light"
+    }
+   },
+   {
+    "def": "hair/long/hair_long",
+    "recolor": {
+     "hair": "chestnut"
+    }
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "forest green"
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   }
+  ]
+ },
+ "pazar": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "amber"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "amber"
+    }
+   },
+   {
+    "def": "hair/short/hair_parted",
+    "recolor": {
+     "hair": "chestnut"
+    }
+   },
+   {
+    "def": "hair/mustaches/beards_handlebar",
+    "recolor": {
+     "hair": "chestnut"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "navy"
+    }
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/shirts/longsleeve/torso_clothes_longsleeve",
+    "recolor": {
+     "cloth": "white"
+    }
+   },
+   {
+    "def": "torso/vest/torso_clothes_vest",
+    "recolor": {
+     "cloth": "red"
+    }
+   },
+   {
+    "def": "headwear/hats/caps/hat_cap_leather",
+    "variant": "red"
+   }
+  ]
+ },
+ "aga": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male_elderly",
+    "recolor": {
+     "body": "olive"
+    }
+   },
+   {
+    "def": "hair/beards/beards_medium",
+    "recolor": {
+     "hair": "gray"
+    }
+   },
+   {
+    "def": "hair/short/hair_plain",
+    "recolor": {
+     "hair": "gray"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/longsleeve/torso_clothes_longsleeve",
+    "recolor": {
+     "cloth": "white"
+    }
+   },
+   {
+    "def": "torso/jacket/torso_jacket_tabard",
+    "variant": "maroon"
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "maroon"
+    }
+   }
+  ]
+ },
+ "kule": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "light"
+    }
+   },
+   {
+    "def": "head/heads/human/heads_human_male",
+    "recolor": {
+     "body": "light"
+    }
+   },
+   {
+    "def": "hair/beards/beards_trimmed",
+    "recolor": {
+     "hair": "light_brown"
+    }
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/torso_chainmail",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "torso/jacket/torso_jacket_tabard",
+    "variant": "blue"
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_nasal",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "weapons/polearm/weapon_polearm_spear",
+    "variant": "steel"
+   }
+  ]
+ },
+ "akinci_b": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "slash",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_grey"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_grey",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_grey"
+   },
+   {
+    "def": "legs/legs_armour",
+    "recolor": {
+     "metal": "iron"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_plate",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "arms/arms_armour",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_pointed",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "weapons/shields/shield_round",
+    "variant": "silver"
+   },
+   {
+    "def": "weapons/sword/weapon_sword_arming",
+    "variant": "steel"
+   }
+  ]
+ },
+ "yayci_b": {
+  "body": "male",
+  "anims": [
+   "walk",
+   "shoot",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_brown"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_brown",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_brown"
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "leather"
+    }
+   },
+   {
+    "def": "torso/armour/torso_armour_leather",
+    "recolor": {
+     "cloth": {
+      "to": "walnut",
+      "from": "leather"
+     }
+    }
+   },
+   {
+    "def": "torso/backpack/quiver",
+    "variant": "quiver"
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/hats/caps/hat_cap_leather",
+    "variant": "brown"
+   },
+   {
+    "def": "weapons/ranged/bow/weapon_ranged_bow_recurve",
+    "variant": "medium"
+   }
+  ]
+ },
+ "simya_b": {
+  "body": "female",
+  "anims": [
+   "walk",
+   "spellcast",
+   "hurt",
+   "sit"
+  ],
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_white"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_female",
+    "recolor": {
+     "body": {
+      "to": "fur_white",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_white"
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "purple"
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "KEY"
+    }
+   },
+   {
+    "def": "headwear/coverings/hoods/hat_hood_cloth",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "weapons/magic/weapon_magic_simple",
+    "variant": "simple"
+   }
+  ]
+ },
+ "demirci_b": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_black"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_black",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_black"
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/sleeveless/torso_clothes_sleeveless",
+    "recolor": {
+     "cloth": "gray"
+    }
+   },
+   {
+    "def": "torso/aprons/torso_aprons_apron",
+    "variant": "brown"
+   }
+  ]
+ },
+ "aktar_b": {
+  "body": "female",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_tan"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_female",
+    "recolor": {
+     "body": {
+      "to": "fur_tan",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_tan"
+   },
+   {
+    "def": "torso/shirts/torso_clothes_robe",
+    "variant": "forest green"
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   }
+  ]
+ },
+ "pazar_b": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_copper"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_copper",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_copper"
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "navy"
+    }
+   },
+   {
+    "def": "feet/shoes/feet_shoes_basic",
+    "recolor": {
+     "cloth": "brown"
+    }
+   },
+   {
+    "def": "torso/shirts/longsleeve/torso_clothes_longsleeve",
+    "recolor": {
+     "cloth": "white"
+    }
+   },
+   {
+    "def": "torso/vest/torso_clothes_vest",
+    "recolor": {
+     "cloth": "red"
+    }
+   },
+   {
+    "def": "headwear/hats/caps/hat_cap_leather",
+    "variant": "red"
+   }
+  ]
+ },
+ "aga_b": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_white"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_white",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_white"
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/shirts/longsleeve/torso_clothes_longsleeve",
+    "recolor": {
+     "cloth": "white"
+    }
+   },
+   {
+    "def": "torso/jacket/torso_jacket_tabard",
+    "variant": "maroon"
+   },
+   {
+    "def": "torso/cape/cape_solid",
+    "recolor": {
+     "cloth": "maroon"
+    }
+   }
+  ]
+ },
+ "kule_b": {
+  "body": "male",
+  "anims": [
+   "walk"
+  ],
+  "maxf": 1,
+  "items": [
+   {
+    "def": "body/body",
+    "recolor": {
+     "body": "fur_grey"
+    }
+   },
+   {
+    "def": "head/heads/beast/heads_wolf_male",
+    "recolor": {
+     "body": {
+      "to": "fur_grey",
+      "from": "fur_brown"
+     }
+    }
+   },
+   {
+    "def": "body/tails/tail_wolf",
+    "variant": "fur_grey"
+   },
+   {
+    "def": "legs/pants/legs_pants",
+    "recolor": {
+     "cloth": "charcoal"
+    }
+   },
+   {
+    "def": "feet/boots/feet_boots_basic",
+    "recolor": {
+     "cloth": "black"
+    }
+   },
+   {
+    "def": "torso/torso_chainmail",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "torso/jacket/torso_jacket_tabard",
+    "variant": "blue"
+   },
+   {
+    "def": "headwear/helmets/helmets/hat_helmet_nasal",
+    "recolor": {
+     "metal": "steel"
+    }
+   },
+   {
+    "def": "weapons/polearm/weapon_polearm_spear",
+    "variant": "steel"
+   }
+  ]
+ }
 }

@@ -13,7 +13,7 @@ func _process(_dt: float) -> bool:
 	f += 1
 	var sim: Sim = main.sim
 	if f == 10:
-		main.hud.start_new.emit("Test", cls % 3, cls % 3)
+		main.hud.start_new.emit("Test", cls % 3, cls % 3, cls % 2)
 	if sim.P == null:
 		return false
 	var P = sim.P

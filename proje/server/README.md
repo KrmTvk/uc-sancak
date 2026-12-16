@@ -26,3 +26,8 @@ node relay.js
 ```
 
 Oyunda adres olarak `ws://localhost:8080` yaz.
+
+
+## Ongun savaşı
+
+Sunucu 6 ongun taşının sahibini (0 İnsan, 1 Börü) bellekte tutar. Bir oyuncu kendi ırkı için ongun aldığında sunucu bunu herkese duyurur; yeni bağlanan oyuncu güncel durumu karşılama mesajında alır. Sunucu yeniden başlarsa ongunlar başlangıç sahiplerine döner.

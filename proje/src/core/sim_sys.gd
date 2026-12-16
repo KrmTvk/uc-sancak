@@ -249,7 +249,7 @@ func spawn_chest() -> void:
 		var d = U.rnd(500, 900)
 		var x: float = P.x + cos(a) * d
 		var y: float = P.y + sin(a) * d
-		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or U.hyp(x - CX, y - CY) < TOWN_R + 200 or world.in_lava(x, y, 40) or world.in_lake(x, y, 40):
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 200) or world.in_lava(x, y, 40) or world.in_lake(x, y, 40):
 			continue
 		var tr = world.tier_at(x, y)
 		var L: Array = DB.TIER_LV[tr]
@@ -505,7 +505,7 @@ func upd_war(dt: float) -> void:
 				var bi: int = U.pick(others)
 				var a = U.rnd(0, TAU)
 				var cl = U.ri(0, 2)
-				mk_mob("asker", wp.x + cos(a) * 260, wp.y + sin(a) * 260, maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "war": 1, "ban": bi, "cls": cl,
+				mk_mob("asker", wp.x + cos(a) * 260, wp.y + sin(a) * 260, maxi(1, P.lv + U.ri(-1, 1)), {"raid": true, "war": 1, "race": 1 - int(P.race), "ban": bi, "cls": cl,
 					"ranged": cl != 0, "state": "chase", "name": DB.BANNERS[bi].name.split(" ")[0] + " " + DB.CLASSES[cl].poss})
 	var en = 0
 	for m in mobs:
@@ -588,8 +588,9 @@ func leave_dungeon(msg := "") -> void:
 	mobs = mobs.filter(func(m): return not m.dg)
 	boss = null
 	proj.clear()
-	P.x = CX
-	P.y = CY + 90
+	var hm: Dictionary = world.home(P.race)
+	P.x = hm.x
+	P.y = hm.y
 	for m in mercs:
 		m.x = P.x + U.rnd(-50, 50)
 		m.y = P.y + 40
@@ -786,3 +787,143 @@ func market_tick() -> void:
 			mq_prog("msell")
 			log_("Pazarda satıldı: " + l.it.name + " (+" + U.fmt(l.price) + " altın)")
 			beep(1320, .12, "triangle", .04, 200)
+
+# ---------- ongunlar (ırk savaşı) ----------
+## Haritadaki ongun taşları iki ırk arasında el değiştirir. Düşman ırkın ongununu
+## bekçilerini yenip yanında durarak alırsın; kendi ongunlarına arada baskın gelir.
+var og_raid_t := 240.0
+
+func init_onguns(saved = null) -> void:
+	ong = []
+	var owns = saved.get("ong") if saved != null else null
+	for o in world.onguns:
+		var own: int = o.own0
+		if owns is Array and owns.size() > int(o.id):
+			own = clampi(int(owns[o.id]), 0, 1)
+		ong.append({"id": int(o.id), "x": o.x, "y": o.y, "name": o.name, "own": own, "cap": 0.0, "gt": 0.0, "raid": null, "t": world.tier_at(o.x, o.y)})
+	og_raid_t = 240.0
+
+func og_online() -> bool:
+	return get_meta("online", false)
+
+func _og_mobs(o: Dictionary, key: String) -> int:
+	var n := 0
+	for m in mobs:
+		if not m.dead and m.hp > 0 and int(m.get(key, -1)) == int(o.id):
+			n += 1
+	return n
+
+func _og_lv(o: Dictionary) -> int:
+	var L: Array = DB.TIER_LV[o.t]
+	return clampi(P.lv + 1, L[0], L[1] + 2)
+
+func _og_soldiers(o: Dictionary, race: int, n: int, key: String, R: float) -> void:
+	var names := ["Bekçisi", "Okçusu", "Kamı"]
+	for i in n:
+		var a := i * TAU / n + randf() * .5
+		var cl := 1 if i % 3 == 1 else U.ri(0, 2)
+		var x: float = o.x + cos(a) * R
+		var y: float = o.y + sin(a) * R * .8
+		var m = mk_mob("asker", x, y, _og_lv(o), {"race": race, "ban": U.ri(0, 2), "cls": cl, "ranged": cl != 0,
+			"name": DB.RACES[race].name + " " + names[cl]})
+		m[key] = int(o.id)
+		m.hx = o.x + cos(a) * 60
+		m.hy = o.y + sin(a) * 50
+
+func upd_onguns(dt: float) -> void:
+	if P == null:
+		return
+	var me: int = int(P.race)
+	for o in ong:
+		o.gt -= dt
+		var d := U.hyp(P.x - o.x, P.y - o.y)
+		if int(o.own) != me:
+			var guards := _og_mobs(o, "og")
+			if d < 760 and guards == 0 and o.gt <= 0 and P.dead <= 0:
+				_og_soldiers(o, int(o.own), 4 if o.t >= 2 else 3, "og", 80)
+				o.gt = 50.0
+				guards = _og_mobs(o, "og")
+			if d < 520:
+				tip("ongun")
+			if d < 115 and guards == 0 and P.dead <= 0:
+				var was: float = o.cap
+				o.cap += dt * 100.0 / 7.0
+				if int(was / 25) != int(o.cap / 25) and o.cap < 100:
+					txt(o.x, o.y - 70, "%" + str(int(o.cap / 25) * 25), DB.RACES[me].col)
+				if o.cap >= 100:
+					og_capture(o)
+			else:
+				o.cap = maxf(0, o.cap - dt * 25)
+		elif o.raid != null:
+			o.raid.t -= dt
+			var left := _og_mobs(o, "ograid")
+			if left == 0:
+				o.raid = null
+				var g := 40 + 60 * int(o.t)
+				P.gold += g
+				gain_xp(U.xp_need(P.lv) * .08)
+				toast(o.name + " ongunu savunuldu! +" + str(g) + " altın", DB.RACES[me].col)
+				beep(660, .3, "triangle", .05, 300)
+			elif o.raid.t <= 0:
+				o.raid = null
+				for m in mobs:
+					if int(m.get("ograid", -1)) == int(o.id):
+						m.dead = true
+				set_ongun(int(o.id), 1 - me, true)
+	# baskınlar (çevrimiçi değilken)
+	if og_online() or P.lv < 5 or P.dead > 0:
+		return
+	og_raid_t -= dt
+	if og_raid_t > 0:
+		return
+	og_raid_t = U.rnd(300, 420)
+	var cands := []
+	for o in ong:
+		if int(o.own) == me and o.raid == null and DB.TIER_LV[o.t][0] <= P.lv + 1:
+			cands.append(o)
+	if cands.is_empty():
+		return
+	var o: Dictionary = U.pick(cands)
+	var er := 1 - me
+	o.raid = {"t": 100.0}
+	_og_soldiers(o, er, 4, "ograid", 60)
+	toast(DB.RACES[er].pl + " " + o.name + " ongununa saldırıyor!", DB.RACES[er].col)
+	log_("Ongunu korumak için 100 saniyen var. Ekran kenarındaki kırmızı ok yolu gösterir.")
+	beep(180, .6, "sawtooth", .05, -40)
+
+func og_capture(o: Dictionary) -> void:
+	var me: int = int(P.race)
+	o.cap = 0.0
+	o.raid = null
+	set_ongun(int(o.id), me, false)
+	var g := 80 + 80 * int(o.t)
+	P.gold += g
+	gain_xp(U.xp_need(P.lv) * .18)
+	P.ogc = int(P.get("ogc", 0)) + 1
+	toast(o.name + " ongunu artık " + DB.RACES[me].pl + "ın!", DB.RACES[me].col)
+	log_("+" + str(g) + " altın. Her ongun ırkına %4 XP ve altın verir.")
+	burst(o.x, o.y - 40, DB.RACES[me].col, 30, 260, 4)
+	fx("ring", o.x, o.y, {"R": 160, "col": DB.RACES[me].col, "life": .8})
+	beep(523, .14, "triangle", .05, 0)
+	beep(784, .3, "triangle", .05, 200)
+	ev("ongun", {"i": int(o.id), "r": me})
+	ev("save", {})
+
+## Ongunun sahibini değiştirir. Sunucudan gelen değişiklikler de buradan geçer.
+func set_ongun(i: int, r: int, announce := true) -> void:
+	if i < 0 or i >= ong.size():
+		return
+	var o: Dictionary = ong[i]
+	if int(o.own) == r:
+		return
+	o.own = r
+	o.cap = 0.0
+	o.raid = null
+	o.gt = 0.0
+	if announce and P != null:
+		var lost: bool = r != int(P.race)
+		log_(o.name + " ongunu " + DB.RACES[r].pl + "a geçti" + (" (kaybettin)" if lost else ""))
+		if lost:
+			toast(o.name + " ongunu düştü", DB.RACES[r].col)
+		if not og_online():
+			ev("ongun", {"i": i, "r": r})
