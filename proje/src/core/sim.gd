@@ -269,6 +269,8 @@ func act(a: String) -> Dictionary:
 				r = _ok(("Unvan takıldı: " + x) if x != "" else "Unvan çıkarıldı")
 		"arena":
 			r = arena_fight(int(x))
+		"bmk":
+			r = buy_bmk(int(x))
 		"ashop":
 			r = arena_buy(int(x))
 		"offc":
@@ -436,6 +438,9 @@ func start_game(p: Dictionary, saved = null) -> void:
 	calc_offline(saved != null)
 	login_check()
 	wb = {"st": "idle", "t": DB.WB_FIRST, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
+	bots = []
+	bmk = []
+	_bmk_t = 0.0
 	mobs = mobs.filter(func(o): return not o.boss and not o.raid and U.hyp(o.x - P.x, o.y - P.y) > 500)
 	spawn_pet()
 	cam.x = P.x
@@ -504,6 +509,8 @@ func update(dt: float) -> void:
 		upd_player(dt)
 		upd_npcs(dt)
 		upd_wb(dt)
+		if dg == null:
+			upd_bots(dt)
 		upd_gather(dt)
 		if mercs.size() > 0:
 			upd_mercs(dt)
@@ -1101,3 +1108,258 @@ func arena_buy(i: int) -> Dictionary:
 			P.inv.append(it)
 			return _ok(iname(it) + " çantana kondu")
 	return _ok(e[0] + " alındı")
+
+# ---------- yapay zekâ oyuncular ----------
+## Gerçek oyuncu gibi davranırlar: köyde gezer, uygun bölgede avlanır, dünya boss'una koşar,
+## sohbet eder ve senin yazdıklarına cevap verir. Ganimet ve XP almazlar; senin
+## hedefine dokunmazlar ve dünya boss'unun son vuruşunu sana bırakırlar.
+var bots := []
+var _bot_talk_t := 12.0
+var _bot_q := []
+var bmk := []
+var _bmk_t := 0.0
+
+func init_bots() -> void:
+	bots = []
+	var names: Array = DB.BOT_NAMES.duplicate()
+	names.shuffle()
+	for i in DB.BOT_N:
+		var race: int = i % 2
+		var cls := randi() % 3
+		var lv: int = clampi(P.lv + U.ri(-3, 6), 1, DB.MAX_LV)
+		var r: int = 0 if lv < 10 else (1 if lv < 22 else 2)
+		var w: Array = wpn_pick(cls, race, r)
+		var hm: Dictionary = world.home(race)
+		var clan: String = U.pick(DB.BOT_CLANS[race]) if randf() < .6 else ""
+		var tit: String = U.pick(DB.UNVAN)[0] if randf() < .35 else ""
+		bots.append({"id": i, "name": names[i % names.size()], "race": race, "cls": cls, "gen": randi() % 2, "ban": randi() % 3, "lv": lv,
+			"x": hm.x + U.rnd(-200, 200), "y": hm.y + U.rnd(-150, 150), "hx": hm.x, "hy": hm.y, "face": U.rnd(0, TAU), "moving": 0,
+			"st": "town", "st_t": U.rnd(5, 40), "tx": hm.x, "ty": hm.y, "atkT": 0.0, "faT": -9.0, "clan": clan, "title": tit,
+			"vis": w[0], "tgt": -1, "look_t": 0.0, "lvT": U.rnd(300, 600)})
+
+func _bot_spot(b: Dictionary) -> Vector2:
+	var want: int = 0 if b.lv < 6 else (1 if b.lv < 13 else (2 if b.lv < 22 else 3))
+	for k in 40:
+		var x := U.rnd(300, W - 300)
+		var y := U.rnd(300, W - 300)
+		if world.near_town(x, y, 300) or world.in_lake(x, y):
+			continue
+		if world.tier_at(x, y) == want:
+			return Vector2(x, y)
+	return Vector2(DB.CX + U.rnd(-1200, 1200), DB.CY + U.rnd(-1200, 1200))
+
+func _bot_go(b: Dictionary, x: float, y: float) -> void:
+	b.tx = x
+	b.ty = y
+
+func upd_bots(dt: float) -> void:
+	if P == null:
+		return
+	if bots.is_empty():
+		init_bots()
+	var wb_live: bool = String(wb.st) == "live"
+	var wbm = null
+	if wb_live:
+		for m in mobs:
+			if m.id == wb.id and not m.dead:
+				wbm = m
+	for b in bots:
+		b.st_t -= dt
+		b.atkT -= dt
+		b.lvT -= dt
+		if b.lvT <= 0:
+			b.lvT = U.rnd(420, 720)
+			if b.lv < mini(DB.MAX_LV, P.lv + 6):
+				b.lv += 1
+		var near_p: bool = U.hyp(b.x - P.x, b.y - P.y) < 900
+		match String(b.st):
+			"town":
+				if b.moving == 0 and randf() < dt * .3:
+					_bot_go(b, b.hx + U.rnd(-260, 260), b.hy + U.rnd(-200, 200))
+				if b.st_t <= 0:
+					var sp := _bot_spot(b)
+					_bot_go(b, sp.x, sp.y)
+					b.st = "travel"
+			"travel":
+				if U.hyp(b.tx - b.x, b.ty - b.y) < 20:
+					b.st = "hunt"
+					b.st_t = U.rnd(60, 160)
+					b["sx"] = b.x
+					b["sy"] = b.y
+			"hunt":
+				if b.st_t <= 0:
+					_bot_go(b, b.hx + U.rnd(-200, 200), b.hy + U.rnd(-150, 150))
+					b.st = "home"
+				elif near_p:
+					_bot_fight(b, dt, null)
+				elif randf() < dt * .2:
+					_bot_go(b, b.sx + U.rnd(-150, 150), b.sy + U.rnd(-150, 150))
+			"home":
+				if U.hyp(b.tx - b.x, b.ty - b.y) < 20:
+					b.st = "town"
+					b.st_t = U.rnd(20, 70)
+			"boss":
+				if wbm == null:
+					b.st = "hunt"
+					b.st_t = U.rnd(30, 90)
+					b["sx"] = b.x
+					b["sy"] = b.y
+				else:
+					_bot_fight(b, dt, wbm)
+		# dünya boss'u: yakındakiler koşar
+		if wbm != null and String(b.st) != "boss" and U.hyp(b.x - wbm.x, b.y - wbm.y) < 2200 and randf() < dt * .25:
+			b.st = "boss"
+		# yürü
+		var dx: float = b.tx - b.x
+		var dy: float = b.ty - b.y
+		var dd: float = U.hyp(dx, dy)
+		if dd > 6:
+			var sp: float = 125.0 if String(b.st) != "town" else 70.0
+			b.x += dx / dd * minf(sp * dt, dd)
+			b.y += dy / dd * minf(sp * dt, dd)
+			b.face = atan2(dy, dx)
+			b.moving = 1
+		else:
+			b.moving = 0
+	# sohbet
+	_bot_talk_t -= dt
+	if _bot_talk_t <= 0:
+		_bot_talk_t = U.rnd(18, 45)
+		bot_chatter()
+	var keep := []
+	for q in _bot_q:
+		q.t -= dt
+		if q.t <= 0:
+			ev("botchat", q)
+		else:
+			keep.append(q)
+	_bot_q = keep
+	# yapay zekâ pazarı
+	_bmk_t -= dt
+	if _bmk_t <= 0:
+		_bmk_t = 480.0
+		bot_market()
+
+func _bot_fight(b: Dictionary, dt: float, force) -> void:
+	var rng: float = 60.0 if int(b.cls) == 0 else 230.0
+	var tg = force
+	if tg == null:
+		b.look_t -= dt
+		if b.tgt != -1:
+			for m in mobs:
+				if m.id == b.tgt and not m.dead and m.hp > 0:
+					tg = m
+		if tg == null and b.look_t <= 0:
+			b.look_t = .6
+			var bd := 420.0
+			for m in mobs:
+				if m.dead or m.hp <= 0 or m.boss or m.dg or m.get("og") != null or m.raid:
+					continue
+				# oyuncunun yakınındaki ve vurduğu canavarlara dokunma
+				if U.hyp(m.x - P.x, m.y - P.y) < 260 or m.hp < m.maxHp:
+					continue
+				var d: float = U.hyp(m.x - b.x, m.y - b.y)
+				if d < bd:
+					bd = d
+					tg = m
+			b.tgt = tg.id if tg != null else -1
+	if tg == null:
+		return
+	var d: float = U.hyp(tg.x - b.x, tg.y - b.y)
+	if d > rng * .85:
+		_bot_go(b, tg.x - (tg.x - b.x) / maxf(d, 1) * rng * .7, tg.y - (tg.y - b.y) / maxf(d, 1) * rng * .7)
+		return
+	b.tx = b.x
+	b.ty = b.y
+	b.face = atan2(tg.y - b.y, tg.x - b.x)
+	if b.atkT <= 0:
+		b.atkT = U.rnd(.8, 1.2)
+		b.faT = t
+		var dmg: float = (10 + b.lv * 7) * U.rnd(.85, 1.15)
+		if tg.get("wb", false):
+			# son vuruş oyuncunun: boss'u %3'ün altına indirmez
+			tg.hp = maxf(tg.maxHp * .03, tg.hp - dmg)
+		else:
+			tg.hp -= dmg
+		burst(tg.x, tg.y - 10, "#ffffff", 4, 90, 2.0)
+		if tg.hp <= 0 and not tg.get("wb", false):
+			tg.hp = 0
+			tg.dead = true
+			burst(tg.x, tg.y, DB.MOBS[tg.type].body, 12, 180, 3)
+			b.tgt = -1
+
+## Ara ara bir yapay zekâ oyuncu sohbete yazar (genel, ırk ya da klan).
+func bot_chatter() -> void:
+	if bots.is_empty():
+		return
+	var b: Dictionary = U.pick(bots)
+	var ch := "g"
+	var x := randf()
+	if String(P.get("clan", "")) != "" and x < .2:
+		var cm := []
+		for o in bots:
+			if String(o.clan) == String(P.clan):
+				cm.append(o)
+		if cm.size() > 0:
+			b = U.pick(cm)
+			ch = "k"
+	elif x < .45 and int(b.race) == int(P.race):
+		ch = "r"
+	var key := ch
+	if String(wb.st) == "warn" or String(wb.st) == "live":
+		key = "boss"
+	_bot_q.append({"t": 0.0, "ch": ch, "n": bot_tag(b), "c": DB.BANNERS[int(b.ban)].col, "m": U.pick(DB.BOT_TALK[key])})
+
+func bot_tag(b: Dictionary) -> String:
+	return ("[" + String(b.clan) + "] " if String(b.clan) != "" else "") + String(b.name)
+
+## Oyuncu yazınca 1-2 yapay zekâ oyuncu cevap verir.
+func bot_reply(msg: String, ch: String) -> void:
+	var low := msg.to_lower()
+	var pool := []
+	for e in DB.BOT_REPLY:
+		for k in e[0]:
+			if low.find(k) >= 0:
+				pool = e[1]
+				break
+		if not pool.is_empty():
+			break
+	if pool.is_empty():
+		if randf() < .5:
+			return
+		pool = ["Aynen.", "Haha :)", "Katılıyorum.", "Hadi bakalım!", "Kolay gelsin."]
+	var cands := []
+	for b in bots:
+		if ch == "k" and String(b.clan) != String(P.get("clan", "")):
+			continue
+		if ch == "r" and int(b.race) != int(P.race):
+			continue
+		cands.append(b)
+	cands.shuffle()
+	for i in mini(cands.size(), 1 + (randi() % 2)):
+		_bot_q.append({"t": U.rnd(1.5, 4.5) + i * 2.0, "ch": ch, "n": bot_tag(cands[i]), "c": DB.BANNERS[int(cands[i].ban)].col, "m": U.pick(pool)})
+
+## Yapay zekâ oyuncuların pazar tezgâhları (çevrimdışı oyuncu pazarı)
+func bot_market() -> void:
+	bmk = []
+	for i in 6:
+		var b: Dictionary = U.pick(bots) if not bots.is_empty() else {"name": "Tüccar", "race": P.race}
+		var r: int = roll_r([45, 35, 16, 4])
+		var cls: int = int(P.cls) if randf() < .6 else randi() % 3
+		var it: Dictionary = mk_item_for(U.pick(DB.SLOTS).k, clampi(P.lv + U.ri(-2, 3), 1, DB.MAX_LV), r, cls, P.race)
+		it.p = U.ri(0, 4)
+		bmk.append({"it": it, "price": int(round(ival(it) * U.rnd(1.6, 2.6))), "seller": String(b.name)})
+
+func buy_bmk(i: int) -> Dictionary:
+	if i < 0 or i >= bmk.size():
+		return {}
+	var l: Dictionary = bmk[i]
+	if P.gold < int(l.price):
+		return {"msg": "Yeterli altın yok", "ok": false}
+	if P.inv.size() >= DB.BAG:
+		return {"msg": "Çantan dolu", "ok": false}
+	P.gold -= int(l.price)
+	P.inv.append(l.it)
+	bmk.remove_at(i)
+	beep(1000, .1, "triangle", .04, 200)
+	return _ok(iname(l.it) + " alındı (" + String(l.seller) + ")")

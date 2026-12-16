@@ -23,6 +23,7 @@ var pinch_d := 0.0
 var accent = Color("#ff7a3d")
 var bar_rect := Rect2()          # alt menü çubuğu: dokunuşlar ona kalır
 var bar_h := 0.0                 # dikeyde savaş tuşları bu kadar yukarı kayar
+var block_rects: Array = []      # sohbet ve görev kutusu: dokunuşlar onlara kalır
 var ic := {}
 const ATK_IC := {"akinci": "i_sword", "yayci": "i_bow", "simya": "i_staff"}
 const SK_IC := {"akinci": ["i_charge", "i_whirl", "i_shield"], "yayci": ["i_triple", "i_rain", "i_wind"], "simya": ["i_fire", "i_frost", "i_heal"]}
@@ -103,8 +104,12 @@ func handle(e: InputEvent) -> bool:
 	if not visible:
 		return false
 	_layout()
-	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed and bar_rect.has_point(e.position):
-		return false
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed:
+		if bar_rect.has_point(e.position):
+			return false
+		for r in block_rects:
+			if r.has_point(e.position):
+				return false
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			var id = _hit(e.position)

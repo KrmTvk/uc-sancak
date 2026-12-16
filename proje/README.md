@@ -2,7 +2,13 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
-## Sürüm 6.0 (son sürüm)
+## Sürüm 6.1
+
+- **Yapay zekâ oyuncular**: 14 oyuncu (Bozok ve Goblin) köyde dolaşır, seviyelerine uygun bölgelerde avlanır, dünya boss'una koşar, sohbette konuşur ve sen yazınca cevap verir. Klanları vardır; çevrimdışıyken onların klanlarına katılabilir, Oyuncu Pazarı'nda onların tezgâhlarından alışveriş yapabilirsin. Ganimet ve XP almazlar, senin vurduğun canavara dokunmazlar.
+- **Sohbet kutusu**: sol altta, görevler gibi açılır kapanır; Genel, Irk ve Klan sekmeleri; oyun bildirimleri de Genel'de görünür.
+- **Arayüz**: alt menü çubuğu, simgeli savaş tuşları, tek Oto Av (becerileri de kullanır), açılır görev kutusu, düzenli karakter ekranı, uygulama açılışta yeni sürümü kendisi yükler.
+
+## Sürüm 6.0
 
 - **Arena**: 30 yapay zekâ rakiple sıralama. Günde 5 hak, üstündeki 5 rakipten birine meydan oku, yenersen sırasını al. Arenada ölüm ve ceza yok. Arena puanıyla Koruma Muskası, Pet Yemi ve takım parçaları alınır. Köydeki Arena Ustası'yla konuş.
 - **Takımlar**: Bozok için Bozkurt ve Gök, Goblin için Bataklık ve Gölge takımları. 2, 3 ve 4 parça giyince ek güç gelir. Destansı ve Efsanevi eşyaların yarısı takım parçası olarak düşer.

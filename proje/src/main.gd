@@ -120,7 +120,9 @@ func _ready() -> void:
 		if net.online():
 			net.send_chat(t, ch)
 		else:
-			hud.add_chat(ch, sim.P.name if sim.P != null else "Sen", Color("#ffe9a8"), t + "  (çevrimdışı)"))
+			hud.add_chat(ch, sim.P.name if sim.P != null else "Sen", Color("#ffe9a8"), t)
+			if sim.P != null:
+				sim.bot_reply(t, ch))
 	hud.cmd.connect(_on_cmd)
 	hud.ui_act.connect(_on_ui)
 	hud.start_new.connect(_on_start_new)
@@ -451,6 +453,8 @@ func _drain() -> void:
 				hitstop = minf(.09, maxf(hitstop, d.t))
 			"ongun":
 				net.send_og(int(d.i), int(d.r))
+			"botchat":
+				hud.add_chat(String(d.ch), String(d.n), Color(d.c), String(d.m))
 			"arena_res":
 				panel_k = "npc"
 				npc_k = "arena"
@@ -668,7 +672,12 @@ func _on_ui(a: String) -> void:
 					sim.P["clan"] = nm
 					_render({"msg": "Klan kuruldu: " + nm, "ok": true})
 			elif ca == "join":
-				net.clan_cmd("join", p[2])
+				if net.online():
+					net.clan_cmd("join", p[2])
+				else:
+					sim.P["clan"] = p[2]
+					hud.add_chat("k", "Klan", Color("#ffe08a"), sim.P.name + " klana katıldı. Hoş geldin!")
+					_render({"msg": "Klana katıldın: " + p[2], "ok": true})
 			elif ca == "leave":
 				if net.online():
 					net.clan_cmd("leave")

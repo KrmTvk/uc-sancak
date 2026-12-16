@@ -311,6 +311,30 @@ func _init() -> void:
 	sim.act("ashop:2")
 	check("arena shop set", P.inv.size() == ni + 1 and P.inv[-1].has("set") and int(P.inv[-1].r) == 3, P.inv[-1].get("name", ""))
 	sim.events.clear()
+	# yapay zekâ oyuncular
+	sim.init_bots()
+	check("bots", sim.bots.size() == DB.BOT_N)
+	for bt in sim.bots:
+		bt.st_t = 0.0
+	var moved := 0
+	var bx0: Array = sim.bots.map(func(bt): return Vector2(bt.x, bt.y))
+	for i in 300:
+		sim.upd_bots(1.0 / 30.0)
+	for i in sim.bots.size():
+		if Vector2(sim.bots[i].x, sim.bots[i].y).distance_to(bx0[i]) > 20:
+			moved += 1
+	check("bots move", moved > DB.BOT_N / 2, moved)
+	sim._bot_q.clear()
+	sim.bot_reply("selam herkese", "g")
+	check("bot reply", sim._bot_q.size() >= 1)
+	sim.bot_market()
+	check("bot market", sim.bmk.size() == 6)
+	P.gold += 999999
+	var nb: int = P.inv.size()
+	if nb < DB.BAG:
+		sim.act("bmk:0")
+		check("bot market buy", P.inv.size() == nb + 1 and sim.bmk.size() == 5)
+	sim.events.clear()
 	# oto av: köy dışında en yakın canavara yürüyüp öldürmeli
 	P.x = DB.CX + 900
 	P.y = DB.CY - 300

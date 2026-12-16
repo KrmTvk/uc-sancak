@@ -223,7 +223,12 @@ static func market(sim: Sim, tab: int, m := {}, net = null) -> Array:
 	var out: Array = [{"h": npc_name(sim, "pazar")}, {"tabs": [["Satın al", "mtab:0", tab == 0], ["Oyuncu Pazarı", "mtab:2", tab == 2], ["Tezgâhım" + (" (" + U.fmt(sim.cash) + ")" if sim.cash > 0 else ""), "mtab:1", tab == 1]]}]
 	if tab == 2:
 		if not on:
-			out.append({"p": "Oyuncu pazarı için çevrimiçi ol (Menü > Ayar > Çok oyunculu). Çevrimdışıyken Tezgâhım'daki mallarını köylüler alır."})
+			out.append({"p": "%d ilan · %s altın. Oyuncuların tezgâhları; 8 dakikada bir yenilenir." % [sim.bmk.size(), U.fmt(P.gold)]})
+			out.append_array(msg_part(m))
+			for i in sim.bmk.size():
+				var l: Dictionary = sim.bmk[i]
+				out.append({"irow": l.it, "l": item_line(sim, l.it) + "\n[font_size=12]" + esc(String(l.seller)) + "[/font_size]",
+					"btns": [btn(U.fmt(int(l.price)), "bmk:" + str(i), P.gold >= int(l.price) and P.inv.size() < DB.BAG, true)]})
 		else:
 			var ls: Array = net.listings.values()
 			ls.sort_custom(func(x, y): return int(x.r) > int(y.r) or (int(x.r) == int(y.r) and int(x.price) < int(y.price)))
@@ -441,7 +446,13 @@ static func _clan(sim: Sim, m: Dictionary) -> Array:
 	out.append({"edit": "clan", "text": "", "ph": "Klan adı"})
 	out.append({"acts": [btn("Klan kur (" + U.fmt(DB.CLAN_COST) + ")", "clan:create", P.gold >= DB.CLAN_COST, true)]})
 	if not on:
-		out.append({"p": c("#ffb35c", "Çevrimdışısın: klanı yalnız sen görürsün. Çevrimiçi olunca diğer oyuncular katılabilir.")})
+		out.append({"h3": "Klanlar"})
+		for kn in DB.BOT_CLANS[int(P.race)]:
+			var n := 0
+			for bt in sim.bots:
+				if String(bt.clan) == kn:
+					n += 1
+			out.append({"row": [b(kn) + "\n[font_size=13]" + str(n) + " üye · çevrimiçi[/font_size]", ""], "btns": [btn("Katıl", "clan:join:" + kn, true, true)]})
 		return out
 	out.append({"h3": "Klanlar"})
 	var any := false

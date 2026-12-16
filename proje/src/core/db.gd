@@ -135,6 +135,31 @@ const ARENA_NAMES := ["Turgut", "Aybars", "Kınık", "Sungur", "Tomris", "Ayaz",
 ## Arena mağazası (arena puanıyla): [ad, puan, tür]
 const ARENA_SHOP := [["Koruma Muskası", 60, "musk"], ["Destansı takım parçası", 150, "set2"], ["Efsanevi takım parçası", 500, "set3"], ["10 Pet Yemi", 40, "yem"]]
 
+## Yapay zekâ oyuncular: köyde dolaşır, avlanır, dünya boss'una koşar, sohbet eder.
+const BOT_N := 14
+const BOT_NAMES := ["Kayra", "Börteçine", "Alpagu", "Tuğrul", "Akbike", "Ertuğ", "Gökalp", "Selcan", "Bamsı", "Kanturalı", "Banuçiçek", "Yiğitalp",
+	"Oğulcan", "Kızılalp", "Aksungur", "Çolpan", "Burla", "Dirse", "Kazan", "Beyrek",
+	"Gobzor", "Hırtlak", "Zırtapoz", "Cıvık", "Kıpırtı", "Fırfır", "Şapşik", "Gıdık", "Tırtıl", "Zıbık", "Mırmır", "Pıtırcık"]
+const BOT_CLANS := [["Gökbörü", "Ak Kurtlar", "Bozkır Alpleri"], ["Yeşil Diş", "Batak Kardeşliği", "Gece Gulyabanileri"]]
+const BOT_TALK := {
+	"g": ["Selam millet!", "Kuzey Yel ongununa gelen var mı?", "Efsanevi yay düşürdüm, çok mutluyum :)", "Pazarda iyi kalkan var, bakın.",
+		"Demircide +7'de iki eşya yaktım, muskasız basmayın.", "Oto av açıp çay demliyorum.", "Mühür taşı nerede çıktı, gören?",
+		"Arenada ilk 10'a girdim!", "Pet yemi nereden alınıyor?", "Aktar'da yem var, 40 altın.", "Gece canavarlar çok azıyor dikkat.",
+		"Kül Toprakları'nda XP çok iyi.", "Takım parçası arıyorum, Gök takımı.", "Kim boss'a gidiyor?", "Kulede 3. kat zor be."],
+	"r": ["Ongunları geri alalım!", "Batı Yarı'da düşman askerleri var.", "Irkımız için toplanalım.", "Düşman ongunu aldı, gidelim!", "Köyde buluşalım."],
+	"k": ["Klan baskını akşam!", "Klandaşlar selam.", "Biri kuleye gelsin.", "Bugün arenada 5 hakkımı da kullandım.", "Klana yeni gelen hoş geldin!"],
+	"boss": ["Dünya boss'u geliyor, toplanın!", "Boss'a koşuyorum!", "Taç işaretine gidin!", "Boss düştü mü?"],
+}
+## Oyuncunun yazdığına yapay zekâ cevapları: [anahtar sözcükler, cevaplar]
+const BOT_REPLY := [
+	[["selam", "merhaba", "sa", "slm", "hey"], ["Aleyküm selam!", "Selam kardeş!", "Hoş geldin :)", "Selam, iyi avlar!"]],
+	[["boss"], ["Ben de geliyorum!", "Haritada taç işaretine bak.", "Boss'ta görüşürüz!"]],
+	[["pazar", "sat", "al"], ["Pazarcıya bak, Oyuncu Pazarı sekmesi.", "Ne satıyorsun?", "Fiyatı söyle."]],
+	[["klan", "lonca"], ["Bizim klana gel, Menü > Klan.", "Klanımız güçlü, katıl!"]],
+	[["yardım", "nasıl", "?"], ["Oto Av'ı aç, gerisi kolay.", "Görev kutusuna dokun, kendisi yapar.", "Bilmiyorum ama Aktar'a sor."]],
+	[["arena"], ["Arenada üst sıralar çok güçlü.", "Arena puanıyla takım parçası al."]],
+]
+
 ## Günlük giriş takvimi: art arda gelinen her gün ödül büyür; 7. günden sonra başa döner.
 ## g altın (seviyeyle artar), hp/mp iksir, yem, musk Koruma Muskası, sh mühür parçası,
 ## it eşya nadirliği, pet pet nadirliği
@@ -277,7 +302,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "6.0"
+const VERSION := "6.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.

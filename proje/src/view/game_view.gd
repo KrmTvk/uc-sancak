@@ -712,6 +712,23 @@ func sync(dt: float) -> void:
 		rec.swing = sw2
 		mn.step(dt, m.get("moving", 0) == 1, 1.2)
 		labels.append({"p": Vector2(m.x, m.y - mn.height - 6), "t": m.d.n + " · " + str(ceili(m.t / 60.0)) + " dk", "c": "#bfe6ff"})
+	# yapay zekâ oyuncular
+	if live and not in_dg:
+		for b in sim.bots:
+			if absf(b.x - P.x) > 900 or absf(b.y - P.y) > 1100:
+				continue
+			var key: String = "bot%d" % int(b.id)
+			var bn: Actor = _node_for(key, func(): return _class_actor(int(b.cls), int(b.ban), int(b.race), int(b.gen), String(b.vis)))
+			var rec: Dictionary = nodes[key]
+			rec.seen = true
+			bn.position = Vector2(b.x, b.y)
+			bn.face(b.face)
+			if sim.t - float(b.faT) < .05 and not bn.busy():
+				_play_atk(bn)
+			bn.step(dt, int(b.moving) == 1, 1.0)
+			var bd2: float = (b.x - P.x) * (b.x - P.x) + (b.y - P.y) * (b.y - P.y)
+			if bd2 < 300.0 * 300.0:
+				labels.append({"p": Vector2(b.x, b.y - bn.height - 6), "t": sim.bot_tag(b) + " Lv." + str(b.lv), "c": DB.BANNERS[int(b.ban)].col})
 	# diğer oyuncular
 	if net != null and live:
 		for id in net.others:

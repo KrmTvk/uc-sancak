@@ -82,6 +82,9 @@ var net: Net
 var b_chat: Button
 var chat_bar: PanelContainer
 var chat_ch := "g"
+var chat_open := true
+var chat_head: Button
+var chat_body: Array = []
 var chat_rt: RichTextLabel
 var chat_tabs: HBoxContainer
 var chat_log := {"g": [], "r": [], "k": []}
@@ -342,41 +345,52 @@ func _build_hud() -> void:
 	for b in [b_bag, b_pet, b_chat, b_horse, b_exit, b_snd, b_menu]:
 		top_btns.add_child(b)
 	b_snd.visible = false   # ses ayarları Menü > Ayar'da
+	# sol altta açılıp kapanan sohbet kutusu (Genel / Irk / Klan)
 	chat_bar = PanelContainer.new()
-	chat_bar.add_theme_stylebox_override("panel", _sb(Color("#160f1ef2"), Color("#6a5288"), 12, 1, 10))
+	chat_bar.add_theme_stylebox_override("panel", _sb(Color("#0f0b16c8"), Color(1, 1, 1, .08), 10, 1, 6))
 	var cv := VBoxContainer.new()
-	cv.add_theme_constant_override("separation", 6)
+	cv.add_theme_constant_override("separation", 3)
+	chat_head = Button.new()
+	chat_head.flat = true
+	chat_head.focus_mode = Control.FOCUS_NONE
+	chat_head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	chat_head.add_theme_font_size_override("font_size", 12)
+	chat_head.add_theme_color_override("font_color", Color("#9fd8ff"))
+	chat_head.custom_minimum_size.y = 22
+	chat_head.pressed.connect(func():
+		chat_open = not chat_open
+		_chat_show())
+	cv.add_child(chat_head)
 	chat_tabs = HBoxContainer.new()
+	chat_tabs.add_theme_constant_override("separation", 3)
 	cv.add_child(chat_tabs)
 	chat_rt = RichTextLabel.new()
 	chat_rt.bbcode_enabled = true
 	chat_rt.scroll_following = true
-	chat_rt.custom_minimum_size = Vector2(0, 190)
-	chat_rt.add_theme_font_size_override("normal_font_size", 14)
-	chat_rt.add_theme_font_size_override("bold_font_size", 14)
+	chat_rt.custom_minimum_size = Vector2(0, 86)
+	chat_rt.add_theme_font_size_override("normal_font_size", 12)
+	chat_rt.add_theme_font_size_override("bold_font_size", 12)
 	cv.add_child(chat_rt)
 	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 4)
 	chat_in = LineEdit.new()
-	chat_in.placeholder_text = "Mesajını yaz"
+	chat_in.placeholder_text = "Mesaj yaz…"
 	chat_in.max_length = 120
 	chat_in.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	chat_in.custom_minimum_size.y = 42
+	chat_in.custom_minimum_size.y = 32
+	chat_in.add_theme_font_size_override("font_size", 13)
 	chat_in.text_submitted.connect(func(t):
 		_send_chat())
 	var sb := Button.new()
-	sb.text = "Gönder"
+	sb.text = "Yaz"
 	sb.focus_mode = Control.FOCUS_NONE
-	sb.custom_minimum_size = Vector2(80, 42)
+	sb.custom_minimum_size = Vector2(44, 32)
+	sb.add_theme_font_size_override("font_size", 12)
 	sb.pressed.connect(_send_chat)
 	ch.add_child(chat_in)
 	ch.add_child(sb)
-	var xb := Button.new()
-	xb.text = "×"
-	xb.focus_mode = Control.FOCUS_NONE
-	xb.custom_minimum_size = Vector2(42, 42)
-	xb.pressed.connect(toggle_chat)
-	ch.add_child(xb)
 	cv.add_child(ch)
+	chat_body = [chat_tabs, chat_rt, ch]
 	chat_bar.add_child(cv)
 	chat_bar.visible = false
 	root.add_child(chat_bar)
@@ -426,14 +440,24 @@ func _build_hud() -> void:
 	set_accent(accent)
 
 func toggle_chat() -> void:
-	chat_bar.visible = not chat_bar.visible
-	if chat_bar.visible:
+	chat_open = true
+	_chat_show()
+	chat_in.grab_focus()
+
+## Kutuyu aç/kapat; kapalıyken yalnız başlık ve okunmamış sayısı görünür
+func _chat_show() -> void:
+	for n in chat_body:
+		n.visible = chat_open
+	if chat_open:
 		chat_unread[chat_ch] = 0
 		_chat_tabs()
 		_chat_fill()
-		chat_in.grab_focus()
-	else:
-		chat_in.release_focus()
+	_chat_head()
+	chat_bar.reset_size()
+
+func _chat_head() -> void:
+	var un: int = chat_unread.g + chat_unread.r + chat_unread.k
+	chat_head.text = ("▾ Sohbet" if chat_open else "▸ Sohbet") + (" (" + str(un) + ")" if un > 0 and not chat_open else "")
 
 func chat_focused() -> bool:
 	return chat_bar.visible and chat_in.has_focus()
@@ -455,7 +479,8 @@ func _chat_tabs() -> void:
 		var n: int = chat_unread[e[0]]
 		b.text = e[1] + (" (" + str(n) + ")" if n > 0 and e[0] != chat_ch else "")
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 36)
+		b.custom_minimum_size = Vector2(0, 24)
+		b.add_theme_font_size_override("font_size", 11)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if e[0] == chat_ch:
 			b.theme_type_variation = "BtnP"
@@ -471,7 +496,7 @@ func _chat_fill() -> void:
 	chat_rt.clear()
 	var L: Array = chat_log[chat_ch]
 	if L.is_empty():
-		var hint := {"g": "Herkese açık sohbet.", "r": "Yalnız ırkının oyuncuları görür.", "k": "Yalnız klanın görür. Klan kurmak için Menü > Klan." if sim.P == null or String(sim.P.get("clan", "")) == "" else "Klan sohbeti."}
+		var hint := {"g": "Herkese açık sohbet.", "r": "Yalnız ırkın görür.", "k": "Klana katıl: Menü > Klan." if sim.P == null or String(sim.P.get("clan", "")) == "" else "Klan sohbeti."}
 		chat_rt.append_text("[color=#9a8fb0]" + hint[chat_ch] + "[/color]")
 		return
 	chat_rt.append_text("\n".join(L))
@@ -484,22 +509,23 @@ func add_chat(ch: String, nm: String, col: Color, msg: String) -> void:
 	chat_log[ch].append(line)
 	if chat_log[ch].size() > 60:
 		chat_log[ch].pop_front()
-	if chat_bar.visible and ch == chat_ch:
+	if chat_open and ch == chat_ch:
 		chat_rt.append_text(("\n" if chat_log[ch].size() > 1 else "") + line)
 	else:
 		chat_unread[ch] += 1
-		if chat_bar.visible:
+		if chat_open:
 			_chat_tabs()
-	if not chat_bar.visible and ch != "k" or ch == "k":
-		on_event("chat", {"t": (nm + ": " if nm != "" else "") + msg, "c": col.to_html()})
+		_chat_head()
 
 func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
 	var portrait = s.x < s.y * 1.05
-	var cw := minf(520, s.x - 20)
-	chat_bar.position = Vector2((s.x - cw) / 2, s.y * (.14 if portrait else .1))
-	chat_bar.size = Vector2(cw, 0)
+	# sohbet kutusu sol altta: dikeyde beceri tuşlarının soluna sığar
+	var cw: float = clampf(s.x - 218, 170, 330) if portrait else minf(330, s.x * .3)
 	chat_bar.custom_minimum_size.x = cw
+	chat_bar.size = Vector2(cw, 0)
+	chat_bar.reset_size()
+	chat_bar.position = Vector2(8, s.y - pad.bar_h - 8 - chat_bar.size.y - (0.0 if portrait else 0.0))
 	mini.position = Vector2(s.x - 126, 8)
 	zone_lbl.position = Vector2(s.x - 248, 128)
 	# alt menü çubuğu: dikeyde ekran boyu, yatayda ortada
@@ -508,6 +534,7 @@ func _layout() -> void:
 	bar.size = Vector2(barw, 0)
 	bar.position = Vector2((s.x - barw) / 2, s.y - bar.size.y - 6)
 	pad.bar_rect = Rect2(bar.position, bar.size)
+	pad.block_rects = [Rect2(chat_bar.position, chat_bar.size), Rect2(quest_box.position, quest_box.size)]
 	pad.bar_h = (bar.size.y + 8) if portrait else 0.0
 	var qw = minf(250, s.x - 150)
 	quest_lbl.custom_minimum_size.x = qw
@@ -527,7 +554,8 @@ func _layout() -> void:
 	tip_box.size = Vector2(tw, 0)
 
 func set_playing(on: bool) -> void:
-	for n in [status, quest_box, mini, zone_lbl, bar, log_box, pad]:
+	log_box.visible = false
+	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar, pad]:
 		n.visible = on
 	if not on:
 		boss_box.visible = false
@@ -536,6 +564,7 @@ func set_playing(on: bool) -> void:
 	start_screen.visible = not on
 	if on:
 		sel_screen.visible = false
+		_chat_show()
 
 func update_hud() -> void:
 	if sim.P == null:
@@ -546,7 +575,7 @@ func update_hud() -> void:
 	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
-	b_chat.visible = true
+	b_chat.visible = false
 	var un: int = chat_unread.g + chat_unread.r + chat_unread.k
 	b_chat.text = "Sohbet" + (" (" + str(un) + ")" if un > 0 and not chat_bar.visible else "")
 	zone_lbl.add_theme_color_override("font_color", Color(DB.TIER_COL[P.zone]) if P.zone >= 0 else Color.WHITE)
@@ -623,6 +652,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 			toast_lbl.modulate.a = 1
 			toast_t = 2.6
 		"log", "chat":
+			if kind == "log":
+				add_chat("g", "", Color(d.get("c", "#cfc8d8")).lerp(Color("#cfc8d8"), .3), String(d.t))
+				return
 			logs.append([d.t, Color(d.get("c", "#ffffff")), Time.get_ticks_msec()])
 			hist.append([d.t, d.get("c", "#ffffff"), kind])
 			if hist.size() > 60:

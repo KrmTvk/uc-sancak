@@ -125,6 +125,12 @@ func _draw() -> void:
 
 func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> void:
 	var ok := func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
+	# yapay zekâ oyuncular: kendi ırkın mavi, öteki ırk kırmızı
+	if sim != null and sim.dg == null:
+		for b in sim.bots:
+			var bp: Vector2 = tp.call(b.x, b.y)
+			if ok.call(bp):
+				draw_circle(bp, s * .55 + .5, Color("#8fd0ff") if int(b.race) == int(sim.P.race) else Color("#ff8a7a"))
 	# dünya boss'u: yanıp sönen taç
 	if sim != null and (String(sim.wb.st) == "warn" or String(sim.wb.st) == "live"):
 		var wp: Vector2 = tp.call(sim.wb.x, sim.wb.y)
