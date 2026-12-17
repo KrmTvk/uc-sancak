@@ -39,6 +39,10 @@ var b_menu: Button
 var b_horse: Button
 var b_exit: Button
 var b_snd: Button
+var b_char: Button
+var b_skill: Button
+var b_quest: Button
+var b_gear: Button
 var boss_box: VBoxContainer
 var boss_lbl: Label
 var boss_bar: ProgressBar
@@ -102,7 +106,8 @@ var chat_in: LineEdit
 func build(s: Sim, v: GameView) -> void:
 	sim = s
 	view = v
-	for k in ["sil", "zir", "kas", "tak", "eld", "ciz", "yuz", "kup", "i_mount", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya", "i_paw", "i_chat", "i_horse", "i_door"]:
+	for k in ["sil", "zir", "kas", "tak", "eld", "ciz", "yuz", "kup", "i_mount", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya", "i_paw", "i_chat", "i_horse", "i_door",
+			"ui_bag", "ui_char", "ui_skill", "ui_quest", "ui_pet", "ui_menu", "ui_gear"]:
 		icons[k] = load("res://assets/ui/%s.svg" % k)
 	_theme()
 	root = Control.new()
@@ -153,7 +158,7 @@ func _theme() -> void:
 	th.set_color("font_disabled_color", "Button", Color("#8a8296"))
 	th.set_color("font_hover_color", "Button", Color.WHITE)
 	th.set_color("font_pressed_color", "Button", Color.WHITE)
-	th.set_stylebox("panel", "PanelContainer", _sb(Color("#17121ef4"), Color("#3a2f48"), 14, 1, 14))
+	th.set_stylebox("panel", "PanelContainer", _sb(Color("#17121edb"), Color("#3a2f48"), 14, 1, 14))
 	th.set_stylebox("normal", "LineEdit", _sb(Color("#0f0b14"), Color("#4a3f58"), 8, 1))
 	th.set_stylebox("focus", "LineEdit", _sb(Color("#0f0b14"), Color("#8a7aa0"), 8, 1))
 	th.set_stylebox("normal", "TextEdit", _sb(Color("#0f0b14"), Color("#4a3f58"), 8, 1))
@@ -295,10 +300,26 @@ func _bar_btn(icon: String, text: String) -> Button:
 	b.text = text
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	b.add_theme_constant_override("icon_max_width", 24)
+	b.add_theme_constant_override("icon_max_width", 30)
 	b.add_theme_font_size_override("font_size", 11)
-	b.add_theme_color_override("font_color", Color(1, 1, 1, .82))
-	b.custom_minimum_size = Vector2(54, 50)
+	b.add_theme_color_override("font_color", Color(1, 1, 1, .95))
+	b.add_theme_color_override("font_pressed_color", Color("#ffd34d"))
+	b.add_theme_constant_override("outline_size", 4)
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
+	b.custom_minimum_size = Vector2(50, 54)
+	# köşede kırmızı rozet (dağıtılacak puan, yeni eşya…)
+	var bd := Label.new()
+	bd.name = "rozet"
+	bd.add_theme_font_size_override("font_size", 10)
+	bd.add_theme_color_override("font_color", Color.WHITE)
+	bd.add_theme_stylebox_override("normal", _sb(Color("#e0453a"), Color(1, 1, 1, .85), 8, 1, 1))
+	bd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bd.custom_minimum_size = Vector2(16, 16)
+	bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bd.visible = false
+	bd.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	bd.position = Vector2(8, 0)
+	b.add_child(bd)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_NONE
 	var n := StyleBoxEmpty.new()
@@ -308,6 +329,15 @@ func _bar_btn(icon: String, text: String) -> Button:
 	b.add_theme_stylebox_override("focus", n)
 	b.add_theme_stylebox_override("pressed", pr)
 	return b
+
+func _badge(b: Button, t: String) -> void:
+	var bd: Label = b.get_node_or_null("rozet")
+	if bd == null:
+		return
+	bd.visible = t != ""
+	bd.text = t
+	bd.reset_size()
+	bd.position = Vector2(b.size.x / 2 + 4, 0)
 
 func _icon_btn(icon: String, text := "") -> Button:
 	var b = Button.new()
@@ -371,6 +401,20 @@ func _build_hud() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			ui_act.emit("open:harita"))
 	root.add_child(mini)
+	b_gear = Button.new()
+	b_gear.icon = icons["ui_gear"]
+	b_gear.expand_icon = true
+	b_gear.focus_mode = Control.FOCUS_NONE
+	b_gear.tooltip_text = "Ayarlar"
+	b_gear.custom_minimum_size = Vector2(36, 36)
+	b_gear.add_theme_constant_override("icon_max_width", 26)
+	var gsb := _sb(Color(.07, .05, .1, .72), Color("#d9b45a"), 18, 2, 3)
+	b_gear.add_theme_stylebox_override("normal", gsb)
+	b_gear.add_theme_stylebox_override("hover", gsb)
+	b_gear.add_theme_stylebox_override("focus", gsb)
+	b_gear.add_theme_stylebox_override("pressed", _sb(Color(.25, .2, .1, .85), Color("#ffd34d"), 18, 2, 3))
+	b_gear.pressed.connect(func(): ui_act.emit("mt:ayar"))
+	root.add_child(b_gear)
 	zone_lbl = Label.new()
 	zone_lbl.add_theme_font_size_override("font_size", 12)
 	zone_lbl.add_theme_stylebox_override("normal", _sb(Color(.06, .04, .09, .78), Color(1, 1, 1, .15), 9, 1, 3))
@@ -379,15 +423,22 @@ func _build_hud() -> void:
 	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(zone_lbl)
 	bar = PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _sb(Color("#120c1aeb"), Color(1, 1, 1, .1), 18, 1, 4))
+	# yarı saydam: arkadaki dünya görünür
+	bar.add_theme_stylebox_override("panel", _sb(Color(.07, .05, .1, .5), Color(1, 1, 1, .14), 18, 1, 4))
 	root.add_child(bar)
 	top_btns = BoxContainer.new()
 	top_btns.vertical = false
 	top_btns.add_theme_constant_override("separation", 2)
 	bar.add_child(top_btns)
-	b_bag = _bar_btn("bag", "Çanta")
+	b_bag = _bar_btn("ui_bag", "Çanta")
 	b_bag.pressed.connect(func(): ui_act.emit("open:bag"))
-	b_pet = _bar_btn("i_paw", "Pet")
+	b_char = _bar_btn("ui_char", "Karakter")
+	b_char.pressed.connect(func(): ui_act.emit("mt:durum"))
+	b_skill = _bar_btn("ui_skill", "Beceri")
+	b_skill.pressed.connect(func(): ui_act.emit("mt:beceri"))
+	b_quest = _bar_btn("ui_quest", "Görevler")
+	b_quest.pressed.connect(func(): ui_act.emit("mt:gunluk"))
+	b_pet = _bar_btn("ui_pet", "Pet")
 	b_pet.pressed.connect(func(): ui_act.emit("open:pets"))
 	b_chat = _bar_btn("i_chat", "Sohbet")
 	b_chat.pressed.connect(toggle_chat)
@@ -395,13 +446,13 @@ func _build_hud() -> void:
 	b_horse.pressed.connect(func(): cmd.emit({"c": "mount"}))
 	b_exit = _bar_btn("i_door", "Çık")
 	b_exit.pressed.connect(func(): cmd.emit({"c": "leave_dg"}))
-	b_menu = _bar_btn("menu", "Menü")
+	b_menu = _bar_btn("ui_menu", "Menü")
 	b_menu.pressed.connect(func(): ui_act.emit("open:menu"))
 	b_snd = _bar_btn("snd", "Ses")
 	b_snd.pressed.connect(func(): ui_act.emit("snd"))
-	for b in [b_bag, b_pet, b_chat, b_horse, b_exit, b_snd, b_menu]:
+	for b in [b_bag, b_char, b_skill, b_quest, b_pet, b_chat, b_horse, b_exit, b_snd, b_menu]:
 		top_btns.add_child(b)
-	b_snd.visible = false   # ses ayarları Menü > Ayar'da
+	b_snd.visible = false   # ses ayarları sağ üstteki dişlide (Ayarlar)
 	# sol altta açılıp kapanan sohbet kutusu (Genel / Irk / Klan)
 	chat_bar = PanelContainer.new()
 	chat_bar.add_theme_stylebox_override("panel", _sb(Color("#0f0b16c8"), Color(1, 1, 1, .08), 10, 1, 6))
@@ -624,7 +675,7 @@ func _layout() -> void:
 	var portrait = s.x < s.y * 1.05
 	# sohbet kutusu sol altta: dikeyde beceri tuşlarının soluna sığar
 	# beceri kümesinin sol kenarı: s.x - 209 (sol beceri tuşu); arada 7 px boşluk bırak
-	var cw: float = clampf(s.x - 224, 140, 330) if portrait else clampf((s.x - minf(430, s.x * .42)) / 2 - 18, 170, 330)
+	var cw: float = clampf(s.x - 224, 140, 330) if portrait else clampf((s.x - minf(480, s.x * .5)) / 2 - 18, 150, 330)
 	# dikeyde açık sohbet büyük: ekran boyu geniş, uzun; tuşlar gizli
 	var big: bool = portrait and chat_open and chat_bar.visible
 	pad.chat_big = big
@@ -641,10 +692,12 @@ func _layout() -> void:
 		chat_bar.size.x = cw
 	chat_bar.position = Vector2((s.x - cw - 8) if pad.lefty else 8.0, s.y - pad.bar_h - 8 - chat_bar.size.y)
 	mini.position = Vector2(s.x - 127, 12)
+	b_gear.size = Vector2(36, 36)
+	b_gear.position = Vector2(s.x - 40, 4)
 	zone_lbl.reset_size()
 	zone_lbl.position = Vector2(s.x - 69 - zone_lbl.size.x / 2, 136)
 	# alt menü çubuğu: dikeyde ekran boyu, yatayda ortada
-	var barw: float = (s.x - 12) if portrait else minf(430, s.x * .42)
+	var barw: float = (s.x - 12) if portrait else minf(480, s.x * .5)
 	bar.custom_minimum_size.x = barw
 	bar.size = Vector2(barw, 0)
 	bar.position = Vector2((s.x - barw) / 2, s.y - bar.size.y - 6)
@@ -675,7 +728,7 @@ func _layout() -> void:
 
 func set_playing(on: bool) -> void:
 	log_box.visible = false
-	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar, pad]:
+	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar, pad, b_gear]:
 		n.visible = on
 	if not on:
 		boss_box.visible = false
@@ -689,7 +742,7 @@ func set_playing(on: bool) -> void:
 
 func set_ui_alpha(a: float) -> void:
 	ui_alpha = clampf(a, .3, 1.0)
-	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar]:
+	for n in [status, quest_box, mini, zone_lbl, bar, chat_bar, b_gear]:
 		n.modulate.a = ui_alpha
 
 func set_chat_enabled(on: bool) -> void:
@@ -718,8 +771,12 @@ func update_hud() -> void:
 	b_horse.visible = P.horse and sim.dg == null
 	b_horse.text = "İn" if P.mount else "Bin"
 	b_exit.visible = sim.dg != null
-	b_menu.modulate = Color("#ffd34d") if (P.sp > 0 or P.kp > 0) else Color.WHITE
-	b_bag.modulate = Color("#ffd34d") if bag_new else Color.WHITE
+	# rozetler: dağıtılacak puanlar, yeni eşya, alınacak ödül
+	_badge(b_char, str(P.sp) if P.sp > 0 else "")
+	_badge(b_skill, str(P.kp) if P.kp > 0 else "")
+	_badge(b_bag, "!" if bag_new else ("dolu" if P.inv.size() >= DB.BAG else ""))
+	_badge(b_quest, "")
+	_badge(b_menu, "!" if (sim.login_can() or sim.evt.k != "") else "")
 	# boss / savaş / zindan şeridi
 	var fill: StyleBoxFlat = boss_bar.get_theme_stylebox("fill").duplicate()
 	if sim.boss != null:
@@ -845,7 +902,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 # ---------- pencereler ----------
 func _build_panel() -> void:
 	dim = ColorRect.new()
-	dim.color = Color(0, 0, 0, .45)
+	dim.color = Color(0, 0, 0, .28)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.visible = false
 	dim.gui_input.connect(func(e):

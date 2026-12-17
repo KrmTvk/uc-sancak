@@ -1507,3 +1507,5 @@ CC-BY-SA lisanslı çizimlerden türetilen atlaslar (assets/2d) aynı lisansla (
 Yazı tipi (semboller)
 - assets/fonts/semboller.ttf: DejaVu Sans Bold'dan alınmış küçük bir alt küme (ok, yıldız, onay, üçgen).
   DejaVu Fonts, Bitstream Vera lisansı ve kamu malı değişiklikler. https://dejavu-fonts.github.io/
+
+Arayüz simgeleri (assets/ui/ui_bag, ui_char, ui_skill, ui_quest, ui_pet, ui_menu, ui_gear .svg): bu proje için çizildi (Üç Sancak), proje lisansıyla.

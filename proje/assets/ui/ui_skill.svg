@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128"><defs><radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6c0"/><stop offset=".45" stop-color="#ffb84a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9566e0"/><stop offset="1" stop-color="#4a2a86"/></linearGradient></defs>
+<circle cx="32" cy="22" r="21" fill="url(#gl)"/>
+<path d="M5 41 L32 47 L59 41 L59 55 L32 61 L5 55 Z" fill="url(#c)" stroke="#1f1238" stroke-width="3" stroke-linejoin="round"/>
+<path d="M9 39 Q20 35 32 41 L32 55 Q20 49 9 53 Z" fill="#fbf3dc" stroke="#1f1238" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M55 39 Q44 35 32 41 L32 55 Q44 49 55 53 Z" fill="#efe1bd" stroke="#1f1238" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M13 44 Q20 42 27 45 M13 48 Q20 46 27 49 M37 45 Q44 42 51 44 M37 49 Q44 46 51 48" stroke="#b9a678" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M32 6 L35.6 16.6 L46.6 17 L37.9 23.8 L41 34.4 L32 28.2 L23 34.4 L26.1 23.8 L17.4 17 L28.4 16.6 Z" fill="#ffd34d" stroke="#7a4a08" stroke-width="2" stroke-linejoin="round"/>
+<path d="M30.5 12 L29.5 17" stroke="#fffbe0" stroke-width="2" stroke-linecap="round"/></svg>

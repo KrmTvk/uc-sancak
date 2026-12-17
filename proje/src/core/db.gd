@@ -340,7 +340,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.5.1"
+const VERSION := "7.6"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -435,12 +435,12 @@ const AV_R := [[700, "Dar"], [1400, "Orta"], [2600, "Geniş"]]
 const AV_DEF := {"r": 1, "boss": true, "stone": true, "wb": true, "strong": true, "kite": true, "hp": 40, "mp": 20, "sk": [true, true, true], "so": [0, 1, 2], "q": true}
 
 ## Menü: kategorili düğme ızgarası [bölüm, [[ad, eylem, renk]]]
+## Menü: Karakter, Beceri, Görevler ve Pet alt çubukta; Ayarlar haritanın köşesindeki dişlide (7.6)
 const HUB := [
-	["Karakter", [["Durum", "mt:durum", "#ffd34d"], ["Beceriler", "mt:beceri", "#ff8a3d"], ["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"]]],
-	["Gelişim", [["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Üretim", "mt:uretim", "#f2c94c"], ["Binek", "mt:binek", "#c9a27a"], ["Petler", "pets:1", "#e8c890"],
-		["Günlük", "mt:gunluk", "#7dffb0"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"]]],
-	["Savaş", [["Oto Av", "mt:otoav", "#5dff8a"], ["Etkinlik", "mt:etkinlik", "#f2c94c"], ["Kanal", "mt:kanal", "#ff9a3d"], ["Harita", "mt:harita", "#a8e88a"]]],
-	["Sosyal", [["Klan", "mt:klan", "#b892ff"], ["Ayarlar", "mt:ayar", "#cfc8d8"]]],
+	["Karakter", [["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"], ["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Binek", "mt:binek", "#c9a27a"]]],
+	["Gelişim", [["Üretim", "mt:uretim", "#f2c94c"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"], ["Etkinlik", "mt:etkinlik", "#f2c94c"]]],
+	["Savaş", [["Oto Av", "mt:otoav", "#5dff8a"], ["Kanal", "mt:kanal", "#ff9a3d"], ["Harita", "mt:harita", "#a8e88a"]]],
+	["Sosyal", [["Klan", "mt:klan", "#b892ff"]]],
 ]
 const SET_TABS := [["ses", "Ses"], ["goruntu", "Görüntü"], ["ekran", "Ekran"], ["kontrol", "Kontroller"], ["genel", "Genel"]]
 
@@ -486,9 +486,9 @@ const TUT := [
 	["İlk eşya", "Çantadan bir eşya giy (Çanta > eşyaya dokun > Giy)", "eq", 300],
 	["Demirci", "Demircide bir eşyayı +1 yap", "enh", 500],
 	["Oto Av", "Oto Av'ı aç (sağ alttaki OTO düğmesi)", "auto", 400],
-	["Petini besle", "Menü > Petler'den petine yem ver", "feed", 500],
+	["Petini besle", "Alt çubukta Pet'e dokun, petine yem ver", "feed", 500],
 	["Koleksiyon", "Bir eşyayı koleksiyon kitabına ekle", "book", 800],
-	["Beceri", "Menü > Beceriler'den bir beceri geliştir", "skill", 800],
+	["Beceri", "Alt çubukta Beceri'ye dokun, bir beceri geliştir", "skill", 800],
 	["Yolculuk", "Menü > Harita'dan bir yere Git ile yürü", "goto", 600],
 	["Üretim", "Menü > Üretim'den bir şey üret", "craft", 1000],
 ]

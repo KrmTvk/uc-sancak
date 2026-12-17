@@ -1010,7 +1010,7 @@ func title_check() -> void:
 		if _title_val(u[2]) >= int(u[3]):
 			P.titles.append(u[0])
 			toast("Yeni unvan: " + u[0], "#ffd34d")
-			log_("Unvanı Menü > Başarım'dan tak: " + u[0])
+			log_("Unvanı Menü > Unvanlar'dan tak: " + u[0])
 			beep(1175, .4, "triangle", .06, 400)
 			if String(P.get("title", "")) == "":
 				P.title = u[0]

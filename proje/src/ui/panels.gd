@@ -400,6 +400,9 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	if tab == "hub" or not PAGE_T.has(tab):
 		return hub(sim, m)
 	var out: Array = [{"h": "Kanal Seç"}] if tab == "kanal" and bool(sim.get_meta("kprompt", false)) else [{"back": PAGE_T[tab]}]
+	if tab == "ayar":
+		# ayarlar haritanın köşesindeki dişliden açılır: menüye geri dönüş yok
+		out = [{"h": "Ayarlar"}]
 	out.append_array(msg_part(m))
 	match tab:
 		"durum": out.append_array(_stats(sim))
@@ -605,7 +608,7 @@ static func _otoav(sim: Sim) -> Array:
 	out.append({"row": ["Can iksiri\n[font_size=12]Canın bu oranın altına inince içer[/font_size]", b("%" + str(int(A.hp)))], "btns": [btn("−", "as:hp:-10", int(A.hp) > 10), btn("+", "as:hp:10", int(A.hp) < 80)]})
 	out.append({"row": ["Mana iksiri\n[font_size=12]Manan bu oranın altına inince içer[/font_size]", b("%" + str(int(A.mp)))], "btns": [btn("−", "as:mp:-10", int(A.mp) > 0), btn("+", "as:mp:10", int(A.mp) < 60)]})
 	out.append({"h3": "Nasıl çalışır?"})
-	out.append({"p": "[font_size=13]Başladığın yerin çevresinde canavar keser, becerileri sıraya göre kullanır, canın azalınca iksir içer. Yön çubuğuna dokununca durur, bırakınca kaldığı yerden devam eder. Köyde avlanmaz. Yerdeki ganimeti petin toplar: Menü > Petler.[/font_size]"})
+	out.append({"p": "[font_size=13]Başladığın yerin çevresinde canavar keser, becerileri sıraya göre kullanır, canın azalınca iksir içer. Yön çubuğuna dokununca durur, bırakınca kaldığı yerden devam eder. Köyde avlanmaz. Yerdeki ganimeti petin toplar: alt çubukta Pet.[/font_size]"})
 	out.append({"acts": [btn("Varsayılana döndür", "as:reset"), btn("Pet toplama ayarı", "pets:1")]})
 	return out
 
@@ -1007,8 +1010,6 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 			out.append({"slider": "Düğme saydamlığı", "d": "Savaş düğmelerinin saydamlığı. Tamamen kaybolmaz.", "k": "ba", "v": int(cfg.get("ba", 100)), "min": 35})
 			out.append({"p": "[font_size=13]Klavye: WASD yürü · Boşluk ya da sol tık saldırı · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · O oto av · M harita · C durum · Esc kapat.[/font_size]"})
 		_:
-			out.append({"row": ["Kanal\n[font_size=13]Barış, Macera ya da Kıyamet[/font_size]", b(sim.kanal().n)], "btns": [btn("Değiştir", "mt:kanal", true, true)]})
-			out.append({"row": ["Oto Av ayarları\n[font_size=13]Av alanı, hedefler, beceri sırası, iksir[/font_size]", ""], "btns": [btn("Aç", "mt:otoav", true, true)]})
 			out.append(_onoff(cfg, "tips", "Kılavuz ipuçları", "Yeni başlayanlara ne yapacağını gösteren ipuçları."))
 			out.append({"h3": "Çok oyunculu"})
 			out.append({"p": "Sunucu adresini yazıp Bağlan'a bas. Bağlanınca diğer oyuncuları görür, sohbet edersin. Durum: " + b(sim.get_meta("net_status", "Kapalı"))})

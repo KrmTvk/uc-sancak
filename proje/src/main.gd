@@ -535,7 +535,7 @@ func _auto_quality(dt: float) -> void:
 		if _fps_n / _fps_t < 30 and cfg.q != "low":
 			cfg.q = "low"
 			view.set_quality(true)
-			hud.on_event("log", {"t": "Oyun akıcı olsun diye grafik kalitesi Düşük yapıldı (Menü > Ayar)."})
+			hud.on_event("log", {"t": "Oyun akıcı olsun diye grafik kalitesi Düşük yapıldı (sağ üstteki dişli > Ayarlar)."})
 		_save_cfg()
 
 func _drain() -> void:

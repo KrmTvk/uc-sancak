@@ -2,6 +2,11 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.6
+- Alt çubuk: Çanta, Karakter, Beceri, Görevler, Pet, Menü (bineği olana Bin, zindanda Çık). Yeni renkli simgeler; dağıtılacak puan ve yeni eşya için kırmızı rozetler. Çubuk yarı saydam.
+- Ayarlar yalnız haritanın sağ üst köşesindeki dişlide. Menüde Ayarlar, Durum, Beceriler, Günlük ve Petler yok (alt çubukta). Ayarlar'dan Kanal ve Oto Av bağlantıları kalktı (Menü > Savaş'ta).
+- Pencerelerin arkası azıcık görünür (yarı saydam).
+
 ## Sürüm 7.5.1
 - Sohbet kapalı başlar: başlık, okunmamış sayısı ve son 2 mesaj görünür; dokununca açılır.
 - Dikeyde açık sohbet büyük: ekran boyu geniş, uzun bir kutu; açıkken saldırı, beceri ve iksir tuşları gizlenir (yön çubuğu çalışır). Vurulursan sohbet kendiliğinden küçülür ve tuşlar geri gelir.
