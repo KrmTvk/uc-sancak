@@ -2,6 +2,12 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.2
+
+- **Yeni durum kartı**: sınıf simgeli portre, etrafında XP halkası, altında seviye rozeti; parlak can ve mana çubukları (can azalınca yanıp söner, alınan hasar beyaz iz bırakır); altında Güç, altın ve mühür parçası kutucukları.
+- **Yeni küçük harita**: bronz ve altın çerçeve, yön çentikleri, kuzey (K) rozeti, kenar gölgesi; altında gündüz/gece simgeli bölge şeridi.
+- **Harita sayfası** (küçük haritaya dokun): neredesin (bölge, koordinat, canavar seviyesi), büyük haritada "Sen" işareti ve canlı canavar noktaları, bu bölgede kesilecek canavarlar (seviye, XP, altın, kesim sayın, görev işareti), yakınındaki canavarlar (sayı, seviye, uzaklık), her bölgenin canavarları ve boss'u, yürüyerek gidilecek yerler.
+
 ## Sürüm 7.1
 
 - **8 ekipman yuvası**: Silah, Zırh, Kask, Kolye'ye Eldiven (saldırı), Çizme (can ve savunma), Yüzük ve Küpe (ek özellik) eklendi. Hepsi düşer, basılır, koleksiyona girer.

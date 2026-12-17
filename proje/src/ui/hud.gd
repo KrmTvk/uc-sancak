@@ -175,67 +175,113 @@ func set_accent(c: Color) -> void:
 
 # ---------- oyun göstergeleri ----------
 class Status extends Control:
+	## Sol üst durum kartı: sınıf simgeli portre, XP halkası, seviye rozeti,
+	## can ve mana çubukları, altında güç, altın ve mühür parçası.
 	var sim: Sim
 	var accent = Color("#ff7a3d")
+	var cls_ic := {}
+	var _pw_last := 0
+	var _pw_diff := 0
+	var _pw_t := 0.0
+	var _hp_ghost := 1.0
 	func _process(_d):
 		if _pw_t > 0:
 			_pw_t -= _d
 		queue_redraw()
-	func _bar(r: Rect2, f: float, col: Color, txt: String, font: Font) -> void:
-		draw_style_box(_box(Color(0, 0, 0, .55)), r)
-		if f > 0:
-			draw_style_box(_box(col), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * clampf(f, 0, 1)), r.size.y)))
-		if txt != "":
-			var w = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-			var p = r.position + Vector2((r.size.x - w) / 2, r.size.y - 3)
-			draw_string_outline(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0, 0, 0, .7))
-			draw_string(font, p, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
-	func _box(c: Color) -> StyleBoxFlat:
+	func _box(c: Color, r := 6, border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxFlat:
 		var s = StyleBoxFlat.new()
 		s.bg_color = c
-		s.set_corner_radius_all(5)
+		s.set_corner_radius_all(r)
+		if bw > 0:
+			s.border_color = border
+			s.set_border_width_all(bw)
+		s.anti_aliasing = true
 		return s
-	var _pw_last := 0
-	var _pw_diff := 0
-	var _pw_t := 0.0
+	func _text(font: Font, p: Vector2, t: String, sz: int, col: Color, out := 3) -> void:
+		draw_string_outline(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, out, Color(0, 0, 0, .75))
+		draw_string(font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+	## Parlak çubuk: koyu oluk, iki tonlu dolgu, üstte ışık şeridi, ortada değer
+	func _bar(r: Rect2, f: float, col: Color, txt: String, font: Font, ghost := -1.0) -> void:
+		f = clampf(f, 0, 1)
+		var rad: int = int(r.size.y / 2)
+		draw_style_box(_box(Color(0, 0, 0, .62), rad, Color(1, 1, 1, .1), 1), r)
+		if ghost > f:
+			draw_style_box(_box(Color(1, 1, 1, .35), rad), Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * ghost), r.size.y)))
+		if f > 0:
+			var fr := Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * f), r.size.y))
+			draw_style_box(_box(col.darkened(.25), rad), fr)
+			draw_style_box(_box(col, rad), Rect2(fr.position, Vector2(fr.size.x, fr.size.y * .62)))
+			draw_style_box(_box(Color(1, 1, 1, .22), rad), Rect2(fr.position + Vector2(2, 1.5), Vector2(maxf(0, fr.size.x - 4), maxf(1.5, fr.size.y * .22))))
+		if txt != "":
+			var fs: int = 12 if r.size.y >= 14 else 10
+			var w = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			_text(font, r.position + Vector2((r.size.x - w) / 2, r.size.y / 2 + fs * .36), txt, fs, Color.WHITE)
+	## Küçük bilgi kutucuğu: simge + yazı. Dönüş: genişlik
+	func _chip(font: Font, x: float, y: float, ic: String, icol: Color, t: String, tcol: Color) -> float:
+		var w: float = font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 30
+		draw_style_box(_box(Color(.05, .03, .08, .72), 9, Color(1, 1, 1, .12), 1), Rect2(x, y, w, 20))
+		_text(font, Vector2(x + 7, y + 15), ic, 12, icol, 2)
+		_text(font, Vector2(x + 22, y + 15), t, 12, tcol, 2)
+		return w
 	func _draw() -> void:
 		if sim == null or sim.P == null:
 			return
 		var P = sim.P
 		var st: Dictionary = P.st
 		var font = get_theme_default_font()
-		var c = Vector2(30, 30)
-		draw_circle(c, 29, Color(0, 0, 0, .55))
-		draw_arc(c, 27, 0, TAU, 40, accent, 3, true)
-		var ls = str(P.lv)
-		var w = font.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-		draw_string(font, c + Vector2(-w / 2, 8), ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-		var xf: float = float(P.xp) / U.xp_need(P.lv)
-		var nm: String = P.name + " · " + DB.title(P.race, P.cls, P.gen) + " · " + ("%.1f" % (xf * 100)) + "%"
-		draw_string_outline(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, .7))
-		draw_string(font, Vector2(68, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-		var bw = size.x - 70
-		_bar(Rect2(68, 20, bw, 15), P.hp / st.maxHp, Color("#e0453a"), str(ceili(P.hp)) + " / " + str(st.maxHp), font)
-		_bar(Rect2(68, 38, bw, 12), P.mp / st.maxMp, Color("#4a7ae8"), str(int(P.mp)) + " / " + str(st.maxMp), font)
-		_bar(Rect2(4, 62, size.x - 4, 5), xf, Color("#f2c94c"), "", font)
+		var W: float = size.x
+		# kart
+		draw_style_box(_box(Color(.06, .04, .09, .74), 14, Color(accent, .45), 1), Rect2(26, 6, W - 26, 58))
+		# portre ve XP halkası
+		var c := Vector2(34, 36)
+		var xf: float = clampf(float(P.xp) / U.xp_need(P.lv), 0, 1)
+		draw_circle(c, 33, Color(.05, .03, .08, .92))
+		draw_arc(c, 30, 0, TAU, 48, Color(1, 1, 1, .12), 4, true)
+		if xf > 0:
+			draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * xf, 48, Color("#f2c94c"), 4, true)
+		draw_circle(c, 26, accent.darkened(.55))
+		draw_circle(c + Vector2(0, -6), 20, Color(accent.lightened(.2), .18))
+		draw_arc(c, 26, 0, TAU, 48, accent, 2, true)
+		var it = cls_ic.get(DB.CLASSES[P.cls].id)
+		if it != null:
+			draw_texture_rect(it, Rect2(c - Vector2(15, 17), Vector2(30, 30)), false, Color(1, 1, 1, .95))
+		# seviye rozeti
+		var ls: String = str(P.lv)
+		var lw: float = font.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
+		var lr := Rect2(c.x - lw / 2, c.y + 18, lw, 17)
+		draw_style_box(_box(Color("#2a1c0c"), 8, Color("#f2c94c"), 1), lr)
+		_text(font, Vector2(lr.position.x + 7, lr.position.y + 13), ls, 13, Color("#ffe9a8"), 2)
+		# ad, unvan, XP
+		var x0 := 72.0
+		var nm: String = P.name
+		_text(font, Vector2(x0, 23), nm, 14, Color.WHITE)
+		var nw: float = font.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		_text(font, Vector2(x0 + nw + 6, 23), DB.title(P.race, P.cls, P.gen), 11, Color(DB.RACES[P.race].col).lightened(.15), 2)
+		var xs: String = "%" + ("%.1f" % (xf * 100))
+		var xw: float = font.get_string_size(xs, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		_text(font, Vector2(W - xw - 8, 22), xs, 10, Color("#f2c94c"), 2)
+		# can ve mana
+		var bw: float = W - x0 - 8
+		var hf: float = P.hp / float(st.maxHp)
+		_hp_ghost = maxf(hf, _hp_ghost - get_process_delta_time() * .35)
+		var hcol := Color("#e8463a")
+		if hf < .3:
+			hcol = hcol.lerp(Color("#ff9a8a"), .5 + .5 * sin(sim.t * 8.0))
+		_bar(Rect2(x0, 29, bw, 15), hf, hcol, str(ceili(P.hp)) + " / " + str(st.maxHp), font, _hp_ghost)
+		_bar(Rect2(x0, 47, bw, 11), P.mp / float(st.maxMp), Color("#4a86f0"), str(int(P.mp)) + " / " + str(st.maxMp), font)
+		# güç, altın, parça
 		var pw: int = Sim.power_of(st)
 		if pw != _pw_last:
 			if _pw_last > 0 and absi(pw - _pw_last) >= 1:
 				_pw_diff = pw - _pw_last
 				_pw_t = 2.5
 			_pw_last = pw
-		var ps: String = "Güç " + U.fmt(pw) + ((" ▲" + U.fmt(_pw_diff) if _pw_diff > 0 else " ▼" + U.fmt(-_pw_diff)) if _pw_t > 0 else "")
+		var ps: String = U.fmt(pw) + ((" ▲" + U.fmt(_pw_diff) if _pw_diff > 0 else " ▼" + U.fmt(-_pw_diff)) if _pw_t > 0 else "")
 		var pcol: Color = Color("#ffe0a8") if _pw_t <= 0 else (Color("#7dffb0") if _pw_diff > 0 else Color("#ff8a8a"))
-		draw_string_outline(font, Vector2(6, 84), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
-		draw_string(font, Vector2(6, 84), ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, pcol)
-		var g: String = U.fmt(P.gold) + " altın"
-		var px0: float = 16 + font.get_string_size(ps, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		draw_string_outline(font, Vector2(px0, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
-		draw_string(font, Vector2(px0, 84), g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2c94c"))
-		var gw = px0 - 6 + font.get_string_size(g, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var sh: String = str(P.shards) + " parça"
-		draw_string_outline(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 3, Color(0, 0, 0, .7))
-		draw_string(font, Vector2(16 + gw, 84), sh, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#d6a6ff"))
+		var cx := 4.0
+		cx += _chip(font, cx, 72, "⚔", Color("#ffb35c"), ps, pcol) + 5
+		cx += _chip(font, cx, 72, "●", Color("#f2c94c"), U.fmt(P.gold), Color("#ffe9a8")) + 5
+		_chip(font, cx, 72, "◆", Color("#c07bff"), str(P.shards), Color("#e2c8ff"))
 
 ## Alt çubuk düğmesi: üstte simge, altında küçük yazı
 func _bar_btn(icon: String, text: String) -> Button:
@@ -273,13 +319,15 @@ func _icon_btn(icon: String, text := "") -> Button:
 func _build_hud() -> void:
 	status = Status.new()
 	status.sim = sim
-	status.position = Vector2(10, 10)
-	status.size = Vector2(220, 84)
+	status.position = Vector2(6, 6)
+	status.size = Vector2(238, 94)
+	for k in ["akinci", "yayci", "simya"]:
+		status.cls_ic[k] = icons.get(k)
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(status)
 	quest_box = PanelContainer.new()
 	quest_box.add_theme_stylebox_override("panel", _sb(Color("#0f0b1690"), Color(0, 0, 0, 0), 8, 0, 6))
-	quest_box.position = Vector2(8, 96)
+	quest_box.position = Vector2(8, 104)
 	quest_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	var qv := VBoxContainer.new()
 	qv.add_theme_constant_override("separation", 2)
@@ -313,18 +361,18 @@ func _build_hud() -> void:
 	root.add_child(quest_box)
 	mini = MiniScript.new()
 	mini.sim = sim
-	mini.size = Vector2(118, 118)
+	mini.size = Vector2(116, 116)
 	mini.mouse_filter = Control.MOUSE_FILTER_STOP
 	mini.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed:
 			ui_act.emit("open:harita"))
 	root.add_child(mini)
 	zone_lbl = Label.new()
-	zone_lbl.add_theme_font_size_override("font_size", 13)
+	zone_lbl.add_theme_font_size_override("font_size", 12)
+	zone_lbl.add_theme_stylebox_override("normal", _sb(Color(.06, .04, .09, .78), Color(1, 1, 1, .15), 9, 1, 3))
 	zone_lbl.add_theme_constant_override("outline_size", 4)
 	zone_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
-	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	zone_lbl.size = Vector2(240, 20)
+	zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(zone_lbl)
 	bar = PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", _sb(Color("#120c1aeb"), Color(1, 1, 1, .1), 18, 1, 4))
@@ -531,8 +579,9 @@ func _layout() -> void:
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.reset_size()
 	chat_bar.position = Vector2((s.x - cw - 8) if pad.lefty else 8.0, s.y - pad.bar_h - 8 - chat_bar.size.y)
-	mini.position = Vector2(s.x - 126, 8)
-	zone_lbl.position = Vector2(s.x - 248, 128)
+	mini.position = Vector2(s.x - 127, 12)
+	zone_lbl.reset_size()
+	zone_lbl.position = Vector2(s.x - 69 - zone_lbl.size.x / 2, 136)
 	# alt menü çubuğu: dikeyde ekran boyu, yatayda ortada
 	var barw: float = (s.x - 12) if portrait else minf(430, s.x * .42)
 	bar.custom_minimum_size.x = barw
@@ -549,7 +598,7 @@ func _layout() -> void:
 		# solak yatay: savaş tuşları solda, görev kutusu sağ üstte haritanın yanına geçer
 		quest_box.position = Vector2(s.x - 134 - quest_box.size.x, (12.0 + boss_box.size.y + 6) if boss_box.visible else 8.0)
 	else:
-		quest_box.position = Vector2(8, 96)
+		quest_box.position = Vector2(8, 104)
 	var by = quest_box.position.y + quest_box.size.y + 6
 	boss_box.position = Vector2((s.x - bw) / 2 - (30 if portrait else 0), by if portrait else 12.0)
 	boss_box.size.x = bw
@@ -592,7 +641,7 @@ func update_hud() -> void:
 	_layout()
 	var P = sim.P
 	var zn: String = ("Arena" if sim.dg.get("arena", false) else "Mühür Kulesi") if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else sim.town_name())
-	zone_lbl.text = zn + " · " + ("Gece" if sim.is_night() else "Gündüz") + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
+	zone_lbl.text = ("☾ " if sim.is_night() else "☀ ") + zn + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
 		zone_lbl.text += "\nÇevrimiçi: " + str(net.others.size() + 1)
 	b_chat.visible = false

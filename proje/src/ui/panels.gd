@@ -600,13 +600,82 @@ static func _events(sim: Sim) -> Array:
 	out.append({"p": "[font_size=13]Sancak Savaşı birkaç dakikada bir Savaş Meydanı'nda başlar (Lv.5+). Hazine sandıkları rastgele belirir; altın ok yerini gösterir. Mühür Kulesi'ne köyündeki Kule Bekçisi'nden girilir (Lv.10+). Arenaya köyündeki Arena Ustası'ndan girilir.[/font_size]"})
 	return out
 
-## Dünya haritası ve yerler (dokun, oraya yürü)
+## Canavar seviyesinin rengi: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli
+static func lvcol(lv: int, plv: int) -> String:
+	var d: int = lv - plv
+	return "#9a93a6" if d <= -6 else ("#ffffff" if d <= 2 else ("#ffb35c" if d <= 5 else "#ff6b5a"))
+
+## Dünya haritası: neredesin, bölgedeki ve yakınındaki canavarlar, bölgeler ve yerler
 static func _map(sim: Sim) -> Array:
 	var P = sim.P
-	var out: Array = [{"map": true}, {"p": "[font_size=13]Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Taç: dünya boss'u · Mavi ve kırmızı noktalar: oyuncular · Beyaz ok: sen.[/font_size]"}]
+	var tr: int = sim.world.tier_at(P.x, P.y)
+	var town: int = sim.world.town_at(P.x, P.y)
+	var out: Array = []
+	# neredesin
+	var here: String
+	var hcol: String
+	if sim.dg != null:
+		here = "Arena" if sim.dg.get("arena", false) else "Mühür Kulesi"
+		hcol = "#d6a6ff"
+	elif town >= 0:
+		here = String(sim.world.towns[town].name) + " (köy)"
+		hcol = DB.RACES[int(sim.world.towns[town].race)].col
+	else:
+		here = DB.TIER_NAMES[tr]
+		hcol = DB.TIER_COL[tr]
+	var info: String = c("#b8aec8", "Buradasın: ") + c(hcol, b(here)) + "  " + c("#b8aec8", "(X " + str(int(P.x / 10)) + " · Y " + str(int(P.y / 10)) + ")")
+	if town < 0 and sim.dg == null:
+		info += "\n" + c("#b8aec8", "Canavar seviyesi: ") + b("Lv." + str(DB.TIER_LV[tr][0]) + "-" + str(DB.TIER_LV[tr][1])) + " · " + c("#b8aec8", "senin seviyen ") + b(str(P.lv))
+	info += "\n" + ("☾ Gece: canavarlar %30 güçlü, %50 fazla ödül" if sim.is_night() else "☀ Gündüz") + " · Kanal " + str(int(P.get("kanal", 1)) + 1) + " " + sim.kanal().n
+	out.append({"p": info, "box": hcol})
+	out.append({"map": true})
+	out.append({"p": "[font_size=12]Beyaz ok ve \"Sen\": konumun · Kırmızı nokta: canavar · Mor: mühür taşı · Kırmızı halka: boss · Taç: dünya boss'u · Sarı: köylü ve sandık · Kare: ongun taşı · Mavi/kırmızı küçük nokta: oyuncular[/font_size]"})
+	# bu bölgenin canavarları
+	var want: String = String(sim.quest.m) if sim.quest != null and sim.quest.k == "kill" else ""
+	var kt: Dictionary = P.get("kt", {})
+	if town < 0 and sim.dg == null:
+		out.append({"h3": "Bu bölgede kesilecek canavarlar"})
+		var L: Array = DB.TIER_LV[tr]
+		for k in DB.TIER_MOBS[tr]:
+			var mb: Dictionary = DB.MOBS[k]
+			var lvm: int = (L[0] + L[1]) / 2
+			var xp: int = int(round(mb.xp * (1 + .32 * (lvm - 1)) * sim.lv_mul(lvm)))
+			var t: String = c(lvcol(lvm, P.lv), b(mb.name)) + ("  " + c("#ffd34d", "◆ görev " + str(sim.quest.p) + "/" + str(sim.quest.n)) if k == want else "")
+			t += "\n[font_size=12]Lv." + str(L[0]) + "-" + str(L[1]) + " · ~" + U.fmt(xp) + " XP · " + str(mb.gold[0]) + "-" + str(mb.gold[1]) + "+ altın" + (" · uzaktan vurur" if mb.get("ranged", false) else "") + " · kesimin: " + U.fmt(int(kt.get(k, 0))) + "[/font_size]"
+			out.append({"row": [t, ""], "btns": [btn("Oto Av", "autoav", not sim.auto.av, true)] if k == DB.TIER_MOBS[tr][0] else []})
+		var bt: String = DB.BOSS_T[tr]
+		out.append({"row": [c("#ff6b5a", b("Bölge boss'u: " + DB.MOBS[bt].name)) + "\n[font_size=12]Lv." + str(DB.BOSS_LV[tr]) + " · bu bölgede 4 mühür taşı kırılınca uyanır (" + str(int(sim.bc[tr])) + "/4)[/font_size]", ""]})
+	# yakınındakiler
+	var near := {}
+	for m in sim.mobs:
+		if m.dead or m.hp <= 0 or U.hyp(m.x - P.x, m.y - P.y) > 1000:
+			continue
+		var key: String = String(m.get("name", DB.MOBS[m.type].name))
+		if not near.has(key):
+			near[key] = {"n": 0, "lo": 999, "hi": 0, "boss": m.boss, "d": 1e9}
+		var e: Dictionary = near[key]
+		e.n += 1
+		e.lo = mini(e.lo, int(m.lv))
+		e.hi = maxi(e.hi, int(m.lv))
+		e.d = minf(e.d, U.hyp(m.x - P.x, m.y - P.y))
+	out.append({"h3": "Yakınında şu an"})
+	if near.is_empty():
+		out.append({"p": "Yakında canavar yok." + (" Köyde canavar olmaz; dışarı çık." if town >= 0 else "")})
+	else:
+		var keys: Array = near.keys()
+		keys.sort_custom(func(a, bb): return near[a].d < near[bb].d)
+		for k in keys:
+			var e: Dictionary = near[k]
+			var lv_s: String = "Lv." + str(e.lo) + ("-" + str(e.hi) if e.hi != e.lo else "")
+			out.append({"row": [c("#ff6b5a" if e.boss else lvcol(e.hi, P.lv), b(k + " ×" + str(e.n))) + "\n[font_size=12]" + lv_s + " · en yakını " + str(int(e.d / 10)) + " m[/font_size]", ""]})
+	# bölgeler
 	out.append({"h3": "Bölgeler"})
 	for i in DB.TIER_NAMES.size():
-		out.append({"row": [c(DB.TIER_COL[i], b(DB.TIER_NAMES[i])) + "\n[font_size=13]Lv." + str(DB.TIER_LV[i][0]) + "-" + str(DB.TIER_LV[i][1]) + " · boss: " + DB.MOBS[DB.BOSS_T[i]].name + " (Lv." + str(DB.BOSS_LV[i]) + ")[/font_size]", ""]})
+		var names := []
+		for k in DB.TIER_MOBS[i]:
+			names.append(DB.MOBS[k].name)
+		var me: bool = i == tr and town < 0 and sim.dg == null
+		out.append({"row": [c(DB.TIER_COL[i], b(DB.TIER_NAMES[i])) + (c("#7dffb0", "  ● buradasın") if me else "") + "\n[font_size=12]Lv." + str(DB.TIER_LV[i][0]) + "-" + str(DB.TIER_LV[i][1]) + " · " + ", ".join(names) + " · boss: " + DB.MOBS[DB.BOSS_T[i]].name + " (Lv." + str(DB.BOSS_LV[i]) + ")[/font_size]", ""], "dim": P.lv + 3 < int(DB.TIER_LV[i][0])})
 	out.append({"h3": "Yerler · dokun, oraya yürü"})
 	var hm: Dictionary = sim.world.home(P.race)
 	out.append({"row": [b(DB.RACES[P.race].town) + "\n[font_size=13]Köyün[/font_size]", ""], "btns": [btn("Git", "goto:" + DB.RACES[P.race].town + ":" + str(int(hm.x)) + ":" + str(int(hm.y + 60)), true, true)]})
@@ -615,6 +684,9 @@ static func _map(sim: Sim) -> Array:
 		if int(n.r) != int(P.race) or n.get("amb", false):
 			continue
 		out.append({"row": [b(n.name) + "\n[font_size=13]" + lbl.get(n.id, "") + "[/font_size]", ""], "btns": [btn("Git", "goto:" + n.name + ":" + str(int(n.x)) + ":" + str(int(n.y + 40)), true)]})
+	var D = P.get("dfn")
+	if D != null:
+		out.append({"row": [c("#ffe27a", b("Define")) + "\n[font_size=13]" + DB.TIER_NAMES[clampi(int(D.t), 0, 4)] + "[/font_size]", ""], "btns": [btn("Git", "goto:Define:" + str(int(D.x)) + ":" + str(int(D.y)), true, true)]})
 	if String(sim.wb.st) == "live" or String(sim.wb.st) == "warn":
 		out.append({"row": [c("#ff9a3d", b("Dünya boss'u")) + "\n[font_size=13]" + sim.wb_place() + "[/font_size]", ""], "btns": [btn("Git", "goto:Dünya boss'u:" + str(int(sim.wb.x)) + ":" + str(int(sim.wb.y)), true, true)]})
 	for o in sim.ong:

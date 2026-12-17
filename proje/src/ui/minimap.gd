@@ -79,9 +79,23 @@ func _draw() -> void:
 			_txt(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), Color(DB.TIER_COL[e[1]]), 13)
 		for tw in sim.world.towns:
 			_txt(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, Color(DB.RACES[tw.race].col).lightened(.3), 13)
+		for mo in sim.mobs:
+			if mo.dead or mo.hp <= 0 or mo.boss:
+				continue
+			draw_circle(tp.call(mo.x, mo.y), 2.0, Color("#ff5a4a") if mo.type != "asker" else Color("#ffb35c"))
 		_marks(tp, 6.0)
 		if P != null:
-			_arrow(tp.call(P.x, P.y), P.face, 11)
+			var pp: Vector2 = tp.call(P.x, P.y)
+			var pul: float = .5 + .5 * sin(sim.t * 4.0)
+			draw_arc(pp, 14 + 6 * pul, 0, TAU, 32, Color(1, 1, 1, .7 - .5 * pul), 2, true)
+			draw_circle(pp, 12, Color(0, 0, 0, .35))
+			_arrow(pp, P.face, 11)
+			var lbl := Rect2(pp + Vector2(-20, -36), Vector2(40, 18))
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(1, 1, 1, .92)
+			sb.set_corner_radius_all(9)
+			draw_style_box(sb, lbl)
+			draw_string(font, lbl.position + Vector2(9, 14), "Sen", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#1a1024"))
 		return
 	# küçük harita: oyuncu merkezli daire
 	var R = minf(sz.x, sz.y) / 2
@@ -96,7 +110,9 @@ func _draw() -> void:
 		return
 	var k = (2 * R) / view
 	var src = Rect2((cx - view / 2) / DB.W * N, (cy - view / 2) / DB.W * N, view / DB.W * N, view / DB.W * N)
-	draw_circle(c, R + 2, Color(0, 0, 0, .5))
+	# çerçeve: koyu dış halka, bronz kuşak, altın iç çizgi
+	draw_circle(c + Vector2(0, 2), R + 5, Color(0, 0, 0, .35))
+	draw_circle(c, R + 5, Color("#16101e"))
 	# dairesel kırpma: üçgen yelpazesi ile doku çiz
 	var pts = PackedVector2Array()
 	var uvs = PackedVector2Array()
@@ -119,9 +135,24 @@ func _draw() -> void:
 		if twp.distance_to(c) < R - 10:
 			_txt(twp + Vector2(0, 4), tw.name, Color(DB.RACES[tw.race].col).lightened(.35), 11)
 	_marks(tp, 4.0, c, R)
+	# kenar gölgesi
+	for i in 4:
+		draw_arc(c, R - 1.5 - i * 2, 0, TAU, 56, Color(0, 0, 0, .16 - i * .035), 2.2, true)
 	if P != null:
+		draw_circle(c, 9, Color(1, 1, 1, .1 + .06 * sin(sim.t * 3.0)))
 		_arrow(c, P.face, 7)
-	draw_arc(c, R, 0, TAU, 48, Color(1, 1, 1, .55), 2, true)
+	draw_arc(c, R + 3, 0, TAU, 64, Color("#7a5a32"), 4, true)
+	draw_arc(c, R + 1, 0, TAU, 64, Color("#f2c94c", .75), 1.2, true)
+	draw_arc(c, R + 5, 0, TAU, 64, Color(0, 0, 0, .6), 1, true)
+	for i in 8:
+		var a := i * TAU / 8 - PI / 2
+		var l: float = 5.0 if i % 2 == 0 else 3.0
+		draw_line(c + Vector2(cos(a), sin(a)) * (R + 1), c + Vector2(cos(a), sin(a)) * (R + 1 + l), Color("#f2c94c", .9), 1.5, true)
+	# kuzey rozeti
+	var kp: Vector2 = c + Vector2(0, -R - 3)
+	draw_circle(kp, 8, Color("#16101e"))
+	draw_arc(kp, 8, 0, TAU, 20, Color("#f2c94c"), 1.5, true)
+	_txt(kp + Vector2(0, 4), "K", Color("#ffe9a8"), 11)
 
 func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> void:
 	var ok := func(p: Vector2): return clip_r == 0.0 or p.distance_to(clip_c) < clip_r - 3
