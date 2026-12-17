@@ -2,6 +2,11 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.8.1
+- Karakterler %20 yavaş: Savaşçı 165, Okçu 172, Büyücü 160 (eskiden 205/215/200). Binek aynı oranda (1,5 kat ve üstü), artık daha değerli.
+- Canavarların çoğu oyuncudan yavaş; Kara Kurt, Kül Uşağı, Ak Börü ve Asker oyuncuyla aynı hızda (eskiden oyuncu her canavardan kaçabiliyordu). Boz Kurt 140.
+- Düzeltme: Ayaz Ufku'nda mühür taşı kırınca ödül yarıda kesiliyor ve taş sayılmıyordu; Yelbegen bu yüzden uyanmıyordu. Artık sayılıyor.
+
 ## Sürüm 7.8 — Yaratık Kampları
 - Canavarlar artık oyuncunun çevresinde rastgele belirmiyor; haritada 200'ü aşkın sabit **kamp** (slot) var. Her kampta aynı türden 2-6 canavar küme küme durur.
 - Öldürülen canavar kampın süresi (bölgeye göre ~16-45 sn) dolunca aynı kampta mor bir parıltıyla yeniden doğar. Süre oyuncu uzaktayken de işler; kim öldürürse öldürsün (oyuncu, pet, yapay oyuncu) sayılır.

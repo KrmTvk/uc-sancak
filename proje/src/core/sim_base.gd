@@ -821,11 +821,12 @@ func break_stone(s: Dictionary) -> void:
 	gain_xp(80 * (1 + .45 * (s.lv - 1)) * n)
 	for i in 5:
 		drop(s.x, s.y, "gold", int(round(U.ri(8, 16) * (1 + .25 * (s.lv - 1)) * n)))
-	if randf() < [.4, .7, 1.0, 1.0][s.t]:
+	# Ayaz Ufku (5. bölge) da sayılır: eskiden yalnız 4 bölgelik tablo vardı ve orada taş kırınca ödül kesiliyordu
+	if randf() < [.4, .7, 1.0, 1.0, 1.0][clampi(int(s.t), 0, 4)]:
 		drop(s.x, s.y, "shard", 1)
 	if s.t >= 2 and randf() < .5:
 		drop(s.x, s.y, "shard", 1)
-	if s.t == 3:
+	if s.t >= 3:
 		drop(s.x, s.y, "shard", 1)
 	drop(s.x, s.y, "item", roll_item(s.lv, 2 if s.t >= 2 else 1))
 	if randf() < .25:

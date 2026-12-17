@@ -32,11 +32,11 @@ const OBA_R := 420.0
 const ONGUN_B := .04
 
 const CLASSES := [
-	{"id": "akinci", "name": "Savaşçı", "poss": "Savaşçısı", "desc": "Yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 205,
+	{"id": "akinci", "name": "Savaşçı", "poss": "Savaşçısı", "desc": "Yakın dövüş", "hp": 150, "hpL": 22, "mp": 50, "mpL": 4, "atk": 18, "atkL": 3.2, "range": 78, "cd": .42, "speed": 165,
 		"sk": [{"n": "Hücum", "mp": 10, "cd": 4.0, "lv": 1}, {"n": "Kasırga", "mp": 22, "cd": 7.0, "lv": 3}, {"n": "Demir Deri", "mp": 30, "cd": 18.0, "lv": 6}]},
-	{"id": "yayci", "name": "Okçu", "poss": "Okçusu", "desc": "Uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 215,
+	{"id": "yayci", "name": "Okçu", "poss": "Okçusu", "desc": "Uzak menzil", "hp": 105, "hpL": 16, "mp": 60, "mpL": 5, "atk": 16, "atkL": 2.9, "range": 340, "cd": .5, "speed": 172,
 		"sk": [{"n": "Üçlü Ok", "mp": 10, "cd": 3.0, "lv": 1}, {"n": "Ok Yağmuru", "mp": 24, "cd": 8.0, "lv": 3}, {"n": "Rüzgâr Adımı", "mp": 28, "cd": 16.0, "lv": 6}]},
-	{"id": "simya", "name": "Büyücü", "poss": "Büyücüsü", "desc": "Asa ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 200,
+	{"id": "simya", "name": "Büyücü", "poss": "Büyücüsü", "desc": "Asa ve büyü", "hp": 95, "hpL": 15, "mp": 90, "mpL": 8, "atk": 17, "atkL": 3.1, "range": 260, "cd": .6, "speed": 160,
 		"sk": [{"n": "Ateş Topu", "mp": 12, "cd": 3.5, "lv": 1}, {"n": "Buz Çemberi", "mp": 24, "cd": 9.0, "lv": 3}, {"n": "Şifa Işığı", "mp": 30, "cd": 15.0, "lv": 6}]},
 ]
 
@@ -47,22 +47,22 @@ const SKD := {
 }
 
 const MOBS := {
-	"kurt": {"name": "Boz Kurt", "hp": 42, "atk": 5, "spd": 150, "xp": 12, "gold": [2, 6], "r": 16, "range": 34, "acd": 1.1, "body": "#8d8f99"},
+	"kurt": {"name": "Boz Kurt", "hp": 42, "atk": 5, "spd": 140, "xp": 12, "gold": [2, 6], "r": 16, "range": 34, "acd": 1.1, "body": "#8d8f99"},
 	"domuz": {"name": "Çakal", "hp": 65, "atk": 7, "spd": 120, "xp": 16, "gold": [3, 8], "r": 19, "range": 36, "acd": 1.3, "body": "#6b4a35"},
 	"haydut": {"name": "Dağ Haydudu", "hp": 90, "atk": 11, "spd": 135, "xp": 24, "gold": [6, 14], "r": 17, "range": 38, "acd": 1.2, "body": "#9b2f2f"},
 	"golem": {"name": "İskelet Savaşçı", "hp": 160, "atk": 15, "spd": 85, "xp": 34, "gold": [8, 16], "r": 22, "range": 44, "acd": 1.7, "body": "#7d7a86"},
-	"golge": {"name": "Gölge İskelet", "hp": 120, "atk": 18, "spd": 165, "xp": 40, "gold": [10, 20], "r": 17, "range": 36, "acd": 1.0, "body": "#2b2140"},
+	"golge": {"name": "Gölge İskelet", "hp": 120, "atk": 18, "spd": 155, "xp": 40, "gold": [10, 20], "r": 17, "range": 36, "acd": 1.0, "body": "#2b2140"},
 	"ayi": {"name": "Kemik Dev", "hp": 260, "atk": 24, "spd": 110, "xp": 60, "gold": [14, 30], "r": 26, "range": 46, "acd": 1.6, "body": "#3a2a22"},
-	"kertenkele": {"name": "Kül Uşağı", "hp": 230, "atk": 22, "spd": 190, "xp": 70, "gold": [18, 34], "r": 18, "range": 34, "acd": .9, "body": "#b8401f"},
+	"kertenkele": {"name": "Kül Uşağı", "hp": 230, "atk": 22, "spd": 162, "xp": 70, "gold": [18, 34], "r": 18, "range": 34, "acd": .9, "body": "#b8401f"},
 	"kordev": {"name": "Kor Muhafızı", "hp": 520, "atk": 34, "spd": 80, "xp": 110, "gold": [26, 50], "r": 30, "range": 54, "acd": 1.9, "body": "#3a2c2e"},
 	"cadi": {"name": "Kül Cadısı", "hp": 260, "atk": 26, "spd": 120, "xp": 90, "gold": [22, 40], "r": 16, "range": 36, "acd": 1.6, "body": "#4a3550", "ranged": true},
-	"asker": {"name": "Asker", "hp": 150, "atk": 14, "spd": 170, "xp": 50, "gold": [20, 40], "r": 17, "range": 40, "acd": 1.0, "body": "#555555"},
-	"akboru": {"name": "Ak Börü", "hp": 900, "atk": 12, "spd": 175, "xp": 150, "gold": [120, 200], "r": 34, "range": 52, "acd": 1.2, "body": "#e9edf2"},
+	"asker": {"name": "Asker", "hp": 150, "atk": 14, "spd": 165, "xp": 50, "gold": [20, 40], "r": 17, "range": 40, "acd": 1.0, "body": "#555555"},
+	"akboru": {"name": "Ak Börü", "hp": 900, "atk": 12, "spd": 165, "xp": 150, "gold": [120, 200], "r": 34, "range": 52, "acd": 1.2, "body": "#e9edf2"},
 	"karabas": {"name": "Karabaş", "hp": 1800, "atk": 18, "spd": 140, "xp": 280, "gold": [250, 400], "r": 26, "range": 56, "acd": 1.3, "body": "#2a2228"},
 	"golgekam": {"name": "Gölge Kam", "hp": 2600, "atk": 24, "spd": 130, "xp": 400, "gold": [400, 650], "r": 26, "range": 46, "acd": 1.2, "body": "#1e1530"},
 	"kuleb": {"name": "Kule Efendisi", "hp": 2600, "atk": 22, "spd": 115, "xp": 450, "gold": [500, 800], "r": 34, "range": 62, "acd": 1.3, "body": "#3a2c4a"},
 	"ejder": {"name": "Kül Ejderi", "hp": 3000, "atk": 30, "spd": 120, "xp": 500, "gold": [600, 900], "r": 58, "range": 90, "acd": 1.4, "body": "#4a2c2c"},
-	"karakurt": {"name": "Kara Kurt", "hp": 200, "atk": 26, "spd": 200, "xp": 95, "gold": [24, 44], "r": 17, "range": 36, "acd": .9, "body": "#2a3448"},
+	"karakurt": {"name": "Kara Kurt", "hp": 200, "atk": 26, "spd": 168, "xp": 95, "gold": [24, 44], "r": 17, "range": 36, "acd": .9, "body": "#2a3448"},
 	"ayazdev": {"name": "Ayaz Devi", "hp": 420, "atk": 34, "spd": 95, "xp": 130, "gold": [30, 56], "r": 28, "range": 50, "acd": 1.7, "body": "#9fc8e8"},
 	"ayazkam": {"name": "Ayaz Kamı", "hp": 280, "atk": 30, "spd": 120, "xp": 115, "gold": [28, 50], "r": 16, "range": 36, "acd": 1.6, "body": "#5a7aa0", "ranged": true},
 	"buzgolem": {"name": "Buz Muhafızı", "hp": 520, "atk": 36, "spd": 80, "xp": 140, "gold": [32, 60], "r": 24, "range": 46, "acd": 1.8, "body": "#bfe6ff"},
@@ -410,7 +410,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.8"
+const VERSION := "7.8.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.

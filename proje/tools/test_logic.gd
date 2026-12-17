@@ -40,8 +40,27 @@ func _init() -> void:
 		run(4)
 		sim.apply_cmd({"c": "atk", "on": false})
 		check("kill kurt", m.dead or m.hp <= 0, m.hp)
-	# birinci şahıs: ileri yürüme bakılan yöne gider
+	# birinci şahıs: ileri yürüme bakılan yöne gider (köy çitinden ve kamplardan uzak, güney yolunda)
 	var P0 = sim.P
+	# yürünecek L biçimli yolun (doğuya 220, güneye 220 px) ağaçsız, çitsiz, kampsız olduğu bir yer bul
+	var fp_ok := false
+	for fy in range(300, 7400, 60):
+		if fp_ok:
+			break
+		for fx in range(300, 7400, 60):
+			var clear := true
+			for k in 12:
+				var qx: float = fx + minf(k, 6) * 37.0
+				var qy: float = fy + maxf(0, k - 6) * 37.0
+				if sim.world.near_tree(qx, qy, 40) or sim.world.town_at(qx, qy, 80) >= 0 or sim.world.in_lake(qx, qy, 40) or sim.world.in_lava(qx, qy, 40) or not sim.world.slots_near(qx, qy, 350).is_empty() or sim.world.near_vein(qx, qy, 60):
+					clear = false
+					break
+			if clear:
+				P0.x = fx
+				P0.y = fy
+				fp_ok = true
+				break
+	sim.mobs.clear()
 	sim.apply_cmd({"c": "fp", "on": true})
 	sim.apply_cmd({"c": "face", "a": 0.0})
 	var x0: float = P0.x
@@ -783,6 +802,12 @@ func _init() -> void:
 	sim.ev("bag_new", {})
 	check("oto giy", P.eq.get("zir") == b_it2 and not P.inv.has(b_it2), [sim.power_with(b_it2) - sim.power(), P.lv, sim.ireq(b_it2), P.inv.size(), sim.dg != null])
 	P["autoeq"] = false
+	# Ayaz Ufku'nda (5. bölge) mühür taşı kırılınca sayaç artar (eskiden ödülde takılıp Yelbegen uyanmıyordu)
+	var st4 = sim.spawn_stone(false)
+	st4.t = 4
+	var bc4: int = int(sim.bc[4])
+	sim.break_stone(st4)
+	check("ayaz ufku tasi sayilir", int(sim.bc[4]) == bc4 + 1, sim.bc)
 	# 7.8: yaratık kampları (slot)
 	sim.to_start()
 	sim.start_game(sim.new_player("Kamp", 0, 0, 0, 0))
