@@ -217,9 +217,11 @@ static func smith(sim: Sim, m := {}) -> Array:
 	out.append({"p": "Altın: " + b(U.fmt(P.gold)) + " · Mühür parçası: " + b(P.shards)})
 	return out
 
-static func shop(sim: Sim) -> Array:
+static func shop(sim: Sim, title := "") -> Array:
 	var P = sim.P
-	var out: Array = [{"h": npc_name(sim, "aktar")}, {"p": "Kırmızı iksir canının %40'ını, mavi iksir mananın %50'sini doldurur. Köyde can ve mana kendiliğinden hızla dolar."}]
+	var out: Array = [{"h": npc_name(sim, "aktar") if title == "" else title}, {"p": "Kırmızı iksir canının %40'ını, mavi iksir mananın %50'sini doldurur. Köyde can ve mana kendiliğinden hızla dolar."}]
+	if title != "":
+		out.append({"p": "[i]Tarafsız Han'a hoş geldin yolcu. Burada kılıçlar kında kalır; Bozok da Goblin de aynı ateşte ısınır. Kanlı Geçit'e çıkmadan önce heybeni doldur.[/i]", "box": "#e8d39a"})
 	for e in [["hp", "Kırmızı iksir", 30, P.hpPot], ["mp", "Mavi iksir", 25, P.mpPot]]:
 		out.append({"row": [b(e[1]) + "\n[font_size=13]" + str(e[2]) + " altın · elinde " + str(e[3]) + "[/font_size]", ""], "btns": [btn("1 al", "pot:" + e[0] + ":1", P.gold >= e[2]), btn("5 al", "pot:" + e[0] + ":5", P.gold >= e[2] * 5, true)]})
 	var ny: int = int(P.mat.get("yem", 0))
@@ -700,10 +702,10 @@ static func _map(sim: Sim) -> Array:
 		here = "Arena" if sim.dg.get("arena", false) else "Mühür Kulesi"
 		hcol = "#d6a6ff"
 	elif town >= 0:
-		here = String(sim.world.towns[town].name) + " (köy)"
-		hcol = DB.RACES[int(sim.world.towns[town].race)].col
+		here = String(sim.world.towns[town].name) + (" (köy)" if int(sim.world.towns[town].race) >= 0 else " (iki ırka açık)")
+		hcol = DB.town_col(sim.world.towns[town]).to_html(false)
 	else:
-		here = DB.TIER_NAMES[tr]
+		here = DB.TIER_NAMES[tr] + (" · Kanlı Geçit" if absf(P.y - DB.CY) < 900 else "")
 		hcol = DB.TIER_COL[tr]
 	var info: String = c("#b8aec8", "Buradasın: ") + c(hcol, b(here)) + "  " + c("#b8aec8", "(X " + str(int(P.x / 10)) + " · Y " + str(int(P.y / 10)) + ")")
 	if town < 0 and sim.dg == null:
@@ -922,7 +924,7 @@ static func _stats(sim: Sim) -> Array:
 	for r in rows:
 		out.append({"row": [r[0], b(esc(r[1]))]})
 	out.append({"bar": sim.control / 100.0, "c": bn.col})
-	out.append({"p": "Bölgeler: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 · Kor Vadisi Lv.22-34 · Ayaz Ufku Lv.34-56 (haritanın uç köşeleri). Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36 · Yelbegen Lv.50. Lv.45'ten sonra dünya boss'u Tepegöz olur. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
+	out.append({"p": "Dünya: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Yeşil Oba güneyde; ortada Kanlı Geçit cephesi, tam merkezinde iki ırka açık Tarafsız Han. Bölgeler her başkentten dışarı doğru zorlaşır: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 (Kanlı Geçit) · Kor Vadisi Lv.22-34 · Ayaz Ufku Lv.34-56 (haritanın doğu ve batı uçları). Batıdaki nehri yolların kestiği sığ geçitlerden geçebilirsin. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36 · Yelbegen Lv.50. Lv.45'ten sonra dünya boss'u Tepegöz olur. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
 	out.append({"p": "Canavar adının rengi seviye farkını gösterir: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli. Gece canavarlar %30 güçlü ama %50 fazla XP ve altın verir. Kor Vadisi lav gölleriyle dolu; lavın üstünde durma."})
 	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Arkadan görünümde sağ tıkla sürükleyerek kamerayı çevir, tekerlekle yakınlaştır. Telefonda sol yarıda yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır. Saldırıya art arda basınca 3'lü kombo yaparsın.[/font_size]"})
 	return out

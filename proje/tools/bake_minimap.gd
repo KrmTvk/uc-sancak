@@ -22,10 +22,17 @@ func _init() -> void:
 			var ti: int = w.town_at(x, y)
 			if ti == 0:
 				col = Color8(132, 172, 96) if U.nz(x * 2, y * 2) > .3 else Color8(120, 162, 86)
-				if absf(x - DB.CX) <= 300 and absf(y - DB.CY + 16) <= 256:
+				if absf(x - DB.AX) <= 300 and absf(y - DB.AY + 16) <= 256:
 					col = Color8(196, 186, 168) if (int(x / 30) + int(y / 30)) % 2 == 0 else Color8(184, 174, 156)
 			elif ti == 1:
 				col = Color8(150, 128, 92)
+			elif ti == 2:
+				col = Color8(160, 140, 104) if U.hyp(x - w.towns[2].x, y - w.towns[2].y) < 230 else Color8(124, 156, 92)
+			# nehir (yolun kestiği yer sığ geçit)
+			var rv: float = absf(x - w.river_x(y))
+			var rw: float = w.river_w(y)
+			if rv < rw + 9 and not w.near_road(x, y, 50):
+				col = Color8(196, 186, 140) if rv > rw else (Color8(70, 140, 156) if rv < rw * .45 else Color8(48, 112, 128))
 			var rd: float = w.road_dist(x, y)
 			if rd < 34:
 				col = Color8(186, 156, 104) if rd < 26 else Color8(150, 124, 80)

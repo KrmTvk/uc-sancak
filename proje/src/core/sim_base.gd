@@ -49,7 +49,7 @@ var war_t = 300.0
 var dg = null
 var fish = null
 var mine = null
-var cam = {"x": CX, "y": CY}
+var cam = {"x": DB.AX, "y": DB.AY}
 var _uid = 1
 var _iid = 0
 
@@ -367,10 +367,8 @@ func spawn_stone(ann: bool):
 			x = P.x + cos(a) * d
 			y = P.y + sin(a) * d
 		else:
-			var a = U.rnd(0, TAU)
-			var d = U.rnd(TOWN_R + 260, 2400 * DB.WS)
-			x = CX + cos(a) * d
-			y = CY + sin(a) * d
+			x = U.rnd(200, W - 200)
+			y = U.rnd(200, W - 200)
 		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 220) or not world.open_ground(x, y, 50) or world.in_lava(x, y, 60):
 			continue
 		var tr = world.tier_at(x, y)

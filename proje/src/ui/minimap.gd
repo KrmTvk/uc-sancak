@@ -48,8 +48,10 @@ static func build_tex(w: World) -> void:
 			var ti: int = w.town_at(x, y)
 			if ti == 0:
 				col = Color8(189, 177, 155)
-			elif ti == 1:
+			elif ti >= 1:
 				col = Color8(150, 118, 92)
+			if absf(x - w.river_x(y)) < w.river_w(y) and not w.near_road(x, y, 50):
+				col = Color8(47, 111, 122)
 			img.set_pixel(i, j, col)
 	for l in w.lakes:
 		_disc(img, l.x / k, l.y / k, l.r / k, Color8(47, 111, 122))
@@ -207,14 +209,16 @@ func _draw() -> void:
 		else:
 			draw_texture_rect(tex, Rect2(o, Vector2(s, s)), false)
 		for tw in sim.world.towns:
-			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, Color(DB.RACES[tw.race].col), 2)
-		var labs = [[900, 0], [1650, 1], [2475, 2], [3225, 3], [3800, 4]]
+			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, DB.town_col(tw), 2)
+		var labs: Array = sim.world.tier_labels()
 		for e in labs:
-			var a = -PI / 2 - .5
-			var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])
-			_txt(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), Color(DB.TIER_COL[e[1]]), 13)
+			_txt(tp.call(e[0], e[1]), DB.TIER_NAMES[e[2]] + " " + str(DB.TIER_LV[e[2]][0]) + "-" + str(DB.TIER_LV[e[2]][1]), Color(DB.TIER_COL[e[2]]), 13)
 		for tw in sim.world.towns:
-			_txt(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, Color(DB.RACES[tw.race].col).lightened(.3), 13)
+			_txt(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, DB.town_col(tw).lightened(.3), 13)
+		# 8.0 yer adları: Kanlı Geçit cephesi, madenler, dere
+		for mk in sim.world.marks:
+			var big: bool = mk.get("big", false)
+			_txt(tp.call(mk.x, mk.y), String(mk.n), Color("#ff8a6a") if big else Color("#ead9b0"), 16 if big else 12)
 		# 7.8 yaratık kampları: rengi zorluğu; yakındakilerin seviyesi yazılı
 		var plv: int = int(P.lv) if P != null else 1
 		var near_k: Array = sim.world.slots_near(P.x, P.y, 1500) if P != null else []
@@ -319,7 +323,7 @@ func _draw() -> void:
 	for tw in sim.world.towns:
 		var twp: Vector2 = tp.call(tw.x, tw.y)
 		if twp.distance_to(c) < R - 10:
-			_txt(twp + Vector2(0, 4), tw.name, Color(DB.RACES[tw.race].col).lightened(.35), 11)
+			_txt(twp + Vector2(0, 4), tw.name, DB.town_col(tw).lightened(.35), 11)
 	_marks(tp, 4.0, c, R)
 	# kenar gölgesi
 	for i in 4:
@@ -438,11 +442,11 @@ func _hits(rs: Array, r: Rect2) -> bool:
 func _fixed_rects(tp: Callable, labs: Array) -> Array:
 	var out := []
 	for e in labs:
-		var a = -PI / 2 - .5
-		var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])
-		out.append(_lab_rect(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), 13))
+		out.append(_lab_rect(tp.call(e[0], e[1]), DB.TIER_NAMES[e[2]] + " " + str(DB.TIER_LV[e[2]][0]) + "-" + str(DB.TIER_LV[e[2]][1]), 13))
 	for tw in sim.world.towns:
 		out.append(_lab_rect(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, 13))
+	for mk in sim.world.marks:
+		out.append(_lab_rect(tp.call(mk.x, mk.y), String(mk.n), 16 if mk.get("big", false) else 12))
 	return out
 
 func _txt(p: Vector2, s: String, col: Color, size: int) -> void:

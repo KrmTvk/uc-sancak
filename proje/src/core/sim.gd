@@ -580,7 +580,7 @@ func save_dict() -> Dictionary:
 	var og := []
 	for g in ong:
 		og.append(int(g.own))
-	return {"v": 4, "p": o, "ong": og, "control": control, "quest": quest, "mk": mk, "cash": cash, "pxh": px_hist, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
+	return {"v": 4, "wv": DB.WORLD_V, "p": o, "ong": og, "control": control, "quest": quest, "mk": mk, "cash": cash, "pxh": px_hist, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
 
 static func valid_save(s) -> bool:
 	return s is Dictionary and s.has("p") and s.p is Dictionary and int(s.p.get("cls", -1)) in [0, 1, 2] and int(s.p.get("ban", -1)) in [0, 1, 2]
@@ -667,8 +667,8 @@ func update(dt: float) -> void:
 			ev("save", {})
 	else:
 		var a = t * .04
-		cam.x = CX + cos(a) * 520
-		cam.y = CY + sin(a) * 380
+		cam.x = DB.AX + cos(a) * 520
+		cam.y = DB.AY + sin(a) * 380
 	pop_t -= dt
 	if pop_t <= 0 and dg == null:
 		pop_t = .5

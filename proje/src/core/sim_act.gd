@@ -401,6 +401,14 @@ func steer(x: float, y: float, ux: float, uy: float, step: float, m: float) -> V
 				return d3 * step
 	return Vector2.ZERO
 
+## 8.0 Nehirden kıyıya it (sığ geçitlerde yol suyu keser)
+func _river_push(o: Dictionary, pad: float) -> void:
+	var rx: float = world.river_x(o.y)
+	var rw: float = world.river_w(o.y) - pad
+	var dx: float = o.x - rx
+	if absf(dx) < rw and not world.near_road(o.x, o.y, 50):
+		o.x = rx + (rw if dx >= 0 else -rw)
+
 func collide_p() -> void:
 	# köy süsleri: çeşme, kuyu, fıçılar, fenerler...
 	if world.town_at(P.x, P.y, 80) >= 0 or world.near_warp(P.x, P.y, 320):
@@ -464,7 +472,7 @@ func collide_p() -> void:
 		var r = U.hyp(dx, dy)
 		var TR: float = tw.r
 		if r > 0 and absf(r - TR) < 14 and dg == null:
-			var mine: bool = int(tw.race) == int(P.race)
+			var mine: bool = int(tw.race) == int(P.race) or int(tw.race) < 0
 			if not mine or not world.is_gate_angle(atan2(dy, dx)):
 				var R = TR - 14 if r < TR else TR + 14
 				P.x = tw.x + dx / r * R
@@ -472,6 +480,7 @@ func collide_p() -> void:
 				if not mine and r > TR and t - _gate_msg_t > 6.0:
 					_gate_msg_t = t
 					toast(tw.name + " " + DB.RACES[tw.race].pl + "ın köyü; kapılar sana kapalı", DB.RACES[tw.race].col)
+	_river_push(P, 14.0)
 	for l in world.lakes:
 		var ddx: float = P.x - l.x
 		var ddy: float = P.y - l.y
@@ -797,6 +806,7 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 				m.y = tw.y + dy / r * R
 				if m.state == "chase":
 					m.state = "return"
+		_river_push(m, 6.0)
 		for l in world.lakes:
 			var lx: float = m.x - l.x
 			var ly: float = m.y - l.y

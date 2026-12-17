@@ -26,8 +26,16 @@ const RACES := [
 		"lore": "Bataklığın sisinde doğdular; küçük ama inatçı, kurnaz ve hiç durmayan bir halk. Yeşil Oba'yı sazdan ve taştan kendi elleriyle ördüler. Bozoklar onlara bataklık cini der, onlar da bozkırlılara kibirli uzun bacaklılar. Ongun taşları kimin elindeyse bataklığın bereketi de onundur.",
 		"sk": "g"},
 ]
-const OBA_D := 2000.0
+## 8.0 Dünya düzeni: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Yeşil Oba güneyde; iki ırk birbirinden
+## uzak. Ortada Kanlı Geçit cephesi: tam merkezde Tarafsız Han, batısında Savaş Meydanı, doğusunda cephe ongunları.
+const AX := W / 2.0
+const AY := 1300.0
+const OX := W / 2.0
+const OY := W - 1300.0
 const OBA_R := 420.0
+const HAN_R := 320.0
+## Dünya sürümü: değişince eski kayıtlardaki oyuncu kendi köyünde başlar
+const WORLD_V := 2
 ## Ongun başına XP ve altın artışı
 const ONGUN_B := .04
 
@@ -163,11 +171,11 @@ const BOT_NAMES := ["Kayra", "Börteçine", "Alpagu", "Tuğrul", "Akbike", "Ertu
 	"Gobzor", "Hırtlak", "Zırtapoz", "Cıvık", "Kıpırtı", "Fırfır", "Şapşik", "Gıdık", "Tırtıl", "Zıbık", "Mırmır", "Pıtırcık"]
 const BOT_CLANS := [["Gökbörü", "Ak Kurtlar", "Bozkır Alpleri"], ["Yeşil Diş", "Batak Kardeşliği", "Gece Gulyabanileri"]]
 const BOT_TALK := {
-	"g": ["Selam millet!", "Kuzey Yel ongununa gelen var mı?", "Efsanevi yay düşürdüm, çok mutluyum :)", "Pazarda iyi kalkan var, bakın.",
+	"g": ["Selam millet!", "Kurt Sırtı ongununa gelen var mı?", "Efsanevi yay düşürdüm, çok mutluyum :)", "Pazarda iyi kalkan var, bakın.",
 		"Demircide +7'de iki eşya yaktım, muskasız basmayın.", "Oto av açıp çay demliyorum.", "Mühür taşı nerede çıktı, gören?",
 		"Arenada ilk 10'a girdim!", "Pet yemi nereden alınıyor?", "Aktar'da yem var, 40 altın.", "Gece canavarlar çok azıyor dikkat.",
 		"Kül Toprakları'nda XP çok iyi.", "Takım parçası arıyorum, Gök takımı.", "Kim boss'a gidiyor?", "Kulede 3. kat zor be."],
-	"r": ["Ongunları geri alalım!", "Batı Yarı'da düşman askerleri var.", "Irkımız için toplanalım.", "Düşman ongunu aldı, gidelim!", "Köyde buluşalım."],
+	"r": ["Ongunları geri alalım!", "Kanlı Geçit'te düşman askerleri var.", "Irkımız için toplanalım.", "Düşman ongunu aldı, gidelim!", "Köyde buluşalım."],
 	"k": ["Klan baskını akşam!", "Klandaşlar selam.", "Biri kuleye gelsin.", "Bugün arenada 5 hakkımı da kullandım.", "Klana yeni gelen hoş geldin!"],
 	"boss": ["Dünya boss'u geliyor, toplanın!", "Boss'a koşuyorum!", "Taç işaretine gidin!", "Boss düştü mü?"],
 }
@@ -292,7 +300,7 @@ const STORY := [
 		[3, [["n", "Kötü haber {ad}: Yeşil Ovalar'ın bekçisi Ak Börü'yü gölge sardı. Atalarımıza yol gösteren kurdun soyundan o."],
 			["n", "Onu yenmek içimi acıtır ama gölgede bırakmak daha kötü. Mühür taşlarını kır, onu uyandır ve gölgeden kurtar."],
 			["p", "Ak Börü'yü yeneceğim. Ruhu bozkıra dönsün."]]],
-		[5, [["n", "Ak Börü düşerken gözlerindeki gölge kuzeye, Kurak Bozkır'a doğru kaçtı."],
+		[5, [["n", "Ak Börü düşerken gözlerindeki gölge bozkırın derinlerine, Kurak Bozkır'a doğru kaçtı."],
 			["n", "Oradaki haydutların başı Karabaş, çatlak bir mühür taşını kendi çadırına taşımış. Gücü ondan geliyor."],
 			["p", "Taş da Karabaş da ortadan kalkacak."]]],
 		[8, [["n", "Karabaş'ın üstünden bir mektup çıktı. Kül Toprakları'nın eski diliyle yazılmış."],
@@ -410,7 +418,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.10"
+const VERSION := "8.0"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -610,3 +618,8 @@ static func camp_name(sl: Dictionary) -> String:
 	if sl.has("nm"):
 		return String(sl.nm)
 	return String(MOBS[sl.type].name) + " Kampı"
+
+## Köyün rengi (Tarafsız Han'ın ırkı yok: -1)
+static func town_col(tw: Dictionary) -> Color:
+	var r: int = int(tw.get("race", -1))
+	return Color(RACES[r].col) if r >= 0 and r < RACES.size() else Color("#e8d39a")

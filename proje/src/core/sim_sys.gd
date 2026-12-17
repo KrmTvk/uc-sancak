@@ -905,7 +905,8 @@ var og_raid_t := 240.0
 
 func init_onguns(saved = null) -> void:
 	ong = []
-	var owns = saved.get("ong") if saved != null else null
+	# 8.0: dünya değiştiyse eski kayıttaki ongun sahipleri geçersiz (ongunların yeri değişti)
+	var owns = saved.get("ong") if saved != null and int(saved.get("wv", 1)) == DB.WORLD_V else null
 	for o in world.onguns:
 		var own: int = o.own0
 		if owns is Array and owns.size() > int(o.id):

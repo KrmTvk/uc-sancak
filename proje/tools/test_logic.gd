@@ -29,7 +29,7 @@ func _init() -> void:
 		# yürü + saldır
 		sim.apply_cmd({"c": "move", "x": 0.0, "y": 1.0})
 		run(3)
-		check("moved", P.y > DB.CY + 300, P.y)
+		check("moved", P.y > DB.AY + 300, P.y)
 		sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
 		var m := sim.mk_mob("kurt", P.x + 40, P.y, 1)
 		P.lv = 8
@@ -44,10 +44,10 @@ func _init() -> void:
 	var P0 = sim.P
 	# yürünecek L biçimli yolun (doğuya 220, güneye 220 px) ağaçsız, çitsiz, kampsız olduğu bir yer bul
 	var fp_ok := false
-	for fy in range(300, 7400, 60):
+	for fy in range(900, 6900, 60):
 		if fp_ok:
 			break
-		for fx in range(300, 7400, 60):
+		for fx in range(900, 6900, 60):
 			var clear := true
 			for k in 12:
 				var qx: float = fx + minf(k, 6) * 37.0
@@ -72,7 +72,7 @@ func _init() -> void:
 	x0 = P0.x
 	y0 = P0.y
 	run(1)
-	check("fp strafe right = south", P0.y - y0 > 100 and absf(P0.x - x0) < 5, [P0.x - x0, P0.y - y0])
+	check("fp strafe right = south", P0.y - y0 > 100 and absf(P0.x - x0) < 5, [P0.x - x0, P0.y - y0, x0, y0])
 	check("fp face kept", absf(P0.face) < .01, P0.face)
 	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
 	sim.apply_cmd({"c": "fp", "on": false})
@@ -434,14 +434,14 @@ func _init() -> void:
 	check("oba name", sim.town_name() == DB.RACES[1].town, sim.town_name())
 	check("onguns init", sim.ong.size() == 6 and sim.og_count() == 3, sim.og_count())
 	# düşman köyünün kapısı kapalı: Ak Yurt'un güney kapısından girmeye çalış
-	P.x = DB.CX + 2
-	P.y = DB.CY + DB.TOWN_R + 40
+	P.x = DB.AX + 2
+	P.y = DB.AY + DB.TOWN_R + 40
 	sim.apply_cmd({"c": "move", "x": 0.0, "y": -1.0})
 	run(2)
 	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
-	check("enemy gate closed", U.hyp(P.x - DB.CX, P.y - DB.CY) > DB.TOWN_R, P.y - DB.CY)
-	# insan ongununu al
-	var og: Dictionary = sim.ong[2]
+	check("enemy gate closed", U.hyp(P.x - DB.AX, P.y - DB.AY) > DB.TOWN_R, P.y - DB.AY)
+	# insan ongununu al (Bozok yarısındaki ilk ongun)
+	var og: Dictionary = sim.ong[0]
 	P.lv = 12
 	P.st = sim.stats()
 	P.hp = P.st.maxHp
@@ -450,7 +450,7 @@ func _init() -> void:
 	P.x = og.x + 60
 	P.y = og.y
 	run(.5)
-	var guards := sim.mobs.filter(func(m): return int(m.get("og", -1)) == 2)
+	var guards := sim.mobs.filter(func(m): return int(m.get("og", -1)) == 0)
 	check("guards spawned", guards.size() >= 3 and int(guards[0].race) == 0, guards.size())
 	for m in guards:
 		m.hp = 0
@@ -466,9 +466,9 @@ func _init() -> void:
 	var sv2 := sim.save_dict()
 	sim.to_start()
 	sim.start_game(sv2.p, sv2)
-	check("ongun saved", int(sim.ong[2].own) == 1 and int(sim.P.race) == 1)
-	sim.set_ongun(2, 0, false)
-	check("remote set", int(sim.ong[2].own) == 0)
+	check("ongun saved", int(sim.ong[0].own) == 1 and int(sim.P.race) == 1)
+	sim.set_ongun(0, 0, false)
+	check("remote set", int(sim.ong[0].own) == 0)
 	# baskın: süre dolunca ongun düşer
 	P = sim.P
 	P.lv = 12
@@ -606,7 +606,7 @@ func _init() -> void:
 	sim.act("eq:" + c_gl.id)
 	check("glove atk", P.eq.has("eld") and sim.stats().atk > c_a0, [P.eq.has("eld"), c_a0, sim.stats().atk, P.lv, c_gl.il, P.inv.size()])
 	# bölge 5 ve seviye 60
-	check("tier4 far", sim.world.tier_at(150, 150) == 4 and sim.world.tier_at(DB.CX, DB.CY) == 0, sim.world.tier_at(150, 150))
+	check("tier4 far", sim.world.tier_at(150, 150) == 4 and sim.world.tier_at(DB.AX, DB.AY) == 0 and sim.world.tier_at(DB.OX, DB.OY) == 0, sim.world.tier_at(150, 150))
 	check("xp curve 60", U.xp_need(50) > int(40.0 * pow(50, 1.6) * 1.7) and DB.MAX_LV == 60)
 	var ybm: Dictionary = sim.mk_mob("yelbegen", P.x + 3000, P.y, 50, {"boss": true})
 	check("new boss", ybm.maxHp > 0 and DB.BOSS_AI.get("yelbegen") == "karabas")
@@ -725,8 +725,8 @@ func _init() -> void:
 	P.inv.append(t_it)
 	sim.act("list:" + String(t_it.id) + ":1")
 	check("tezgaha kondu", sim.mk.size() >= 1 and not P.inv.has(t_it))
-	P.x = DB.CX
-	P.y = DB.CY + 120
+	P.x = DB.AX
+	P.y = DB.AY + 120
 	var t_r: Dictionary = sim.act("stopen:Deneme")
 	var t_st = sim.stall_by_id(int(P.get("tezgah", -1)))
 	check("tezgah acildi", t_st != null and String(t_st.title) == "Deneme" and sim.world.dyn.size() >= 1, t_r)
@@ -832,7 +832,7 @@ func _init() -> void:
 			k_bad += 1
 	check("kamplar her bolgede ve dogru yerde", k_t.size() == 5 and k_bad == 0, [k_t.keys(), k_bad])
 	# köye en yakın kamplar en düşük seviyeli
-	var k_near: Array = kw.slots_near(DB.CX, DB.CY, 1400)
+	var k_near: Array = kw.slots_near(DB.AX, DB.AY, 1400)
 	check("koy yaninda dusuk seviye", not k_near.is_empty() and int(k_near[0].lv) <= 4, k_near[0].lv if not k_near.is_empty() else -1)
 	var ks0: Dictionary = k_near[0]
 	P.x = ks0.x + 400
@@ -882,8 +882,31 @@ func _init() -> void:
 			if pa.r > 0 and pb.r > 0 and U.hyp(pa.x - pb.x, pa.y + pa.oy - pb.y - pb.oy) < pa.r + pb.r:
 				p_bad.append(pa.k + "/" + pb.k)
 	check("yerlesim temiz", p_bad.is_empty(), p_bad)
-	check("eski Ozan yeri dolu", not pw.place_ok(DB.CX + 60, DB.CY + 120, 16))
+	check("eski Ozan yeri dolu", not pw.place_ok(DB.AX + 60, DB.AY + 120, 16))
 	check("dogma noktalari bos", pw.place_ok(pw.home(0).x, pw.home(0).y, 16) and pw.place_ok(pw.home(1).x, pw.home(1).y, 16))
-	check("cit kapidan gecilir", not pw.fence_cross(DB.CX, DB.CY + 700, DB.CX, DB.CY + 740) and pw.fence_cross(DB.CX + 500, DB.CY + 500, DB.CX + 530, DB.CY + 530))
+	check("cit kapidan gecilir", not pw.fence_cross(DB.AX, DB.AY + 700, DB.AX, DB.AY + 740) and pw.fence_cross(DB.AX + 500, DB.AY + 500, DB.AX + 530, DB.AY + 530))
+	# 8.0 yeni dünya: ırklar uzak, Han ortada ve herkese açık, nehir geçitleri yürünür
+	var hw: Dictionary = pw.towns[2]
+	check("irklar uzak", U.hyp(pw.towns[0].x - pw.towns[1].x, pw.towns[0].y - pw.towns[1].y) > 4500 and pw.towns[0].y < DB.CY and pw.towns[1].y > DB.CY)
+	check("han ortada", absf(hw.x - DB.CX) < 1 and absf(hw.y - DB.CY) < 1 and int(hw.race) == -1 and pw.town_at(hw.x, hw.y) == 2)
+	check("han kapilari acik", not pw.fence_cross(hw.x, hw.y + hw.r - 20, hw.x, hw.y + hw.r + 20) and pw.fence_cross(hw.x + 220, hw.y + 220, hw.x + 240, hw.y + 240))
+	var rv_y: float = DB.CY + 1000.0
+	check("nehir var", pw.in_lake(pw.river_x(rv_y), rv_y) and not pw.in_lake(pw.river_x(rv_y) + 200, rv_y))
+	var fords := 0
+	for rd in pw.roads:
+		if rd.d.x > -.99 or rd.a.x < pw.river_x(rd.a.y):
+			continue
+		for dy in range(-150, 151, 5):
+			var fy: float = rd.a.y + dy
+			if pw.near_road(pw.river_x(fy), fy, 25) and not pw.in_lake(pw.river_x(fy), fy):
+				fords += 1
+				break
+	check("nehirde gecit", fords == 3, fords)
+	check("meydan cephede", absf(pw.warp.y - DB.CY) < 400 and pw.warp.x < DB.CX)
+	var ong_t := []
+	for o in pw.onguns:
+		ong_t.append(int(o.own0))
+	ong_t.sort()
+	check("ongunlar dengeli", ong_t == [0, 0, 0, 1, 1, 1], ong_t)
 	print("FAILS: ", fails)
 	quit(1 if fails > 0 else 0)

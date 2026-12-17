@@ -4,6 +4,9 @@ extends RefCounted
 ## Aynı tohum her makinede aynı dünyayı verir; sunucu ile istemci aynı haritayı görür.
 
 const W := DB.W
+## Ak Yurt'un merkezi (köy içi yerler buna göre); dünyanın merkezi CX, CY
+const AX := DB.AX
+const AY := DB.AY
 const CX := DB.CX
 const CY := DB.CY
 const TOWN_R := DB.TOWN_R
@@ -46,28 +49,34 @@ const YURT_SPEC := [22, 46, 70, 110, 134, 158, 202, 226, 250, 290, 314, 338]
 const HOUSE_SPEC2 := [[45, 2], [135, 1], [225, 2], [315, 1]]
 ## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel; 3 = otağ
 const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28], [44, 22]]
-## Ongun taşları: [x farkı, y farkı (köy merkezine göre), başlangıç sahibi ırk]
-const ONGUN_SPEC := [[1080, 960, 1], [-1080, 960, 1], [1050, -1050, 0], [-1050, -1050, 0], [2175, 375, 0], [-2175, 375, 1]]
-const ONGUN_NAMES := ["Doğu Yarı", "Batı Yarı", "Kuzey Yel", "Kuzey Kaya", "Gün Doğusu", "Gün Batısı"]
+## Ongun taşları (8.0): [köy, x farkı, y farkı, başlangıç sahibi ırk]; köy 0 Ak Yurt, 1 Yeşil Oba, 2 Tarafsız Han
+## İkişer ongun her ırkın kendi yarısında, ikisi ortadaki Kanlı Geçit cephesinde (Han'ın doğusunda)
+const ONGUN_SPEC := [[0, 1250, 650, 0], [0, -1250, 650, 0], [1, 1250, -650, 1], [1, -1250, -650, 1], [2, 1250, -420, 0], [2, 1250, 420, 1]]
+const ONGUN_NAMES := ["Kurt Sırtı", "Kuzey Kaya", "Kara Orman", "Eski Kervansaray", "Kızıl Yamaç", "Kara Pınar"]
+## Yol ağı: [başlangıç, bitiş]; yol başlangıçta tam köy merkezinden çıkar, sona doğru kıvrımı söner
+var roads := []
+## Haritada adı yazan yerler: [{n, x, y}]
+var marks := []
 var towns := []
 var onguns := []
 var houses := []
 var npcs := [
-	{"id": "demirci", "name": "Demirci Ural", "x": CX - 170, "y": CY + 50, "r": 0},
-	{"id": "aktar", "name": "Aktar Selvi", "x": CX + 170, "y": CY + 50, "r": 0},
-	{"id": "pazar", "name": "Pazarcı Kerem", "x": CX - 40, "y": CY + 250, "r": 0},
-	{"id": "aga", "name": "Ağa Bora", "x": CX - 90, "y": CY - 210, "r": 0},
-	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": CX - 135, "y": CY + 600, "r": 0},
-	{"id": "arena", "name": "Arena Ustası Bars", "sheet": "akinci_bm", "x": CX + 150, "y": CY - 190, "r": 0},
+	{"id": "demirci", "name": "Demirci Ural", "x": AX - 170, "y": AY + 50, "r": 0},
+	{"id": "aktar", "name": "Aktar Selvi", "x": AX + 170, "y": AY + 50, "r": 0},
+	{"id": "pazar", "name": "Pazarcı Kerem", "x": AX - 40, "y": AY + 250, "r": 0},
+	{"id": "aga", "name": "Ağa Bora", "x": AX - 90, "y": AY - 210, "r": 0},
+	{"id": "kule", "name": "Kule Bekçisi Tamay", "x": AX - 135, "y": AY + 600, "r": 0},
+	{"id": "arena", "name": "Arena Ustası Bars", "sheet": "akinci_bm", "x": AX + 150, "y": AY - 190, "r": 0},
 ]
-var pole := {"x": CX, "y": CY - 40}
+var pole := {"x": AX, "y": AY - 40}
 ## Işınlanma anıtları (her köyde bir) ve ırka göre bölge ışınlanma noktaları
 var anit := []
 ## Ağaçlar için ızgara: çarpışma denetimi yalnız yakındaki hücrelere bakar
 var tgrid := {}
 var vgrid := {}
 var wps := [[], []]
-var warp := {"x": CX + 60, "y": CY - 1725}
+## Savaş Meydanı: Kanlı Geçit'te, Han'ın batısındaki yolun kuzey kıyısında (yeri _init'te)
+var warp := {"x": CX - 1250.0, "y": CY - 210.0}
 var dg := {"x": W + 900, "y": CY, "h": 440.0}
 
 var _seed := 7
@@ -77,12 +86,21 @@ func _sr() -> float:
 	return float(_seed) / 2147483647.0
 
 func _init() -> void:
-	var ox := CX - road_off(DB.OBA_D)
-	var oy := CY + DB.OBA_D
-	towns = [{"x": CX, "y": CY, "r": TOWN_R, "race": 0, "name": "Ak Yurt"}, {"x": ox, "y": oy, "r": DB.OBA_R, "race": 1, "name": DB.RACES[1].town}]
+	var ox := DB.OX
+	var oy := DB.OY
+	# 2: Tarafsız Han (race -1): iki ırka da açık, canavar girmez, savaşılmaz
+	towns = [{"x": AX, "y": AY, "r": TOWN_R, "race": 0, "name": "Ak Yurt"}, {"x": ox, "y": oy, "r": DB.OBA_R, "race": 1, "name": DB.RACES[1].town},
+		{"x": CX, "y": CY, "r": DB.HAN_R, "race": -1, "name": "Tarafsız Han"}]
+	_gen_roads()
 	for i in ONGUN_SPEC.size():
 		var o: Array = ONGUN_SPEC[i]
-		onguns.append({"id": i, "x": CX + float(o[0]), "y": CY + float(o[1]), "own0": int(o[2]), "name": ONGUN_NAMES[i]})
+		var tw0: Dictionary = towns[int(o[0])]
+		onguns.append({"id": i, "x": float(tw0.x) + float(o[1]), "y": float(tw0.y) + float(o[2]), "own0": int(o[3]), "name": ONGUN_NAMES[i]})
+	# Savaş Meydanı Han'ın batı yolunun 210 px kuzeyinde
+	var wr := road_pt(roads[8], 1250.0)
+	warp = {"x": wr.x, "y": wr.y - 210.0}
+	marks = [{"n": "Kanlı Geçit", "x": CX - 300.0, "y": CY - 640.0, "big": true}, {"n": "Sarıtaş Maden", "x": AX - 1900.0, "y": AY + 1250.0},
+		{"n": "Eski Maden", "x": DB.OX + 1900.0, "y": DB.OY - 1250.0}, {"n": "Çakal Deresi", "x": river_x(CY + 1500.0) + 120.0, "y": CY + 1500.0}]
 	for a in YURT_SPEC:
 		var r := deg_to_rad(a)
 		var f: Array = HOUSE_FOOT[3]
@@ -97,10 +115,10 @@ func _init() -> void:
 	])
 	# dolaşan köylüler (konuşur, dükkânı yoktur)
 	npcs.append_array([
-		{"id": "v1", "name": "Avcı Tekin", "sheet": "yayci_bm", "amb": true, "x": CX + 260, "y": CY + 170, "r": 0},
-		{"id": "v2", "name": "Ebe Ana", "sheet": "simya_bf", "amb": true, "x": CX - 230, "y": CY - 120, "r": 0},
-		{"id": "v3", "name": "Bekçi Aybüke", "sheet": "akinci_bf", "amb": true, "x": CX + 120, "y": CY - 250, "r": 0},
-		{"id": "v4", "name": "Ozan Dede", "sheet": "simya_bm", "amb": true, "x": CX + 80, "y": CY + 180, "r": 0},
+		{"id": "v1", "name": "Avcı Tekin", "sheet": "yayci_bm", "amb": true, "x": AX + 260, "y": AY + 170, "r": 0},
+		{"id": "v2", "name": "Ebe Ana", "sheet": "simya_bf", "amb": true, "x": AX - 230, "y": AY - 120, "r": 0},
+		{"id": "v3", "name": "Bekçi Aybüke", "sheet": "akinci_bf", "amb": true, "x": AX + 120, "y": AY - 250, "r": 0},
+		{"id": "v4", "name": "Ozan Dede", "sheet": "simya_bm", "amb": true, "x": AX + 80, "y": AY + 180, "r": 0},
 		{"id": "v5", "name": "Tuzakçı Fıs", "sheet": "yayci_gm", "amb": true, "x": ox + 150, "y": oy + 110, "r": 1},
 		{"id": "v6", "name": "Kocakarı Gubi", "sheet": "simya_gf", "amb": true, "x": ox - 195, "y": oy + 45, "r": 1},
 		{"id": "v7", "name": "Nöbetçi Kıtır", "sheet": "akinci_gm", "amb": true, "x": ox + 80, "y": oy - 195, "r": 1},
@@ -114,15 +132,21 @@ func _init() -> void:
 		var r := 520.0
 		var f: Array = HOUSE_FOOT[s[1]]
 		# fa = PI/2: hw yatay (x), hd dikey (y) yarım ölçü
-		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": int(s[1])})
+		houses.append({"x": AX + cos(a) * r, "y": AY + sin(a) * r, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": int(s[1])})
+	# --- Tarafsız Han: köşelerde han binası, ahır ve depo; ortası yolların buluştuğu avlu ---
+	var hn: Dictionary = towns[2]
+	houses.append({"x": hn.x + 135, "y": hn.y - 135, "fa": PI / 2, "hw": 98.0, "hd": 34.0, "v": 0})
+	houses.append({"x": hn.x - 160, "y": hn.y - 150, "fa": PI / 2, "hw": 58.0, "hd": 28.0, "v": 2})
+	houses.append({"x": hn.x - 150, "y": hn.y + 150, "fa": PI / 2, "hw": 70.0, "hd": 30.0, "v": 1})
+	npcs.append({"id": "han", "name": "Hancı Yolgeçen", "sheet": "simya_bm", "x": hn.x + 120, "y": hn.y - 72, "r": -1, "hx": hn.x + 120, "hy": hn.y - 72})
 	for s in HOUSE_SPEC2:
 		var a2 := deg_to_rad(s[0])
 		var f2: Array = HOUSE_FOOT[s[1]]
-		houses.append({"x": CX + cos(a2) * 625, "y": CY + sin(a2) * 610, "fa": PI / 2, "hw": float(f2[0]), "hd": float(f2[1]), "v": int(s[1])})
+		houses.append({"x": AX + cos(a2) * 625, "y": AY + sin(a2) * 610, "fa": PI / 2, "hw": float(f2[0]), "hd": float(f2[1]), "v": int(s[1])})
 	_gen_lava()
 	_gen_deco()
 	_gen_height()
-	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 215, "race": 1}]
+	anit = [{"x": AX - 150, "y": AY - 100, "race": 0}, {"x": ox, "y": oy - 215, "race": 1}]
 	_gen_props()
 	_gen_stall_spots()
 	_gen_slots()
@@ -143,7 +167,7 @@ func _gen_wps(hx: float, hy: float) -> Array:
 				var y: float = hy + sin(a) * d
 				if x < 260 or y < 260 or x > W - 260 or y > W - 260:
 					continue
-				if tier_at(x, y) != t or near_town(x, y, 260) or in_lake(x, y, 90) or in_lava(x, y, 90) or near_ongun(x, y, 160) or not open_ground(x, y, 40):
+				if tier_at(x, y) != t or near_town(x, y, 260) or in_lake(x, y, 90) or in_lava(x, y, 90) or near_ongun(x, y, 160) or not open_ground(x, y, 40) or x < river_x(y) + 220:
 					continue
 				# bölgenin biraz içine gir: komşu noktalar da aynı bölgede olsun
 				if tier_at(x + 120, y) != t or tier_at(x - 120, y) != t or tier_at(x, y + 120) != t or tier_at(x, y - 120) != t:
@@ -157,7 +181,7 @@ func _gen_wps(hx: float, hy: float) -> Array:
 # ---------- sorgular ----------
 ## En yakın köye uzaklık (bölgeler köylerden dışarı doğru zorlaşır)
 func town_dist(x: float, y: float) -> float:
-	var d := U.hyp(x - CX, y - CY)
+	var d := U.hyp(x - AX, y - AY)
 	if towns.size() > 1:
 		d = minf(d, U.hyp(x - towns[1].x, y - towns[1].y))
 	return d
@@ -191,30 +215,73 @@ func home(race: int) -> Dictionary:
 static func road_off(t: float) -> float:
 	return sin(t * .004) * 70.0 + sin(t * .011) * 22.0
 
+## 8.0 Yol ağı: Ak Yurt - Han - Yeşil Oba ana yolu, köylerin öbür kapılarından harita kenarına giden yollar
+## ve Han'dan doğuya, batıya giden cephe yolu. Her yol başlangıç köyünün merkezinden çıkar.
+func _gen_roads() -> void:
+	var A := Vector2(towns[0].x, towns[0].y)
+	var O := Vector2(towns[1].x, towns[1].y)
+	var H := Vector2(towns[2].x, towns[2].y)
+	var e := 20.0
+	var spec := [[A, H, 0, 2], [O, H, 1, 2], [A, Vector2(A.x, -e), 0, -1], [A, Vector2(-e, A.y), 0, -1], [A, Vector2(W + e, A.y), 0, -1],
+		[O, Vector2(O.x, W + e), 1, -1], [O, Vector2(-e, O.y), 1, -1], [O, Vector2(W + e, O.y), 1, -1], [H, Vector2(-e, H.y), 2, -1], [H, Vector2(W + e, H.y), 2, -1]]
+	roads = []
+	for sp in spec:
+		var a: Vector2 = sp[0]
+		var b: Vector2 = sp[1]
+		var d := (b - a).normalized()
+		var L := a.distance_to(b)
+		# köyün içinde kalan baş ve son: haritada yol olarak çizilmez (köy meydanı)
+		var s0: float = float(towns[int(sp[2])].r) - 80.0
+		var s1: float = L - (float(towns[int(sp[3])].r) - 80.0 if int(sp[3]) >= 0 else -10.0)
+		var bb := Rect2(a, Vector2.ZERO).expand(b).grow(215.0)
+		# Ak Yurt'tan çıkan yollar köy içinde eskisi gibi kıvrılır (köy yerleşimi buna göre); öbür köylerde kapıya doğru açılır
+		var st: float = 0.0 if int(sp[2]) == 0 else 600.0
+		roads.append({"a": a, "b": b, "d": d, "n": Vector2(-d.y, d.x), "len": L, "s0": s0, "s1": s1, "bb": bb, "st": st})
+
+## Yolun t noktasındaki yana kayması: köy kapısında küçük, sonunda sıfır (yollar uç uca tam oturur)
+func road_off_at(rd: Dictionary, t: float) -> float:
+	var f0: float = 1.0 if float(rd.st) <= 0 else clampf(t / float(rd.st), 0, 1)
+	return road_off(t) * f0 * clampf((float(rd.len) - t) / 900.0, 0, 1)
+
+func road_pt(rd: Dictionary, t: float) -> Vector2:
+	return rd.a + rd.d * t + rd.n * road_off_at(rd, t)
+
 func near_road(x: float, y: float, w: float) -> bool:
-	var dx := x - CX
-	var dy := y - CY
-	for a in ROADS:
-		var c := cos(a)
-		var s := sin(a)
-		var t := dx * c + dy * s
-		var p := -dx * s + dy * c
-		if t > 0 and absf(p - road_off(t)) < w:
+	for rd in roads:
+		if not rd.bb.has_point(Vector2(x, y)):
+			continue
+		var v: Vector2 = Vector2(x, y) - rd.a
+		var t: float = v.dot(rd.d)
+		if t < 0 or t > rd.len:
+			continue
+		if absf(v.dot(rd.n) - road_off_at(rd, t)) < w:
 			return true
 	return false
 
+## En yakın yola uzaklık (köy içleri sayılmaz)
 func road_dist(x: float, y: float) -> float:
 	var m := 1e9
-	var dx := x - CX
-	var dy := y - CY
-	for a in ROADS:
-		var c := cos(a)
-		var s := sin(a)
-		var t := dx * c + dy * s
-		var p := -dx * s + dy * c
-		if t > TOWN_R - 80:
-			m = minf(m, absf(p - road_off(t)))
+	for rd in roads:
+		if not rd.bb.has_point(Vector2(x, y)):
+			continue
+		var v: Vector2 = Vector2(x, y) - rd.a
+		var t: float = v.dot(rd.d)
+		if t < float(rd.s0) or t > float(rd.s1):
+			continue
+		m = minf(m, absf(v.dot(rd.n) - road_off_at(rd, t)))
 	return m
+
+## 8.0 Nehir: batıda kuzeyden güneye akar; yolların kestiği yerler sığ geçittir
+func river_x(y: float) -> float:
+	return 1300.0 + sin(y * .0009 + .6) * 280.0 + sin(y * .0031 + 2.0) * 90.0
+
+func river_w(y: float) -> float:
+	return 44.0 + sin(y * .0023) * 8.0
+
+func in_river(x: float, y: float, m := 0.0) -> bool:
+	if absf(x - river_x(y)) >= river_w(y) + m:
+		return false
+	return not near_road(x, y, 50)
 
 func in_lava(x: float, y: float, m := 0.0) -> bool:
 	for l in lava:
@@ -223,6 +290,8 @@ func in_lava(x: float, y: float, m := 0.0) -> bool:
 	return false
 
 func in_lake(x: float, y: float, m := 0.0) -> bool:
+	if in_river(x, y, m):
+		return true
 	for l in lakes:
 		if U.hyp(l.x - x, l.y - y) < l.r + m:
 			return true
@@ -280,18 +349,18 @@ func _gen_props() -> void:
 	_prop("crates", pz.x - 46, pz.y + 4, 0)
 	_prop("barrels", pz.x + 48, pz.y + 2, 0)
 	_prop("crate", pz.x + 30, pz.y + 26, 0)
-	_prop("fountain", CX + 80, CY + 120, 0)
-	_prop("well", CX + 240, CY - 110, 0)
-	_prop("sign", CX + 110, CY - 34, 0)
+	_prop("fountain", AX + 80, AY + 120, 0)
+	_prop("well", AX + 240, AY - 110, 0)
+	_prop("sign", AX + 110, AY - 34, 0)
 	_prop("flagpole", pole.x, pole.y, 0, {"flag": "main"})
 	for i in 4:
 		var b: float = i * PI / 2 + PI / 4
-		_prop("bush%d" % (i % 6), CX + cos(b) * 330, CY + sin(b) * 295, 0)
-		_prop("lamp", CX + cos(b) * 410, CY + sin(b) * 380, 0, {"light": 150.0, "ly": 60.0, "lc": Color(1, .8, .45)})
+		_prop("bush%d" % (i % 6), AX + cos(b) * 330, AY + sin(b) * 295, 0)
+		_prop("lamp", AX + cos(b) * 410, AY + sin(b) * 380, 0, {"light": 150.0, "ly": 60.0, "lc": Color(1, .8, .45)})
 	# genişleyen köyün dış halkası: evlerin arasındaki boşluklarda çiçek tarhları
 	for i in 8:
 		var b2: float = i * PI / 4 + PI / 8
-		var c := Vector2(CX + cos(b2) * 585, CY + sin(b2) * 560)
+		var c := Vector2(AX + cos(b2) * 585, AY + sin(b2) * 560)
 		if _house_near(c.x, c.y, 40) or is_gate_angle(b2):
 			continue
 		for k in 3:
@@ -310,6 +379,13 @@ func _gen_props() -> void:
 	_prop("barrels", by["pazar1"].x + 48, by["pazar1"].y + 2, 1)
 	_prop("mush4", by["aktar1"].x - 30, by["aktar1"].y + 26, 1)
 	_prop("fern0", by["aktar1"].x + 40, by["aktar1"].y + 4, 1)
+	# --- Tarafsız Han avlusu ---
+	var hn: Dictionary = towns[2]
+	_prop("well", hn.x + 165, hn.y + 150, 2)
+	_prop("barrels", hn.x + 235, hn.y + 95, 2)
+	_prop("crates", hn.x - 245, hn.y + 60, 2)
+	_prop("sign", hn.x - 78, hn.y + 78, 2)
+	_prop("fire0", hn.x + 88, hn.y + 88, 2, {"sc": 1.2, "fire": true, "light": 220.0, "ly": 20.0, "lc": Color(1, .6, .25)})
 	# --- köy fenerleri (kapılarda ve meydanda) ---
 	for tp in torches:
 		_prop("lamp", tp.x, tp.y, town_at(tp.x, tp.y, 10), {"light": 170.0, "ly": 70.0, "lc": Color(1, .72, .35)})
@@ -445,6 +521,73 @@ func _name_slots() -> void:
 		var pp := best.substr(0, best.length() - best_b.length() - 1)
 		cnt["b" + ty + best_b] = int(cnt.get("b" + ty + best_b, 0)) + 1
 		cnt["p" + str(t) + pp] = int(cnt.get("p" + str(t) + pp, 0)) + 1
+
+## 8.0 Haritadaki bölge adlarının yeri: her başkentin çevresinde, her bölge için birkaç ışın denenir;
+## tüm harita görünümünde (1 px = 20 dünya px) başka bir ada, yer adına ya da köye değmeyen ilk yer seçilir. [x, y, bölge]
+var _tlabs := []
+func tier_labels() -> Array:
+	if not _tlabs.is_empty():
+		return _tlabs
+	var taken := []
+	for tw in towns:
+		taken.append(Rect2(tw.x - tw.r * .55, tw.y - tw.r * .55, tw.r * 1.1, tw.r * 1.1))
+	for mk in marks:
+		var mw: float = String(mk.n).length() * (8.6 if mk.get("big", false) else 6.6) * 20.0
+		taken.append(Rect2(mk.x - mw / 2, mk.y - 340, mw, 420))
+	for o in onguns:
+		var ow: float = String(o.name).length() * 6.6 * 20.0
+		taken.append(Rect2(o.x - ow / 2, o.y - 420, ow, 560))
+	var angs := [150.0, 30.0, 165.0, 15.0, 135.0, 45.0, 175.0, 5.0, 120.0, 60.0, 100.0, 80.0, 90.0, 70.0, 110.0, 195.0, 345.0]
+	for r in 2:
+		var C := Vector2(towns[r].x, towns[r].y)
+		for t in 5:
+			var first = null
+			var placed := false
+			for a in angs:
+				var dv := Vector2.from_angle(deg_to_rad(a if r == 0 else -a))
+				var d0 := -1.0
+				var d1 := -1.0
+				var d := 760.0
+				while d < 5200.0:
+					var p := C + dv * d
+					if p.x < 300 or p.y < 300 or p.x > W - 300 or p.y > W - 300:
+						break
+					if tier_at(p.x, p.y) == t:
+						if d0 < 0:
+							d0 = d
+						d1 = d
+					elif d0 >= 0:
+						break
+					d += 25.0
+				if d0 < 0 or d1 - d0 < 300:
+					continue
+				var q := C + dv * (d0 + d1) / 2.0
+				if first == null:
+					first = q
+				var txt: String = DB.TIER_NAMES[t] + " " + str(DB.TIER_LV[t][0]) + "-" + str(DB.TIER_LV[t][1])
+				var lw: float = txt.length() * 6.8 * 20.0
+				# yazı harita kenarından taşmasın
+				q.x = clampf(q.x, lw / 2 + 120, W - lw / 2 - 120)
+				var rc := Rect2(q.x - lw / 2, q.y - 300, lw, 380)
+				var ok := true
+				for o in taken:
+					if o.intersects(rc):
+						ok = false
+						break
+				if ok:
+					taken.append(rc)
+					_tlabs.append([q.x, q.y, t])
+					placed = true
+					break
+			if not placed and first != null and r == 1:
+				# hiçbir yarıda yer bulunamadıysa en azından bir ad kalsın
+				var has_t := false
+				for e in _tlabs:
+					if int(e[2]) == t:
+						has_t = true
+				if not has_t:
+					_tlabs.append([first.x, first.y, t])
+	return _tlabs
 
 ## Yakındaki kamplar (yakından uzağa)
 func slots_near(x: float, y: float, rad: float) -> Array:
@@ -648,7 +791,7 @@ func _gen_lava() -> void:
 		var y := _sr() * W
 		var r := 90 + _sr() * 60
 		var t := mini(3, tier_at(x, y))
-		if t > 1 or x < 300 or y < 300 or x > W - 300 or y > W - 300 or near_town(x, y, 260) or near_road(x, y, r + 90) or near_ongun(x, y, r + 140) or near_warp(x, y, r + 260):
+		if t > 1 or x < 300 or y < 300 or x > W - 300 or y > W - 300 or near_town(x, y, 260) or near_road(x, y, r + 90) or near_ongun(x, y, r + 140) or near_warp(x, y, r + 260) or in_river(x, y, r + 160):
 			continue
 		var bad := false
 		for l in lakes:
@@ -674,11 +817,31 @@ func _gen_lava() -> void:
 			kind = "gumus" if _sr() < .6 else "altin"
 		elif t == 3:
 			kind = "altin"
-		veins.append({"x": x, "y": y, "t": t, "k": kind, "cd": 0.0, "id": veins.size()})
-		var vk := Vector2i(int(x / 200), int(y / 200))
-		if not vgrid.has(vk):
-			vgrid[vk] = []
-		vgrid[vk].append(veins[-1])
+		_add_vein(x, y, t, kind)
+	# 8.0 madenler: haritada adı yazan iki maden ocağında damar kümesi (her ırkın yarısında bir)
+	for mk in marks:
+		if not String(mk.n).ends_with("Maden"):
+			continue
+		var got := 0
+		k = 0
+		while got < 9 and k < 400:
+			k += 1
+			var a := _sr() * TAU
+			var dd := 60.0 + _sr() * 300.0
+			var x: float = mk.x + cos(a) * dd
+			var y: float = mk.y + sin(a) * dd * .8
+			if near_vein(x, y, 70) or near_road(x, y, 60) or in_lake(x, y, 80) or in_lava(x, y, 60) or near_town(x, y, 250) or near_ongun(x, y, 160):
+				continue
+			var t2 := mini(3, tier_at(x, y))
+			_add_vein(x, y, t2, ["demir", "gumus", "altin", "altin"][t2])
+			got += 1
+
+func _add_vein(x: float, y: float, t: int, kind: String) -> void:
+	veins.append({"x": x, "y": y, "t": t, "k": kind, "cd": 0.0, "id": veins.size()})
+	var vk := Vector2i(int(x / 200), int(y / 200))
+	if not vgrid.has(vk):
+		vgrid[vk] = []
+	vgrid[vk].append(veins[-1])
 
 func _gen_deco() -> void:
 	_seed = 7
@@ -699,6 +862,8 @@ func _gen_deco() -> void:
 		var o := _sr() * 90
 		var x: float = u if side == 0 else (W - o if side == 1 else (u if side == 2 else o))
 		var y: float = o if side == 0 else (u if side == 1 else (W - o if side == 2 else u))
+		if in_lake(x, y, 30) or near_road(x, y, 40):
+			continue
 		trees.append({"x": x, "y": y, "t": mini(3, tier_at(x, y)), "s": 1 + _sr() * .5, "v": _sr(), "ice": tier_at(x, y) == 4})
 	for tr in trees:
 		var key := Vector2i(int(tr.x / 100), int(tr.y / 100))
@@ -720,19 +885,19 @@ func _gen_deco() -> void:
 	var a := 0.0
 	while a < TAU:
 		if not is_gate_angle(a):
-			pali.append({"x": CX + cos(a) * TOWN_R, "y": CY + sin(a) * TOWN_R, "a": a})
+			pali.append({"x": AX + cos(a) * TOWN_R, "y": AY + sin(a) * TOWN_R, "a": a})
 		a += 52.0 / TOWN_R
 	for g in ROADS:
 		for s in [-1, 1]:
 			var b: float = g + s * .22
-			torches.append({"x": CX + cos(b) * (TOWN_R - 22), "y": CY + sin(b) * (TOWN_R - 22)})
-	torches.append({"x": CX - 60, "y": CY - 30})
-	torches.append({"x": CX + 60, "y": CY - 30})
-	var ob: Dictionary = towns[1]
-	for g in ROADS:
-		for s in [-1, 1]:
-			var b: float = g + s * .26
-			torches.append({"x": ob.x + cos(b) * (ob.r - 22), "y": ob.y + sin(b) * (ob.r - 22)})
+			torches.append({"x": AX + cos(b) * (TOWN_R - 22), "y": AY + sin(b) * (TOWN_R - 22)})
+	torches.append({"x": AX - 60, "y": AY - 30})
+	torches.append({"x": AX + 60, "y": AY - 30})
+	for tw2 in [towns[1], towns[2]]:
+		for g in ROADS:
+			for s in [-1, 1]:
+				var b: float = g + s * (.26 if int(tw2.race) == 1 else .3)
+				torches.append({"x": tw2.x + cos(b) * (tw2.r - 22), "y": tw2.y + sin(b) * (tw2.r - 22)})
 
 func _gen_height() -> void:
 	hgt.resize(HG * HG)
@@ -740,9 +905,12 @@ func _gen_height() -> void:
 		for i in HG:
 			var x := i * HS
 			var y := j * HS
-			var r := U.hyp(x - CX, y - CY)
 			var h := (U.nz(x * 1.7, y * 1.7) * .6 + U.nz(x * 4.1 + 300, y * 3.7) * .4) * 70 + 28
-			var m := U.sstep(TOWN_R + 100, TOWN_R + 420, r) * U.sstep(40, 190, road_dist(x, y))
+			var m := U.sstep(40, 190, road_dist(x, y))
+			for tw in towns:
+				m *= U.sstep(float(tw.r) + 100, float(tw.r) + 420, U.hyp(x - tw.x, y - tw.y))
+			var rw := river_w(y)
+			m *= U.sstep(rw + 10, rw + 190, absf(x - river_x(y)))
 			for l in lava:
 				var d := U.hyp(x - l.x, y - l.y)
 				if d < l.r + 170:

@@ -677,6 +677,7 @@ func _render(m := {}, keep := true) -> void:
 			match npc_k:
 				"demirci": parts = Panels.smith(sim, m)
 				"aktar": parts = Panels.shop(sim)
+				"han": parts = Panels.shop(sim, "Hancı Yolgeçen")
 				"pazar": parts = Panels.market(sim, mk_tab, m, net)
 				"arena": parts = Panels.arena(sim, m)
 				"aga": parts = Panels.merc(sim, m)

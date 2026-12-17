@@ -17,10 +17,10 @@ func spr(k: String) -> Vector2:
 func what(w: World, x: float, y: float) -> String:
 	for p in w.props:
 		if p.r > 0 and U.hyp(x - p.x, y - (p.y + p.oy)) < p.r:
-			return "%s (%.0f,%.0f)" % [p.k, p.x - DB.CX, p.y - DB.CY]
+			return "%s (%.0f,%.0f)" % [p.k, p.x - DB.AX, p.y - DB.AY]
 	for h in w.houses:
 		if absf(x - h.x) < h.hw and absf(y - h.y) < h.hd:
-			return "ev (%.0f,%.0f)" % [h.x - DB.CX, h.y - DB.CY]
+			return "ev (%.0f,%.0f)" % [h.x - DB.AX, h.y - DB.AY]
 	for an in w.anit:
 		if U.hyp(x - an.x, y - an.y) < 30:
 			return "anıt"
@@ -32,7 +32,7 @@ func nm(n) -> String:
 func _initialize() -> void:
 	PJ = JSON.parse_string(FileAccess.get_file_as_string("res://assets/2d/props.json"))
 	var w := World.new()
-	var C := Vector2(DB.CX, DB.CY)
+	var C := Vector2(DB.AX, DB.AY)
 	print("== köylüler")
 	for n in w.npcs:
 		var ti: int = int(n.get("r", 0))
@@ -42,7 +42,7 @@ func _initialize() -> void:
 			bad("%s çite çok yakın (%.0f / %.0f)" % [nm(n), rc, t.r])
 		if not w.place_ok(n.x, n.y, 16):
 			bad("%s bir süsün/evin içinde (%.0f, %.0f)" % [nm(n), n.x - t.x, n.y - t.y])
-		var plaza: bool = ti == 0 and absf(n.x - DB.CX) <= 300 and absf(n.y - DB.CY + 16) <= 256
+		var plaza: bool = ti == 0 and absf(n.x - DB.AX) <= 300 and absf(n.y - DB.AY + 16) <= 256
 		if w.near_road(n.x, n.y, 18) and ti == 0 and not plaza:
 			bad("%s yolun ortasında" % nm(n))
 		for m in w.npcs:
@@ -97,7 +97,7 @@ func _initialize() -> void:
 		if p.r > 0 or p.s > 0:
 			var rr: float = maxf(p.r, p.s * .6)
 			if w._house_near(pc.x, pc.y, rr):
-				bad("%s bir evin içinde (%.0f, %.0f)" % [p.k, p.x - DB.CX, p.y - DB.CY])
+				bad("%s bir evin içinde (%.0f, %.0f)" % [p.k, p.x - DB.AX, p.y - DB.AY])
 			for an in w.anit:
 				if U.hyp(pc.x - an.x, pc.y - an.y) < 30 + rr:
 					bad("%s anıtın içinde" % p.k)
@@ -107,7 +107,7 @@ func _initialize() -> void:
 			var hs := spr("yurt" if int(h.v) == 3 else "house%d" % h.v)
 			var base: float = h.y + h.hd
 			if base > p.y and base - hs.y * .8 < p.y - ps.y * .5 and absf(h.x - p.x) < hs.x * .5 - 4:
-				bad("%s bir evin arkasında kalıyor (%.0f, %.0f)" % [p.k, p.x - DB.CX, p.y - DB.CY])
+				bad("%s bir evin arkasında kalıyor (%.0f, %.0f)" % [p.k, p.x - DB.AX, p.y - DB.AY])
 		for j in range(i + 1, w.props.size()):
 			var q: Dictionary = w.props[j]
 			var qc := Vector2(q.x, q.y + q.oy)
@@ -234,8 +234,8 @@ func _initialize() -> void:
 	var sim = Sim.new()
 	sim.start_game(sim.new_player("Tarama", 0, 1, 0, 0))
 	sim.P.lv = 40
-	sim.P.x = DB.CX
-	sim.P.y = DB.CY + 90
+	sim.P.x = DB.AX
+	sim.P.y = DB.AY + 90
 	sim.update(0.05)
 	# ilk açılış: yapay oyuncular meydanda yığılmasın
 	var town_b := []
@@ -258,8 +258,8 @@ func _initialize() -> void:
 	var spots := 0
 	for k in 60:
 		var a := randf() * TAU
-		sim.P.x = DB.CX + cos(a) * U.rnd(1200, 3400)
-		sim.P.y = DB.CY + sin(a) * U.rnd(1200, 3400)
+		sim.P.x = DB.AX + cos(a) * U.rnd(1200, 3400)
+		sim.P.y = DB.AY + sin(a) * U.rnd(1200, 3400)
 		sim.chests.clear()
 		sim.spawn_chest()
 		for c in sim.chests:
@@ -268,8 +268,8 @@ func _initialize() -> void:
 				bad("sandık kapalı yerde")
 	print("  %d sandık yeri denendi" % spots)
 	# yürüyüş: 4 dakika boyunca köylüler ve yapay oyuncular
-	sim.P.x = DB.CX
-	sim.P.y = DB.CY + 90
+	sim.P.x = DB.AX
+	sim.P.y = DB.AY + 90
 	sim.mobs.clear()
 	var inside := {}
 	var hit_n := {}

@@ -2,6 +2,18 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 8.0 – Yeni dünya düzeni
+Dikey harita paketinin düzeni kare dünyaya uyarlandı; iki ırk artık birbirinden uzak.
+- Bozok başkenti Ak Yurt haritanın kuzeyinde, Goblin başkenti Yeşil Oba güneyinde; aralarında yaklaşık 520 m.
+- Her ırkın kendi başlangıç bölgesi var: bölgeler her başkentin çevresinde halka halka zorlaşır (Yeşil Ovalar, Kurak Bozkır, Kül Toprakları, Kor Vadisi, Ayaz Ufku). Kor Vadisi ve Ayaz Ufku haritanın doğu ve batı uçlarında.
+- Ortada Kanlı Geçit cephesi: tam merkezde iki ırka açık Tarafsız Han (Hancı Yolgeçen'den iksir ve pet yemi; canavar girmez), batısında Savaş Meydanı (sancak savaşı), doğusunda iki cephe ongunu (Kızıl Yamaç, Kara Pınar).
+- Ongunlar: her ırkın yarısında ikişer (Kurt Sırtı, Kuzey Kaya / Kara Orman, Eski Kervansaray), cephede iki; başlangıçta üçer üçer.
+- Yol ağı: Ak Yurt - Tarafsız Han - Yeşil Oba ana yolu; köylerin öbür kapılarından ve Han'dan harita kenarlarına yollar.
+- Batıda kuzeyden güneye bir nehir; yolların kestiği üç yerde sığ geçit var, başka yerden geçilmez.
+- Haritada yer adları: Kanlı Geçit, Sarıtaş Maden ve Eski Maden (ikisinde de damar kümesi), Çakal Deresi. Bölge adları üst üste binmeyecek yerlere yazılır.
+- Anıttan Tarafsız Han'a da ışınlanılır.
+- Eski kayıtlar: karakter, eşya ve seviye aynen kalır; ongunların yeri değiştiği için ongun sahiplikleri baştan başlar.
+
 ## Sürüm 7.10 – Çizilmiş kahramanlar
 - Oyunun kendi çizim paketi eklendi: 6 kahraman çizimi (Bozok Savaşçı, Okçu, Büyücü; Goblin Savaşçı, Okçu, Büyücü) ve "ÜÇ SANCAK" logosu.
 - Yükleme ekranı ve açılış ekranı: logo + altı kahraman.

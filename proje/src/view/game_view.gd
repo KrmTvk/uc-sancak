@@ -266,7 +266,7 @@ func setup(s: Sim) -> void:
 	cam = Camera2D.new()
 	add_child(cam)
 	cam.make_current()
-	cam.position = Vector2(DB.CX, DB.CY)
+	cam.position = Vector2(DB.AX, DB.AY)
 	_build_deco()
 	_build_scenery()
 	_build_town()
@@ -462,7 +462,7 @@ func _build_town() -> void:
 				var p := C + Vector2(cos(a), sin(a)) * R
 				_add(Sheets.prop("palisade"), p.x, p.y + 4)
 			a += step
-		var mat := Sheets.key_mat(Color(DB.RACES[tw.race].col))
+		var mat := Sheets.key_mat(DB.town_col(tw))
 		for g in World.ROADS:
 			for sd in [-1, 1]:
 				var b: float = g + sd * (.2 * DB.TOWN_R / R)
@@ -1241,7 +1241,7 @@ func _update_light() -> void:
 
 func _update_cam(dt: float) -> void:
 	var P = sim.P
-	var target := Vector2(DB.CX, DB.CY + 40)
+	var target := Vector2(DB.AX, DB.AY + 40)
 	if sim.started and P != null:
 		target = Vector2(P.x, P.y - 24)
 	if not _cam_init:
@@ -1255,7 +1255,7 @@ func _update_cam(dt: float) -> void:
 		off = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 6.0 * minf(1.0, shake_t * 5.0)
 	cam.position = (_cam_p + off).round()
 	if not sim.started:
-		cam.position = Vector2(DB.CX + sin(t * .1) * 120, DB.CY + 60)
+		cam.position = Vector2(DB.AX + sin(t * .1) * 120, DB.AY + 60)
 
 func clear_tele() -> void:
 	pass

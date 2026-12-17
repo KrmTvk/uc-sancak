@@ -37,16 +37,15 @@ static func build(w: World) -> Image:
 				bits = 64
 			else:
 				tf = tierf(w, x, y)
-				var r := U.hyp(x - DB.CX, y - DB.CY)
 				var road := w.near_road(x, y, 40 + 8 * U.nz(x * 3.1, y * 2.7))
 				var n := U.nz(x * 4.3 + 911, y * 3.9 - 377) * .5 + .5
 				var ti := w.town_at(x, y, -6)
-				if ti == 0 and absf(x - DB.CX) <= 300 and absf(y - DB.CY + 16) <= 256:
+				if ti == 0 and absf(x - DB.AX) <= 300 and absf(y - DB.AY + 16) <= 256:
 					bits = 4
 				elif ti >= 0:
 					var tw: Dictionary = w.towns[ti]
 					var rc := U.hyp(x - tw.x, y - tw.y)
-					if not road and n > .32 and not (ti == 1 and rc < 135):
+					if not road and n > .32 and not (ti == 1 and rc < 135) and not (ti == 2 and rc < 235):
 						bits = 1
 				else:
 					var grass := false

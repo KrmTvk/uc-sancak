@@ -695,7 +695,8 @@ func tp_list() -> Array:
 		for k in DB.TIER_MOBS[t]:
 			names.append(DB.MOBS[k].name)
 		out.append(["z" + str(t), DB.TIER_NAMES[t], w.x, w.y, DB.TIER_COL[t], "Lv." + str(DB.TIER_LV[t][0]) + "-" + str(DB.TIER_LV[t][1]) + " · " + ", ".join(names)])
-	out.append(["war", "Savaş Meydanı", world.warp.x, world.warp.y + 120, "#ffb35c", "Sancak savaşının yeri" + (" · şu an savaş var!" if war != null else "")])
+	out.append(["han", "Tarafsız Han", world.towns[2].x + 60, world.towns[2].y + 215, "#e8d39a", "Kanlı Geçit'in ortası · iki ırka açık, Hancı'dan iksir"])
+	out.append(["war", "Savaş Meydanı", world.warp.x, world.warp.y + 120, "#ffb35c", "Kanlı Geçit · sancak savaşının yeri" + (" · şu an savaş var!" if war != null else "")])
 	var wbs = get("wb")
 	if wbs is Dictionary and String(wbs.st) == "live":
 		out.append(["wb", "Dünya boss'u", float(wbs.x) + 160, float(wbs.y) + 120, "#ff9a3d", String(call("wb_place")) + " · boss'un yanına"])
