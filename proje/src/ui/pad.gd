@@ -29,6 +29,7 @@ var ic := {}
 var lefty := false               # solak düzen: savaş tuşları solda, yön çubuğu sağda
 var joy_fixed := false           # yön çubuğu hep aynı yerde
 var joy_k := 1.0                 # yön çubuğu boyu
+var chat_big := false            # sohbet büyük açık (dikey): saldırı ve beceri tuşları gizli
 const ATK_IC := {"akinci": "i_sword", "yayci": "i_bow", "simya": "i_staff"}
 const SK_IC := {"akinci": ["i_charge", "i_whirl", "i_shield"], "yayci": ["i_triple", "i_rain", "i_wind"], "simya": ["i_fire", "i_frost", "i_heal"]}
 
@@ -76,6 +77,9 @@ func _layout() -> void:
 		for b in buttons:
 			if not b.get("fl", false):
 				b.c = Vector2(s.x - b.c.x, b.c.y)
+	if chat_big:
+		# yalnız köylünün başındaki "… ile konuş" kalır; yön çubuğu çalışmaya devam eder
+		buttons = buttons.filter(func(b): return b.get("fl", false))
 
 func joy_home() -> Vector2:
 	var s = get_viewport_rect().size

@@ -2,6 +2,10 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.5.1
+- Sohbet kapalı başlar: başlık, okunmamış sayısı ve son 2 mesaj görünür; dokununca açılır.
+- Dikeyde açık sohbet büyük: ekran boyu geniş, uzun bir kutu; açıkken saldırı, beceri ve iksir tuşları gizlenir (yön çubuğu çalışır). Vurulursan sohbet kendiliğinden küçülür ve tuşlar geri gelir.
+
 ## Sürüm 7.5
 - Köy pazarı: her köyün Pazarcı'sının çevresinde tezgâh yerleri var (Ak Yurt 6, Kara Oba 3). Yapay oyuncular buralarda tabelalı tezgâh açar; yanına gidip "Tezgâha bak" ile mallarına bakılır, oradan satın alınır.
 - Kendi tezgâhın: Pazarcı > Tezgâhım'dan eşya koy, tabela yazısını yaz, "Pazar yerinde tezgâh aç". Tezgâh açıkken satış 3 kat hızlı; yürüyünce tezgâh toplanır.

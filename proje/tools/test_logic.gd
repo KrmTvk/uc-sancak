@@ -566,6 +566,8 @@ func _init() -> void:
 	check("new slot items", c_gl.base > 0 and c_bt.def > 0 and not c_rg.has("base") and not c_rg.has("set"), [c_gl, c_rg])
 	P.lv = 25
 	P.st = sim.stats()
+	# önceden takılı bir eldiven (rastgele düşen) karşılaştırmayı bozmasın
+	P.eq.erase("eld")
 	var c_a0: float = sim.stats().atk
 	P.inv.append(c_gl)
 	sim.act("eq:" + c_gl.id)

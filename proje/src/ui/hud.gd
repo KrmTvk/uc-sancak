@@ -83,7 +83,10 @@ var net: Net
 var b_chat: Button
 var chat_bar: PanelContainer
 var chat_ch := "g"
-var chat_open := true
+var chat_open := false
+var chat_prev: RichTextLabel     # kapalıyken son 2 mesaj
+var chat_recent: Array = []
+var _chat_hp := -1.0
 var chat_head: Button
 var chat_body: Array = []
 var chat_rt: RichTextLabel
@@ -415,13 +418,28 @@ func _build_hud() -> void:
 		chat_open = not chat_open
 		_chat_show())
 	cv.add_child(chat_head)
+	chat_prev = RichTextLabel.new()
+	chat_prev.bbcode_enabled = true
+	# yazı genişliği kutuyu büyütmesin: sabit 2 satır, sığmayan kısım kırpılır
+	chat_prev.fit_content = false
+	chat_prev.custom_minimum_size = Vector2(0, 32)
+	chat_prev.scroll_active = false
+	chat_prev.autowrap_mode = TextServer.AUTOWRAP_OFF
+	chat_prev.clip_contents = true
+	chat_prev.add_theme_font_size_override("normal_font_size", 11)
+	chat_prev.add_theme_font_size_override("bold_font_size", 11)
+	chat_prev.gui_input.connect(func(e):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			chat_open = true
+			_chat_show())
+	cv.add_child(chat_prev)
 	chat_tabs = HBoxContainer.new()
 	chat_tabs.add_theme_constant_override("separation", 3)
 	cv.add_child(chat_tabs)
 	chat_rt = RichTextLabel.new()
 	chat_rt.bbcode_enabled = true
 	chat_rt.scroll_following = true
-	chat_rt.custom_minimum_size = Vector2(0, 86)
+	chat_rt.custom_minimum_size = Vector2(0, 150)
 	chat_rt.add_theme_font_size_override("normal_font_size", 12)
 	chat_rt.add_theme_font_size_override("bold_font_size", 12)
 	cv.add_child(chat_rt)
@@ -498,20 +516,32 @@ func toggle_chat() -> void:
 	_chat_show()
 	chat_in.grab_focus()
 
-## Kutuyu aç/kapat; kapalıyken yalnız başlık ve okunmamış sayısı görünür
+## Kutuyu aç/kapat. Kapalıyken: başlık, okunmamış sayısı ve son 2 mesaj.
+## Açıkken (dikey ekranda): ekran boyu geniş, uzun bir kutu; saldırı ve beceri tuşları gizlenir.
 func _chat_show() -> void:
 	for n in chat_body:
 		n.visible = chat_open
+	chat_prev.visible = not chat_open and not chat_recent.is_empty()
 	if chat_open:
 		chat_unread[chat_ch] = 0
 		_chat_tabs()
 		_chat_fill()
+		pad.reset()
+		if sim != null and sim.P != null:
+			_chat_hp = float(sim.P.hp)
+	else:
+		chat_in.release_focus()
+		_chat_prev_fill()
 	_chat_head()
-	chat_bar.reset_size()
+	_layout()
+
+func _chat_prev_fill() -> void:
+	chat_prev.clear()
+	chat_prev.append_text("\n".join(chat_recent))
 
 func _chat_head() -> void:
 	var un: int = chat_unread.g + chat_unread.r + chat_unread.k
-	chat_head.text = ("▾ Sohbet" if chat_open else "▸ Sohbet") + (" (" + str(un) + ")" if un > 0 and not chat_open else "")
+	chat_head.text = ("▾ Sohbet   ✕ kapat" if chat_open else "▸ Sohbet") + (" (" + str(un) + ")" if un > 0 and not chat_open else "")
 
 func chat_focused() -> bool:
 	return chat_bar.visible and chat_in.has_focus()
@@ -572,6 +602,15 @@ func add_chat(ch: String, nm: String, col: Color, msg: String) -> void:
 	chat_log[ch].append(line)
 	if chat_log[ch].size() > 60:
 		chat_log[ch].pop_front()
+	if ch != "s":
+		chat_recent.append(line)
+		while chat_recent.size() > 2:
+			chat_recent.pop_front()
+		if not chat_open:
+			_chat_prev_fill()
+			if not chat_prev.visible:
+				chat_prev.visible = true
+				_layout()
 	if chat_open and ch == chat_ch:
 		chat_rt.append_text(("\n" if chat_log[ch].size() > 1 else "") + line)
 	else:
@@ -586,6 +625,14 @@ func _layout() -> void:
 	# sohbet kutusu sol altta: dikeyde beceri tuşlarının soluna sığar
 	# beceri kümesinin sol kenarı: s.x - 209 (sol beceri tuşu); arada 7 px boşluk bırak
 	var cw: float = clampf(s.x - 224, 140, 330) if portrait else clampf((s.x - minf(430, s.x * .42)) / 2 - 18, 170, 330)
+	# dikeyde açık sohbet büyük: ekran boyu geniş, uzun; tuşlar gizli
+	var big: bool = portrait and chat_open and chat_bar.visible
+	pad.chat_big = big
+	if big:
+		cw = s.x - 16
+		chat_rt.custom_minimum_size.y = clampf(s.y * .3, 150, 300)
+	else:
+		chat_rt.custom_minimum_size.y = 120.0 if not portrait else 110.0
 	chat_bar.custom_minimum_size.x = cw
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.reset_size()
@@ -654,6 +701,12 @@ func update_hud() -> void:
 		return
 	_layout()
 	var P = sim.P
+	# büyük sohbet açıkken vurulursan sohbet küçülür, savaş tuşları geri gelir
+	if pad.chat_big and _chat_hp >= 0 and float(P.hp) < _chat_hp - .5:
+		chat_open = false
+		_chat_show()
+		sim.toast("Saldırı altındasın!", "#ff8a8a")
+	_chat_hp = float(P.hp)
 	var zn: String = ("Arena" if sim.dg.get("arena", false) else "Mühür Kulesi") if sim.dg != null else (DB.TIER_NAMES[P.zone] if P.zone >= 0 else sim.town_name())
 	zone_lbl.text = ("☾ " if sim.is_night() else "☀ ") + zn + (" · Bereket " + str(ceili(sim.bless_t)) + " sn" if sim.bless_t > 0 else "")
 	if net != null and net.online():
