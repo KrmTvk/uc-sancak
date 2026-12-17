@@ -567,7 +567,7 @@ func _init() -> void:
 	var c_a0: float = sim.stats().atk
 	P.inv.append(c_gl)
 	sim.act("eq:" + c_gl.id)
-	check("glove atk", P.eq.has("eld") and sim.stats().atk > c_a0)
+	check("glove atk", P.eq.has("eld") and sim.stats().atk > c_a0, [P.eq.has("eld"), c_a0, sim.stats().atk, P.lv, c_gl.il, P.inv.size()])
 	# bölge 5 ve seviye 60
 	check("tier4 far", sim.world.tier_at(150, 150) == 4 and sim.world.tier_at(DB.CX, DB.CY) == 0, sim.world.tier_at(150, 150))
 	check("xp curve 60", U.xp_need(50) > int(40.0 * pow(50, 1.6) * 1.7) and DB.MAX_LV == 60)

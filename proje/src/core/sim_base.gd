@@ -333,7 +333,7 @@ func spawn_stone(ann: bool):
 			y = P.y + sin(a) * d
 		else:
 			var a = U.rnd(0, TAU)
-			var d = U.rnd(TOWN_R + 260, 2400)
+			var d = U.rnd(TOWN_R + 260, 2400 * DB.WS)
 			x = CX + cos(a) * d
 			y = CY + sin(a) * d
 		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 220) or world.in_lake(x, y, 50):

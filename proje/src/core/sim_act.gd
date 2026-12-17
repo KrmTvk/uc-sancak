@@ -367,7 +367,13 @@ func collide_p() -> void:
 		if ad < 30 and ad > 0:
 			P.x = an.x + ax / ad * 30
 			P.y = an.y + ay / ad * 30
-	for tr in world.trees:
+	var gx := int(P.x / 100)
+	var gy := int(P.y / 100)
+	var near_t := []
+	for i in range(gx - 1, gx + 2):
+		for j in range(gy - 1, gy + 2):
+			near_t.append_array(world.tgrid.get(Vector2i(i, j), []))
+	for tr in near_t:
 		var dx: float = P.x - tr.x
 		var dy: float = P.y - tr.y
 		if dx > 32 or dx < -32 or dy > 32 or dy < -32:

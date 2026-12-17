@@ -16,6 +16,9 @@ func _process(_dt: float) -> bool:
 		main.hud.start_new.emit("Test", cls % 3, cls % 3, cls % 2)
 	if sim.P == null:
 		return false
+	if f == 20:
+		main._on_ui("kanal:0")
+		main._on_ui("close")
 	var P = sim.P
 	P.ivt = 999.0
 	if f % 40 == 0:
@@ -25,7 +28,7 @@ func _process(_dt: float) -> bool:
 		sim.apply_cmd({"c": "skill", "i": randi() % 3})
 	if f % 200 == 0:
 		var tier := (f / 200) % 4
-		var r: float = [600.0, 1100.0, 1650.0, 2250.0][tier]
+		var r: float = [900.0, 1650.0, 2475.0, 3375.0][tier]
 		P.lv = [3, 10, 18, 30][tier]
 		P.x = DB.CX + r
 		P.y = DB.CY

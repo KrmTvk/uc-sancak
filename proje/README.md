@@ -2,6 +2,11 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.4
+- Dünya 1,5 kat büyüdü (5200 → 7800). Bölgeler, ongun taşları, savaş meydanı, göller, lav ve maden damarları aynı oranda genişledi; ağaç, kaya ve süs sayısı da arttı.
+- Ak Yurt ve Kara Oba genişledi: daha büyük çit halkası, Ak Yurt'ta 4 yeni ev ve daha geniş taş meydan, Kara Oba'da 12 otağ. Köy içine fener ve çiçek tarhları eklendi.
+- Performans: görüş dışındaki ağaç ve kayalar gizleniyor, ağaç çarpışması ızgara ile hesaplanıyor.
+
 ## Sürüm 7.3
 
 - **Işınlanma Anıtı**: her köyün meydanında rünlü bir dikilitaş (Ak Yurt'ta meydanın sol üstü, Yeşil Oba'da kuzey ucu). Yanına gidince "Anıt: Işınlan" düğmesi çıkar: 5 bölgeye, Savaş Meydanı'na, ırkının ongun taşlarına ve doğmuşsa dünya boss'unun yanına ücretsiz ışınlar. Haritada ve küçük haritada mavi elmasla gösterilir. Kanal değişimi anıttan yapılmaz.

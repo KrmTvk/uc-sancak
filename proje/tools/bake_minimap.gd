@@ -1,6 +1,6 @@
 extends SceneTree
 ## Ayrıntılı haritayı önceden çizer: assets/2d/minimap.png (520x520, 10 dünya pikseli = 1 harita pikseli)
-const N := 520
+const N := 780
 
 func _init() -> void:
 	var t0 := Time.get_ticks_msec()
@@ -12,8 +12,8 @@ func _init() -> void:
 		for i in N:
 			var x := (i + .5) * k
 			var y := (j + .5) * k
-			var r: float = w.town_dist(x, y) + U.nz(x, y) * 110
-			var col: Color = tc[0].lerp(tc[1], U.sstep(760, 940, r)).lerp(tc[2], U.sstep(1260, 1440, r)).lerp(tc[3], U.sstep(1860, 2040, r)).lerp(Color8(178, 204, 226), U.sstep(2360, 2440, r))
+			var r: float = w.town_dist(x, y) + U.nz(x, y) * 165
+			var col: Color = tc[0].lerp(tc[1], U.sstep(1140, 1410, r)).lerp(tc[2], U.sstep(1890, 2160, r)).lerp(tc[3], U.sstep(2790, 3060, r)).lerp(Color8(178, 204, 226), U.sstep(3540, 3660, r))
 			# hafif doku ve tepe gölgesi
 			var h0: float = w.h_at(x, y)
 			var hs: float = clampf((h0 - w.h_at(x + 14, y + 14)) * .02, -.05, .05)
@@ -22,7 +22,7 @@ func _init() -> void:
 			var ti: int = w.town_at(x, y)
 			if ti == 0:
 				col = Color8(132, 172, 96) if U.nz(x * 2, y * 2) > .3 else Color8(120, 162, 86)
-				if absf(x - DB.CX) <= 240 and absf(y - DB.CY + 16) <= 208:
+				if absf(x - DB.CX) <= 300 and absf(y - DB.CY + 16) <= 256:
 					col = Color8(196, 186, 168) if (int(x / 30) + int(y / 30)) % 2 == 0 else Color8(184, 174, 156)
 			elif ti == 1:
 				col = Color8(150, 128, 92)

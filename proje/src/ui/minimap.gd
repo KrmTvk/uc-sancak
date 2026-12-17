@@ -6,7 +6,7 @@ var sim: Sim
 var net: Net
 var big := false
 var font: Font
-const N := 520
+const N := 780
 
 func _ready() -> void:
 	font = get_theme_default_font()
@@ -28,8 +28,8 @@ static func build_tex(w: World) -> void:
 		for i in N:
 			var x = (i + .5) * k
 			var y = (j + .5) * k
-			var r = w.town_dist(x, y) + U.nz(x, y) * 110
-			var col = c0.lerp(c1, U.sstep(760, 940, r)).lerp(c2, U.sstep(1260, 1440, r)).lerp(c3, U.sstep(1860, 2040, r))
+			var r = w.town_dist(x, y) + U.nz(x, y) * 165
+			var col = c0.lerp(c1, U.sstep(1140, 1410, r)).lerp(c2, U.sstep(1890, 2160, r)).lerp(c3, U.sstep(2790, 3060, r))
 			var e = maxf(absf(x - DB.CX), absf(y - DB.CY))
 			col = col.lerp(Color(.32, .3, .34), U.sstep(DB.W / 2 - 160, DB.W / 2, e))
 			if w.road_dist(x, y) < 30:
@@ -72,7 +72,7 @@ func _draw() -> void:
 		var tp = func(x, y): return o + Vector2(x, y) * k
 		for tw in sim.world.towns:
 			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, Color(DB.RACES[tw.race].col), 2)
-		var labs = [[600, 0], [1100, 1], [1650, 2], [2150, 3], [2520, 4]]
+		var labs = [[900, 0], [1650, 1], [2475, 2], [3225, 3], [3800, 4]]
 		for e in labs:
 			var a = -PI / 2 - .5
 			var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])

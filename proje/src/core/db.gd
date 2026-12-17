@@ -1,10 +1,12 @@
 class_name DB
 ## Oyunun bütün sabit verileri. Sunucu ve istemci aynı tabloyu kullanır.
 
-const W := 5200.0
+const W := 7800.0
+## Dünya ölçeği (7.4: harita 1,5 kat büyüdü; bölge mesafeleri buna göre)
+const WS := 1.5
 const CX := W / 2.0
 const CY := W / 2.0
-const TOWN_R := 580.0
+const TOWN_R := 720.0
 const BAG := 24
 const HORSE := 2500
 const MAX_LV := 60
@@ -24,8 +26,8 @@ const RACES := [
 		"lore": "Bataklığın sisinde doğdular; küçük ama inatçı, kurnaz ve hiç durmayan bir halk. Yeşil Oba'yı sazdan ve taştan kendi elleriyle ördüler. Bozoklar onlara bataklık cini der, onlar da bozkırlılara kibirli uzun bacaklılar. Ongun taşları kimin elindeyse bataklığın bereketi de onundur.",
 		"sk": "g"},
 ]
-const OBA_D := 1350.0
-const OBA_R := 330.0
+const OBA_D := 2000.0
+const OBA_R := 420.0
 ## Ongun başına XP ve altın artışı
 const ONGUN_B := .04
 
@@ -330,7 +332,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.3"
+const VERSION := "7.4"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.

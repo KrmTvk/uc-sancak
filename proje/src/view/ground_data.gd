@@ -5,13 +5,13 @@ class_name GroundData
 ## Dünya sabit tohumla üretildiği için bu veri önceden pişirilip PNG olarak saklanır.
 
 const T := 32
-const NX := 212
-const NY := 164
+const NX := 290
+const NY := 246
 const PATH := "res://assets/2d/ground_data.png"
 
 static func tierf(w: World, x: float, y: float) -> float:
-	var d := w.town_dist(x, y) + U.nz(x, y) * 110.0
-	return U.sstep(820, 880, d) + U.sstep(1320, 1380, d) + U.sstep(1920, 1980, d)
+	var d := w.town_dist(x, y) + U.nz(x, y) * 165.0
+	return U.sstep(1230, 1320, d) + U.sstep(1980, 2070, d) + U.sstep(2880, 2970, d)
 
 static func h(x: float, y: float) -> float:
 	var v := sin(x * 12.9898 + y * 78.233) * 43758.5453
@@ -41,12 +41,12 @@ static func build(w: World) -> Image:
 				var road := w.near_road(x, y, 40 + 8 * U.nz(x * 3.1, y * 2.7))
 				var n := U.nz(x * 4.3 + 911, y * 3.9 - 377) * .5 + .5
 				var ti := w.town_at(x, y, -6)
-				if ti == 0 and absf(x - DB.CX) <= 240 and absf(y - DB.CY + 16) <= 208:
+				if ti == 0 and absf(x - DB.CX) <= 300 and absf(y - DB.CY + 16) <= 256:
 					bits = 4
 				elif ti >= 0:
 					var tw: Dictionary = w.towns[ti]
 					var rc := U.hyp(x - tw.x, y - tw.y)
-					if not road and n > .32 and not (ti == 1 and rc < 100):
+					if not road and n > .32 and not (ti == 1 and rc < 135):
 						bits = 1
 				else:
 					var grass := false
@@ -73,7 +73,7 @@ static func build(w: World) -> Image:
 			# A kanalı: 255 normal, 0'a indikçe buzlu (Ayaz Ufku)
 			var ice := 0.0
 			if x <= W + 40 and y <= W + 40:
-				ice = U.sstep(2360, 2440, w.town_dist(x, y) + U.nz(x, y) * 110.0)
+				ice = U.sstep(3540, 3660, w.town_dist(x, y) + U.nz(x, y) * 165.0)
 			img.set_pixel(i, j, Color8(bits, int(clampf(tf / 3.0, 0, 1) * 255), int(h(x, y) * 255), int(255 - ice * 255)))
 	return img
 

@@ -8,7 +8,7 @@ const CX := DB.CX
 const CY := DB.CY
 const TOWN_R := DB.TOWN_R
 const ROADS := [0.0, PI / 2.0, PI, PI * 1.5]
-const HG := 161
+const HG := 241
 const HS := W / (HG - 1)
 
 var lava: Array = []
@@ -24,11 +24,13 @@ var hgt := PackedFloat32Array()
 ## Köy evleri: [açı (derece), ev çizimi (0 büyük taş ev, 1 tuğla ev, 2 ahşap ev)]
 const HOUSE_SPEC := [[27, 1], [63, 2], [117, 0], [153, 2], [207, 1], [243, 0], [297, 2], [333, 1]]
 ## Kara Oba otağlarının açıları
-const YURT_SPEC := [35, 68, 112, 145, 215, 248, 292, 325]
+const YURT_SPEC := [22, 46, 70, 110, 134, 158, 202, 226, 250, 290, 314, 338]
+## Ak Yurt'un dış halkasındaki ek evler (köy 7.4'te genişledi)
+const HOUSE_SPEC2 := [[45, 2], [135, 1], [225, 2], [315, 1]]
 ## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel; 3 = otağ
 const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28], [44, 22]]
 ## Ongun taşları: [x farkı, y farkı (köy merkezine göre), başlangıç sahibi ırk]
-const ONGUN_SPEC := [[720, 640, 1], [-720, 640, 1], [700, -700, 0], [-700, -700, 0], [1450, 250, 0], [-1450, 250, 1]]
+const ONGUN_SPEC := [[1080, 960, 1], [-1080, 960, 1], [1050, -1050, 0], [-1050, -1050, 0], [2175, 375, 0], [-2175, 375, 1]]
 const ONGUN_NAMES := ["Doğu Yarı", "Batı Yarı", "Kuzey Yel", "Kuzey Kaya", "Gün Doğusu", "Gün Batısı"]
 var towns := []
 var onguns := []
@@ -44,8 +46,10 @@ var npcs := [
 var pole := {"x": CX, "y": CY - 40}
 ## Işınlanma anıtları (her köyde bir) ve ırka göre bölge ışınlanma noktaları
 var anit := []
+## Ağaçlar için ızgara: çarpışma denetimi yalnız yakındaki hücrelere bakar
+var tgrid := {}
 var wps := [[], []]
-var warp := {"x": CX + 40, "y": CY - 1150}
+var warp := {"x": CX + 60, "y": CY - 1725}
 var dg := {"x": W + 900, "y": CY, "h": 440.0}
 
 var _seed := 7
@@ -64,7 +68,7 @@ func _init() -> void:
 	for a in YURT_SPEC:
 		var r := deg_to_rad(a)
 		var f: Array = HOUSE_FOOT[3]
-		houses.append({"x": ox + cos(r) * 215, "y": oy + sin(r) * 200, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": 3})
+		houses.append({"x": ox + cos(r) * 300, "y": oy + sin(r) * 280, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": 3})
 	npcs.append_array([
 		{"id": "demirci", "name": "Demirci Gürbüz", "x": ox - 110, "y": oy + 20, "r": 1},
 		{"id": "aktar", "name": "Aktar Zıpzıp", "x": ox + 110, "y": oy + 20, "r": 1},
@@ -89,16 +93,25 @@ func _init() -> void:
 	for i in HOUSE_SPEC.size():
 		var s: Array = HOUSE_SPEC[i]
 		var a := deg_to_rad(s[0])
-		var r := 410.0
+		var r := 520.0
 		var f: Array = HOUSE_FOOT[s[1]]
 		# fa = PI/2: hw yatay (x), hd dikey (y) yarım ölçü
 		houses.append({"x": CX + cos(a) * r, "y": CY + sin(a) * r, "fa": PI / 2, "hw": float(f[0]), "hd": float(f[1]), "v": int(s[1])})
+	for s in HOUSE_SPEC2:
+		var a2 := deg_to_rad(s[0])
+		var f2: Array = HOUSE_FOOT[s[1]]
+		houses.append({"x": CX + cos(a2) * 625, "y": CY + sin(a2) * 610, "fa": PI / 2, "hw": float(f2[0]), "hd": float(f2[1]), "v": int(s[1])})
 	_gen_lava()
 	_gen_deco()
 	_gen_height()
-	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 170, "race": 1}]
+	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 215, "race": 1}]
 	for r in 2:
 		wps[r] = _gen_wps(towns[r].x, towns[r].y)
+	for tr in trees:
+		var key := Vector2i(int(tr.x / 100), int(tr.y / 100))
+		if not tgrid.has(key):
+			tgrid[key] = []
+		tgrid[key].append(tr)
 
 ## Her bölge için köyden ilk uygun nokta: gölde, lavda, köyde değil, kenara yakın değil
 func _gen_wps(hx: float, hy: float) -> Array:
@@ -106,7 +119,7 @@ func _gen_wps(hx: float, hy: float) -> Array:
 	for t in 5:
 		var best = null
 		var d := 300.0
-		while best == null and d < 3700:
+		while best == null and d < W:
 			for k in 24:
 				var a: float = -PI / 2 + k * TAU / 24 * (1 if k % 2 == 0 else -1)
 				var x: float = hx + cos(a) * d
@@ -133,8 +146,8 @@ func town_dist(x: float, y: float) -> float:
 	return d
 
 func tier_at(x: float, y: float) -> int:
-	var d := town_dist(x, y) + U.nz(x, y) * 110.0
-	return 0 if d < 850 else (1 if d < 1350 else (2 if d < 1950 else (3 if d < 2400 else 4)))
+	var d := town_dist(x, y) + U.nz(x, y) * 165.0
+	return 0 if d < 1275 else (1 if d < 2025 else (2 if d < 2925 else (3 if d < 3600 else 4)))
 
 ## Bir köyün içinde mi (köyün sırası, yoksa -1)
 func town_at(x: float, y: float, m := 0.0) -> int:
@@ -226,7 +239,7 @@ func h_at(x: float, y: float) -> float:
 func _gen_lava() -> void:
 	_seed = 99
 	var k := 0
-	while lava.size() < 32 and k < 5000:
+	while lava.size() < 60 and k < 9000:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
@@ -241,7 +254,7 @@ func _gen_lava() -> void:
 		if not bad:
 			lava.append({"x": x, "y": y, "r": r})
 	k = 0
-	while lakes.size() < 7 and k < 4000:
+	while lakes.size() < 12 and k < 8000:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
@@ -257,7 +270,7 @@ func _gen_lava() -> void:
 		if not bad:
 			lakes.append({"x": x, "y": y, "r": r})
 	k = 0
-	while veins.size() < 70 and k < 6000:
+	while veins.size() < 140 and k < 12000:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
@@ -278,7 +291,7 @@ func _gen_lava() -> void:
 func _gen_deco() -> void:
 	_seed = 7
 	var k := 0
-	while trees.size() < 950 and k < 16000:
+	while trees.size() < 1900 and k < 36000:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
@@ -288,20 +301,20 @@ func _gen_deco() -> void:
 		if (t == 1 and _sr() < .45) or (t == 3 and (_sr() < .6 or in_lava(x, y, 40))) or in_lake(x, y, 40):
 			continue
 		trees.append({"x": x, "y": y, "t": t, "s": .8 + _sr() * .5, "v": _sr(), "ice": tier_at(x, y) == 4})
-	for i in 380:
+	for i in 570:
 		var side := i % 4
 		var u := _sr() * W
 		var o := _sr() * 90
 		var x: float = u if side == 0 else (W - o if side == 1 else (u if side == 2 else o))
 		var y: float = o if side == 0 else (u if side == 1 else (W - o if side == 2 else u))
 		trees.append({"x": x, "y": y, "t": mini(3, tier_at(x, y)), "s": 1 + _sr() * .5, "v": _sr(), "ice": tier_at(x, y) == 4})
-	for i in 330:
+	for i in 700:
 		var x := _sr() * W
 		var y := _sr() * W
 		if near_town(x, y, 60) or near_road(x, y, 40) or in_lava(x, y, 30) or near_ongun(x, y, 90):
 			continue
 		rocks.append({"x": x, "y": y, "s": .6 + _sr() * .9, "v": _sr(), "t": mini(3, tier_at(x, y)), "ice": tier_at(x, y) == 4})
-	for i in 1500:
+	for i in 3200:
 		var x := _sr() * W
 		var y := _sr() * W
 		if near_town(x, y, 30) or near_road(x, y, 30) or in_lake(x, y, 10) or in_lava(x, y, 10):

@@ -107,6 +107,43 @@ var keyed_mats: Array = []
 var trees: Array = []
 var tree_grid := {}
 var faded: Array = []
+## Görüş dışındaki ağaç ve kayaları gizler (7.4: dünya büyüdü, çizilecek nesne çok)
+const CULL := 400
+var cull := {}
+var cull_on := {}
+var _cull_c := Vector2i(-99, -99)
+
+func _cull_add(n: Node2D, x: float, y: float) -> void:
+	var key := Vector2i(int(x / CULL), int(y / CULL))
+	if not cull.has(key):
+		cull[key] = []
+	cull[key].append(n)
+	n.visible = false
+
+func _cull_update() -> void:
+	if cam == null:
+		return
+	var cp: Vector2 = cam.get_screen_center_position()
+	var half: Vector2 = get_viewport_rect().size / cam.zoom / 2.0 + Vector2(260, 360)
+	var lo := Vector2i(int((cp.x - half.x) / CULL), int((cp.y - half.y) / CULL))
+	var hi := Vector2i(int((cp.x + half.x) / CULL), int((cp.y + half.y) / CULL))
+	var key := Vector2i(lo.x * 1000 + hi.x, lo.y * 1000 + hi.y)
+	if key == _cull_c:
+		return
+	_cull_c = key
+	var now := {}
+	for i in range(lo.x, hi.x + 1):
+		for j in range(lo.y, hi.y + 1):
+			now[Vector2i(i, j)] = true
+	for k in cull_on:
+		if not now.has(k):
+			for n in cull.get(k, []):
+				n.visible = false
+	for k in now:
+		if not cull_on.has(k):
+			for n in cull.get(k, []):
+				n.visible = true
+	cull_on = now
 var flag: Polygon2D
 var flags: Array = []
 var war_node: Node2D
@@ -324,6 +361,7 @@ func _build_scenery() -> void:
 		if tr.get("ice", false):
 			s.modulate = ICE_TINT
 		_add(s, tr.x, tr.y)
+		_cull_add(s, tr.x, tr.y)
 		var sz := Sheets.prop_size(nm)
 		var rec := {"node": s, "x": tr.x, "y": tr.y, "w": sz.x, "h": sz.y}
 		trees.append(rec)
@@ -341,6 +379,7 @@ func _build_scenery() -> void:
 		if r.get("ice", false):
 			sp.modulate = ICE_TINT
 		_add(sp, r.x, r.y)
+		_cull_add(sp, r.x, r.y)
 	for l in world.lava:
 		static_lights.append({"p": Vector2(l.x, l.y), "r": l.r * 2.2, "c": Color(1, .45, .12), "k": "lava"})
 
@@ -411,7 +450,15 @@ func _build_town() -> void:
 	_add(Sheets.prop("sign"), DB.CX + 70, DB.CY - 40)
 	for i in 4:
 		var b: float = i * PI / 2 + PI / 4
-		_add(Sheets.prop("bush%d" % (i % 6)), DB.CX + cos(b) * 240, DB.CY + sin(b) * 210)
+		_add(Sheets.prop("bush%d" % (i % 6)), DB.CX + cos(b) * 330, DB.CY + sin(b) * 295)
+		var lp := Vector2(DB.CX + cos(b) * 410, DB.CY + sin(b) * 380)
+		_add(Sheets.prop("lamp"), lp.x, lp.y)
+		static_lights.append({"p": lp - Vector2(0, 60), "r": 150.0, "c": Color(1, .8, .45), "k": "lamp"})
+	# genişleyen köyün yeni köşeleri: çiçek tarhları
+	for i in 8:
+		var b2: float = i * PI / 4 + PI / 8
+		for k in 3:
+			_add(Sheets.prop("rose%d" % ((i + k) % 6)), DB.CX + cos(b2) * 600 + (k - 1) * 22, DB.CY + sin(b2) * 560 + 10)
 	# Kara Oba süsleri: ateş, kurt taşları, çadırlar
 	var ob: Dictionary = world.towns[1]
 	var fire := Sheets.prop("fire0", 1.6)
@@ -593,6 +640,7 @@ func _mount_actor() -> Actor:
 	return m
 
 func sync(dt: float) -> void:
+	_cull_update()
 	t += dt
 	labels.clear()
 	for k in nodes:
