@@ -360,6 +360,13 @@ func respawn() -> void:
 		pet.y = P.y
 
 func collide_p() -> void:
+	for an in world.anit:
+		var ax: float = P.x - an.x
+		var ay: float = P.y - an.y
+		var ad = U.hyp(ax, ay)
+		if ad < 30 and ad > 0:
+			P.x = an.x + ax / ad * 30
+			P.y = an.y + ay / ad * 30
 	for tr in world.trees:
 		var dx: float = P.x - tr.x
 		var dy: float = P.y - tr.y

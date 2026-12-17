@@ -207,6 +207,15 @@ func _marks(tp: Callable, s: float, clip_c := Vector2.ZERO, clip_r := 0.0) -> vo
 		if ok.call(p):
 			draw_circle(p, s + 2, Color("#ff3b2f"))
 			draw_arc(p, s + 2, 0, TAU, 16, Color.WHITE, 1.5)
+	for an in sim.world.anit:
+		var ap: Vector2 = tp.call(an.x, an.y)
+		if ok.call(ap):
+			var r0: float = s * .9 + 1.5
+			var dm := PackedVector2Array([ap + Vector2(0, -r0 * 1.3), ap + Vector2(r0, 0), ap + Vector2(0, r0 * 1.3), ap + Vector2(-r0, 0)])
+			draw_colored_polygon(dm, Color("#7dd3ff"))
+			draw_polyline(dm + PackedVector2Array([dm[0]]), Color(0, 0, 0, .8), 1.0)
+			if clip_r == 0.0 and int(an.race) == int(sim.P.race):
+				_txt(ap + Vector2(0, -10), "Anıt", Color("#9fe0ff"), 11)
 	for n in sim.world.npcs:
 		if n.get("amb", false) or n.id == "kule":
 			continue

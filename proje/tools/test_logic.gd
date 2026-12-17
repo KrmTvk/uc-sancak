@@ -647,6 +647,18 @@ func _init() -> void:
 	check("tutorial", int(P.tut) == 1 and P.gold > c_tg0, P.tut)
 	sim.tut_flag("enh")
 	check("tutorial order", int(P.tut) == 3, P.tut)
+	# ışınlanma anıtı
+	for rc in 2:
+		for tz in 5:
+			var wpt: Dictionary = sim.world.wps[rc][tz]
+			check("waypoint r%d t%d" % [rc, tz], sim.world.tier_at(wpt.x, wpt.y) == tz and not sim.world.in_lake(wpt.x, wpt.y) and not sim.world.in_lava(wpt.x, wpt.y), wpt)
+	var an0: Dictionary = sim.world.anit[int(P.race)]
+	P.x = an0.x
+	P.y = an0.y + 50
+	check("near anit", sim.near_anit() != null and String(sim.cur_action().a) == "anit", sim.cur_action())
+	var tpr: Dictionary = sim.act("tp:z3")
+	check("teleport", tpr.get("close", false) and sim.world.tier_at(P.x, P.y) == 3, [P.x, P.y])
+	check("teleport far", sim.act("tp:z1").get("ok", true) == false)
 	var sv71 := sim.save_dict()
 	sim.to_start()
 	sim.start_game(sv71.p, sv71)

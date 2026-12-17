@@ -449,7 +449,9 @@ func _begin() -> void:
 	hud.pad.reset()
 	panel_k = ""
 	save()
-	if not bool(sim.P.get("kanal_set", false)):
+	if true:
+		# her girişte kanal sorulur
+		sim.set_meta("kprompt", true)
 		panel_k = "menu"
 		m_tab = "kanal"
 		_render({}, false)
@@ -460,6 +462,7 @@ func _begin() -> void:
 		net.connect_to(cfg.server)
 
 func _to_start() -> void:
+	sim.set_meta("kprompt", false)
 	save()
 	net.disconnect_net()
 	hud.close_panel()
@@ -676,6 +679,7 @@ func _render(m := {}, keep := true) -> void:
 				"arena": parts = Panels.arena(sim, m)
 				"aga": parts = Panels.merc(sim, m)
 				"kule": parts = Panels.dungeon(sim, m)
+				"anit": parts = Panels.anit(sim, m)
 		"ending":
 			parts = Panels.ending(sim)
 		_:
@@ -686,6 +690,13 @@ func _render(m := {}, keep := true) -> void:
 	hud.open_panel(parts, keep)
 
 func _close() -> void:
+	if bool(sim.get_meta("kprompt", false)):
+		# kanal sorusu kapatıldı: son kanalda devam et
+		sim.set_meta("kprompt", false)
+		if sim.P != null and (not sim.offline.is_empty() or sim.login_can()):
+			panel_k = "hello"
+			_render({}, false)
+			return
 	_save_cfg()
 	hud.close_panel()
 	panel_k = ""
@@ -776,7 +787,8 @@ func _on_ui(a: String) -> void:
 				_render({}, true)
 			return
 		"kanal":
-			var first: bool = not bool(sim.P.get("kanal_set", false))
+			var first: bool = not bool(sim.P.get("kanal_set", false)) or bool(sim.get_meta("kprompt", false))
+			sim.set_meta("kprompt", false)
 			var rk = sim.act(a)
 			if first and (not sim.offline.is_empty() or sim.login_can()):
 				panel_k = "hello"

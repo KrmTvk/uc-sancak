@@ -42,6 +42,9 @@ var npcs := [
 	{"id": "arena", "name": "Arena Ustası Bars", "sheet": "akinci_bm", "x": CX + 150, "y": CY - 190, "r": 0},
 ]
 var pole := {"x": CX, "y": CY - 40}
+## Işınlanma anıtları (her köyde bir) ve ırka göre bölge ışınlanma noktaları
+var anit := []
+var wps := [[], []]
 var warp := {"x": CX + 40, "y": CY - 1150}
 var dg := {"x": W + 900, "y": CY, "h": 440.0}
 
@@ -93,6 +96,33 @@ func _init() -> void:
 	_gen_lava()
 	_gen_deco()
 	_gen_height()
+	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 170, "race": 1}]
+	for r in 2:
+		wps[r] = _gen_wps(towns[r].x, towns[r].y)
+
+## Her bölge için köyden ilk uygun nokta: gölde, lavda, köyde değil, kenara yakın değil
+func _gen_wps(hx: float, hy: float) -> Array:
+	var out := []
+	for t in 5:
+		var best = null
+		var d := 300.0
+		while best == null and d < 3700:
+			for k in 24:
+				var a: float = -PI / 2 + k * TAU / 24 * (1 if k % 2 == 0 else -1)
+				var x: float = hx + cos(a) * d
+				var y: float = hy + sin(a) * d
+				if x < 260 or y < 260 or x > W - 260 or y > W - 260:
+					continue
+				if tier_at(x, y) != t or near_town(x, y, 260) or in_lake(x, y, 90) or in_lava(x, y, 90) or near_ongun(x, y, 160):
+					continue
+				# bölgenin biraz içine gir: komşu noktalar da aynı bölgede olsun
+				if tier_at(x + 120, y) != t or tier_at(x - 120, y) != t or tier_at(x, y + 120) != t or tier_at(x, y - 120) != t:
+					continue
+				best = {"x": x, "y": y, "t": t}
+				break
+			d += 60.0
+		out.append(best if best != null else {"x": hx, "y": hy + 400, "t": t})
+	return out
 
 # ---------- sorgular ----------
 ## En yakın köye uzaklık (bölgeler köylerden dışarı doğru zorlaşır)

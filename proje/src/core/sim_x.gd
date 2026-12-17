@@ -614,6 +614,9 @@ func cur_action():
 	var ca = super()
 	if ca == null and P != null and started and dg == null and define_near():
 		return {"l": "Defineyi kaz", "a": "dig", "hot": true}
+	if P != null and started and P.dead <= 0 and near_anit() != null and fish == null and mine == null:
+		if ca == null or String(ca.a).begins_with("talk:"):
+			return {"l": "Anıt: Işınlan", "a": "anit", "hot": false}
 	return ca
 
 # ---------- binek ----------
@@ -671,3 +674,57 @@ func upd_x(dt: float) -> void:
 			if eb[k] <= 0:
 				eb.erase(k)
 				log_(DB.MATS[k][0] + " etkisi bitti")
+
+# ---------- ışınlanma anıtı ----------
+func near_anit():
+	if P == null or dg != null:
+		return null
+	for an in world.anit:
+		if int(an.race) == int(P.race) and U.hyp(an.x - P.x, an.y - P.y) < 90:
+			return an
+	return null
+
+## Anıttan ışınlanılabilecek yerler: [kimlik, ad, x, y, renk, açıklama]
+func tp_list() -> Array:
+	var out := []
+	var W2: Array = world.wps[clampi(int(P.race), 0, 1)]
+	for t in W2.size():
+		var w: Dictionary = W2[t]
+		var names := []
+		for k in DB.TIER_MOBS[t]:
+			names.append(DB.MOBS[k].name)
+		out.append(["z" + str(t), DB.TIER_NAMES[t], w.x, w.y, DB.TIER_COL[t], "Lv." + str(DB.TIER_LV[t][0]) + "-" + str(DB.TIER_LV[t][1]) + " · " + ", ".join(names)])
+	out.append(["war", "Savaş Meydanı", world.warp.x, world.warp.y + 120, "#ffb35c", "Sancak savaşının yeri" + (" · şu an savaş var!" if war != null else "")])
+	var wbs = get("wb")
+	if wbs is Dictionary and String(wbs.st) == "live":
+		out.append(["wb", "Dünya boss'u", float(wbs.x) + 160, float(wbs.y) + 120, "#ff9a3d", String(call("wb_place")) + " · boss'un yanına"])
+	for o in ong:
+		if int(o.own) == int(P.race):
+			out.append(["og" + str(o.id), String(o.name) + " ongunu", o.x, o.y + 90, DB.RACES[int(P.race)].col, "Irkının ongun taşı"])
+	return out
+
+func teleport(id: String, _n := 0) -> Dictionary:
+	if near_anit() == null:
+		return _bad("Işınlanmak için köyündeki anıtın yanında ol")
+	for e in tp_list():
+		if e[0] == id:
+			fx("ring", P.x, P.y, {"life": .6, "R": 70, "col": "#7dd3ff"})
+			burst(P.x, P.y, "#9fe0ff", 24, 220, 3)
+			P.x = float(e[2])
+			P.y = float(e[3])
+			P.mount = false
+			cam.x = P.x
+			cam.y = P.y
+			go = null
+			auto_tgt = null
+			auto_home = Vector2(P.x, P.y)
+			inp.x = 0.0
+			inp.y = 0.0
+			P.ivt = maxf(float(P.ivt), 2.0)
+			fx("ring", P.x, P.y, {"life": .8, "R": 90, "col": "#7dd3ff"})
+			burst(P.x, P.y, "#9fe0ff", 30, 240, 3)
+			beep(880, .35, "sine", .05, 600)
+			toast("Işınlandın: " + String(e[1]), "#9fe0ff")
+			ev("teleport", {})
+			return {"close": true}
+	return {}

@@ -27,6 +27,55 @@ const MOB := {
 	"yelbegen": ["karabas", 2.1, {"tint": Color(.8, .95, 1.3), "glow": Color(.55, .85, 1, .6)}],
 	"tepegoz": ["ayi", 2.5, {"tint": Color(1.25, .8, .7), "glow": Color(1, .35, .2, .55)}],
 }
+## Işınlanma anıtı: basamaklı taş kaide, rünlü dikilitaş, üstünde süzülen kristal
+class Anit extends Node2D:
+	var t := 0.0
+	var col := Color("#7dd3ff")
+	func _process(dt: float) -> void:
+		t += dt
+		if visible:
+			queue_redraw()
+	func _ell(c: Vector2, rx: float, ry: float, cl: Color) -> void:
+		var pts := PackedVector2Array()
+		for i in 24:
+			var a := i * TAU / 24
+			pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+		draw_colored_polygon(pts, cl)
+	func _draw() -> void:
+		var pul: float = .5 + .5 * sin(t * 2.2)
+		_ell(Vector2(0, 4), 40, 13, Color(0, 0, 0, .32))
+		_ell(Vector2(0, 2), 36 + 4 * pul, 11 + 1.5 * pul, Color(col, .12 + .1 * pul))
+		# kaide
+		draw_rect(Rect2(-32, -12, 64, 16), Color("#4c4658"))
+		draw_rect(Rect2(-32, -12, 64, 3), Color("#6d6680"))
+		draw_rect(Rect2(-24, -24, 48, 13), Color("#5a536a"))
+		draw_rect(Rect2(-24, -24, 48, 3), Color("#7c7590"))
+		# dikilitaş
+		var body := PackedVector2Array([Vector2(-14, -24), Vector2(14, -24), Vector2(9, -96), Vector2(-9, -96)])
+		draw_colored_polygon(body, Color("#615a74"))
+		draw_colored_polygon(PackedVector2Array([Vector2(0, -24), Vector2(14, -24), Vector2(9, -96), Vector2(0, -96)]), Color("#514a63"))
+		draw_colored_polygon(PackedVector2Array([Vector2(-9, -96), Vector2(9, -96), Vector2(0, -110)]), Color("#7c7590"))
+		draw_polyline(PackedVector2Array([Vector2(-14, -24), Vector2(-9, -96), Vector2(0, -110), Vector2(9, -96), Vector2(14, -24)]), Color(0, 0, 0, .55), 1.2)
+		# parlayan rünler
+		var rc := Color(col, .55 + .45 * pul)
+		for i in 5:
+			var y: float = -34 - i * 12
+			var w: float = 5.0 - i * .5
+			draw_line(Vector2(-w, y), Vector2(w, y - 5), rc, 1.6)
+			draw_line(Vector2(0, y + 2), Vector2(0, y - 7), rc, 1.6)
+		# süzülen kristal
+		var cy: float = -128 + sin(t * 1.8) * 4
+		draw_circle(Vector2(0, cy), 14 + 3 * pul, Color(col, .14))
+		var cr := PackedVector2Array([Vector2(0, cy - 12), Vector2(7, cy), Vector2(0, cy + 12), Vector2(-7, cy)])
+		draw_colored_polygon(cr, Color(col.lightened(.2), .95))
+		draw_colored_polygon(PackedVector2Array([Vector2(0, cy - 12), Vector2(7, cy), Vector2(0, cy + 12)]), Color(col.darkened(.15), .95))
+		draw_polyline(cr + PackedVector2Array([cr[0]]), Color(1, 1, 1, .85), 1.2)
+		# yükselen kıvılcımlar
+		for i in 6:
+			var ph: float = fmod(t * .6 + i / 6.0, 1.0)
+			var a: float = i * 1.7 + t * .8
+			draw_circle(Vector2(cos(a) * 18, -20 - ph * 110), 1.6 * (1.0 - ph), Color(col.lightened(.4), 1.0 - ph))
+
 const RAR_GLOW := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color("#b88cff"), Color("#ffb35c")]
 
 var sim: Sim
@@ -354,6 +403,10 @@ func _build_town() -> void:
 	_add(Sheets.prop("barrels"), pz.x + 48, pz.y + 2)
 	_add(Sheets.prop("crate"), pz.x + 30, pz.y + 26)
 	_add(Sheets.prop("fountain"), DB.CX + 80, DB.CY + 120)
+	for an in world.anit:
+		var anode := Anit.new()
+		_add(anode, an.x, an.y)
+		static_lights.append({"p": Vector2(an.x, an.y - 110), "r": 170.0, "c": Color(.5, .85, 1), "k": "lamp"})
 	_add(Sheets.prop("well"), DB.CX + 150, DB.CY - 140)
 	_add(Sheets.prop("sign"), DB.CX + 70, DB.CY - 40)
 	for i in 4:
@@ -837,6 +890,11 @@ func sync(dt: float) -> void:
 			labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
 			if e.n.has("say"):
 				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 26), "t": e.n.say, "c": "#2a1e14", "say": true})
+	# ışınlanma anıtları
+	if live:
+		for an in world.anit:
+			if U.dist(an, P) < 460:
+				labels.append({"p": Vector2(an.x, an.y - 150), "t": "Işınlanma Anıtı", "c": "#9fe0ff", "npc": true, "tag": int(an.race) == int(P.race)})
 	# cevher damarları
 	for v in world.veins:
 		vein_nodes[v.id].visible = v.cd <= 0

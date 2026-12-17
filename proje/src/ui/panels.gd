@@ -351,7 +351,7 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	var P = sim.P
 	if tab == "hub" or not PAGE_T.has(tab):
 		return hub(sim, m)
-	var out: Array = [{"back": PAGE_T[tab]}]
+	var out: Array = [{"h": "Kanal Seç"}] if tab == "kanal" and bool(sim.get_meta("kprompt", false)) else [{"back": PAGE_T[tab]}]
 	out.append_array(msg_part(m))
 	match tab:
 		"durum": out.append_array(_stats(sim))
@@ -570,14 +570,17 @@ static func _dur(s: float) -> String:
 static func _kanal(sim: Sim) -> Array:
 	var P = sim.P
 	var cur: int = int(P.get("kanal", 1))
-	var out: Array = [{"p": "Karakterin, eşyaların, petlerin ve klanın bütün kanallarda ortak. Kanal canavarların gücünü, ödülleri ve ölüm cezasını belirler. İstediğin an Menü > Kanal'dan değiştirebilirsin."}]
+	var pr: bool = bool(sim.get_meta("kprompt", false))
+	var out: Array = [{"p": ("Hoş geldin, " + b(esc(P.name)) + "! Hangi kanalda oynamak istersin?\n" if pr else "") + "Karakterin, eşyaların, petlerin ve klanın bütün kanallarda ortak. Kanal canavarların gücünü, ödülleri ve ölüm cezasını belirler. Oyun içinde Menü > Kanal'dan da değiştirebilirsin."}]
 	for i in DB.KANAL.size():
 		var K: Dictionary = DB.KANAL[i]
-		var t: String = c(K.c, b("Kanal " + str(i + 1) + " · " + K.n)) + ("  " + c("#7dffb0", "(buradasın)") if i == cur else "")
+		var t: String = c(K.c, b("Kanal " + str(i + 1) + " · " + K.n)) + ("  " + c("#7dffb0", "(son kanalın)" if pr else "(buradasın)") if i == cur else "")
 		for d in K.d:
 			t += "\n[font_size=13]• " + d + "[/font_size]"
 		out.append({"p": t, "box": K.c})
-		out.append({"acts": [btn("Buradasın" if i == cur else "Gir", "kanal:" + str(i), i != cur or not bool(P.get("kanal_set", false)), true)]})
+		out.append({"acts": [btn("Gir" if pr or i != cur else "Buradasın", "kanal:" + str(i), pr or i != cur or not bool(P.get("kanal_set", false)), true)]})
+	if pr:
+		out.append({"acts": [btn("Karakter seçimine dön", "home:1")]})
 	return out
 
 ## Etkinlik saatleri, dünya boss'u ve diğer olaylar
@@ -679,6 +682,8 @@ static func _map(sim: Sim) -> Array:
 	out.append({"h3": "Yerler · dokun, oraya yürü"})
 	var hm: Dictionary = sim.world.home(P.race)
 	out.append({"row": [b(DB.RACES[P.race].town) + "\n[font_size=13]Köyün[/font_size]", ""], "btns": [btn("Git", "goto:" + DB.RACES[P.race].town + ":" + str(int(hm.x)) + ":" + str(int(hm.y + 60)), true, true)]})
+	var an: Dictionary = sim.world.anit[clampi(int(P.race), 0, 1)]
+	out.append({"row": [c("#9fe0ff", b("Işınlanma Anıtı")) + "\n[font_size=13]Köyünde · bölgelere ışınlar[/font_size]", ""], "btns": [btn("Git", "goto:Işınlanma Anıtı:" + str(int(an.x)) + ":" + str(int(an.y + 50)), true, true)]})
 	var lbl := {"demirci": "Demirci", "aktar": "Aktar", "pazar": "Pazarcı", "aga": "Ağa", "kule": "Kule Bekçisi", "arena": "Arena"}
 	for n in sim.world.npcs:
 		if int(n.r) != int(P.race) or n.get("amb", false):
@@ -1035,4 +1040,26 @@ static func _mount(sim: Sim) -> Array:
 	else:
 		out.append({"p": c("#ffd34d", "Binek en üst seviyede!")})
 	out.append({"p": "[font_size=13]Binmek için alttaki Bin düğmesine ya da R tuşuna bas. Savaşa girince inersin. Pet Yemi Aktar'da satılır, üretimle de yapılır.[/font_size]"})
+	return out
+
+## Işınlanma anıtı: bölgelere, savaş meydanına, ongun taşlarına ışınlan
+static func anit(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	var out: Array = [{"h": "Işınlanma Anıtı"}, {"p": "Atalardan kalma mühür taşı. Dokunduğun yere seni bir anda götürür. Işınlanma ücretsizdir; dönüşte köyüne yürüyerek ya da haritadaki Git ile gelirsin."}]
+	out.append_array(msg_part(m))
+	out.append({"h3": "Bölgeler"})
+	for e in sim.tp_list():
+		var id: String = e[0]
+		if id.begins_with("z"):
+			var t: int = int(id.substr(1))
+			var low: bool = P.lv + 3 < int(DB.TIER_LV[t][0])
+			var tt: String = c(e[4], b(e[1])) + (c("#ff8a8a", "  · senin için tehlikeli") if low else "") + "\n[font_size=12]" + e[5] + "[/font_size]"
+			out.append({"row": [tt, ""], "btns": [btn("Işınlan", "tp:" + id, true, not low)]})
+	out.append({"h3": "Diğer yerler"})
+	for e in sim.tp_list():
+		var id: String = e[0]
+		if not id.begins_with("z"):
+			out.append({"row": [c(e[4], b(e[1])) + "\n[font_size=12]" + e[5] + "[/font_size]", ""], "btns": [btn("Işınlan", "tp:" + id, true)]})
+	out.append({"p": "[font_size=13]Kanal değiştirmek anıtla olmaz: oyuna her girişte kanal sorulur, oyun içinde de Menü > Kanal'dan değişir.[/font_size]"})
+	out.append({"acts": [btn("Kapat", "close")]})
 	return out

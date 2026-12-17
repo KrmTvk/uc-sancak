@@ -110,6 +110,9 @@ func do_action(a := "") -> Dictionary:
 				log_("Çıkış kapısı açıldı")
 		"dig":
 			define_dig()
+		"anit":
+			if near_anit() != null:
+				return {"open": "anit"}
 		"talk":
 			var n = near_npc()
 			if n != null:
@@ -296,6 +299,10 @@ func act(a: String) -> Dictionary:
 			r = use_elx(x)
 		"mountup":
 			r = mount_up()
+		"tp":
+			r = teleport(x, int(y) if y != "" else 0)
+			if r.get("close", false):
+				return r
 		"goto":
 			var gx := float(y)
 			var gy := float(p[3]) if p.size() > 3 else 0.0

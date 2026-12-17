@@ -2,6 +2,11 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.3
+
+- **Işınlanma Anıtı**: her köyün meydanında rünlü bir dikilitaş (Ak Yurt'ta meydanın sol üstü, Yeşil Oba'da kuzey ucu). Yanına gidince "Anıt: Işınlan" düğmesi çıkar: 5 bölgeye, Savaş Meydanı'na, ırkının ongun taşlarına ve doğmuşsa dünya boss'unun yanına ücretsiz ışınlar. Haritada ve küçük haritada mavi elmasla gösterilir. Kanal değişimi anıttan yapılmaz.
+- **Her girişte kanal sorusu**: karakterle oyuna her girişte Barış, Macera ve Kıyamet arasından seçim yapılır (son kanal işaretli). Kapatırsan son kanalda devam edersin.
+
 ## Sürüm 7.2
 
 - **Yeni durum kartı**: sınıf simgeli portre, etrafında XP halkası, altında seviye rozeti; parlak can ve mana çubukları (can azalınca yanıp söner, alınan hasar beyaz iz bırakır); altında Güç, altın ve mühür parçası kutucukları.
