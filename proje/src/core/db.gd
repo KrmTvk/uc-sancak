@@ -7,7 +7,7 @@ const CY := W / 2.0
 const TOWN_R := 580.0
 const BAG := 24
 const HORSE := 2500
-const MAX_LV := 40
+const MAX_LV := 60
 
 const BANNERS := [
 	{"name": "Kor Sancağı", "col": "#ff7a3d", "dark": "#8a3210", "bonus": "+%10 saldırı", "atk": 1.1, "def": 1.0, "spd": 1.0},
@@ -60,14 +60,24 @@ const MOBS := {
 	"golgekam": {"name": "Gölge Kam", "hp": 2600, "atk": 24, "spd": 130, "xp": 400, "gold": [400, 650], "r": 26, "range": 46, "acd": 1.2, "body": "#1e1530"},
 	"kuleb": {"name": "Kule Efendisi", "hp": 2600, "atk": 22, "spd": 115, "xp": 450, "gold": [500, 800], "r": 34, "range": 62, "acd": 1.3, "body": "#3a2c4a"},
 	"ejder": {"name": "Kül Ejderi", "hp": 3000, "atk": 30, "spd": 120, "xp": 500, "gold": [600, 900], "r": 58, "range": 90, "acd": 1.4, "body": "#4a2c2c"},
+	"karakurt": {"name": "Kara Kurt", "hp": 200, "atk": 26, "spd": 200, "xp": 95, "gold": [24, 44], "r": 17, "range": 36, "acd": .9, "body": "#2a3448"},
+	"ayazdev": {"name": "Ayaz Devi", "hp": 420, "atk": 34, "spd": 95, "xp": 130, "gold": [30, 56], "r": 28, "range": 50, "acd": 1.7, "body": "#9fc8e8"},
+	"ayazkam": {"name": "Ayaz Kamı", "hp": 280, "atk": 30, "spd": 120, "xp": 115, "gold": [28, 50], "r": 16, "range": 36, "acd": 1.6, "body": "#5a7aa0", "ranged": true},
+	"buzgolem": {"name": "Buz Muhafızı", "hp": 520, "atk": 36, "spd": 80, "xp": 140, "gold": [32, 60], "r": 24, "range": 46, "acd": 1.8, "body": "#bfe6ff"},
+	"yelbegen": {"name": "Yelbegen", "hp": 4200, "atk": 40, "spd": 125, "xp": 800, "gold": [900, 1400], "r": 40, "range": 70, "acd": 1.4, "body": "#7da0c8"},
+	"tepegoz": {"name": "Tepegöz", "hp": 5200, "atk": 46, "spd": 115, "xp": 1000, "gold": [1200, 1800], "r": 44, "range": 80, "acd": 1.5, "body": "#8a4a3a"},
 }
 
-const TIER_MOBS := [["kurt", "domuz"], ["haydut", "golem", "kurt"], ["golge", "ayi", "golem"], ["kertenkele", "kordev", "cadi"]]
-const TIER_LV := [[1, 4], [5, 11], [12, 22], [22, 34]]
-const TIER_NAMES := ["Yeşil Ovalar", "Kurak Bozkır", "Kül Toprakları", "Kor Vadisi"]
-const TIER_COL := ["#a8e88a", "#ecd488", "#cdb0ff", "#ff8a4a"]
-const BOSS_T := ["akboru", "karabas", "golgekam", "ejder"]
-const BOSS_LV := [6, 13, 23, 36]
+const TIER_MOBS := [["kurt", "domuz"], ["haydut", "golem", "kurt"], ["golge", "ayi", "golem"], ["kertenkele", "kordev", "cadi"], ["karakurt", "ayazdev", "ayazkam", "buzgolem"]]
+const TIER_LV := [[1, 4], [5, 11], [12, 22], [22, 34], [34, 56]]
+const TIER_NAMES := ["Yeşil Ovalar", "Kurak Bozkır", "Kül Toprakları", "Kor Vadisi", "Ayaz Ufku"]
+const TIER_COL := ["#a8e88a", "#ecd488", "#cdb0ff", "#ff8a4a", "#9fd8ff"]
+const BOSS_T := ["akboru", "karabas", "golgekam", "ejder", "yelbegen"]
+const BOSS_LV := [6, 13, 23, 36, 50]
+## Dünya boss'u türü: oyuncunun seviyesine göre (her 9 seviyede bir sonraki)
+const WB_T := ["akboru", "karabas", "golgekam", "ejder", "yelbegen", "tepegoz"]
+## Yeni boss'lar eski boss'ların saldırı düzenini kullanır
+const BOSS_AI := {"yelbegen": "karabas", "tepegoz": "ejder"}
 
 # ---------- eşyalar ----------
 const RAR := [
@@ -76,7 +86,10 @@ const RAR := [
 	{"n": "Destansı", "c": "#c07bff", "m": 4.5, "b": 2, "v": 14},
 	{"n": "Efsanevi", "c": "#ff9a3d", "m": 10.0, "b": 3, "v": 60},
 ]
-const SLOTS := [{"k": "sil", "n": "Silah"}, {"k": "zir", "n": "Zırh"}, {"k": "kas", "n": "Kask"}, {"k": "tak", "n": "Takı"}]
+const SLOTS := [{"k": "sil", "n": "Silah"}, {"k": "zir", "n": "Zırh"}, {"k": "kas", "n": "Kask"}, {"k": "tak", "n": "Kolye"},
+	{"k": "eld", "n": "Eldiven"}, {"k": "ciz", "n": "Çizme"}, {"k": "yuz", "n": "Yüzük"}, {"k": "kup", "n": "Küpe"}]
+## Takım parçası olabilen yuvalar
+const SET_SLOTS := ["sil", "zir", "kas", "tak"]
 const BON := {
 	"atk": ["saldırı", 3, 10], "hp": ["can", 4, 12], "crit": ["kritik", 2, 7], "aspd": ["saldırı hızı", 3, 10],
 	"spd": ["hareket hızı", 3, 8], "ls": ["can çalma", 1, 4], "mp": ["mana", 5, 15], "xp": ["XP", 5, 15], "gold": ["altın", 10, 30],
@@ -86,6 +99,10 @@ const INAME := {
 	"zir": ["Deri Zırh", "Pullu Zırh", "Zincir Zırh", "Kaftan"],
 	"kas": ["Börk", "Miğfer", "Tolga", "Başlık"],
 	"tak": ["Muska", "Yüzük", "Kolye", "Tılsım"],
+	"eld": ["Deri Eldiven", "Zincir Eldiven", "Okçu Eldiveni", "Kaplan Pençesi"],
+	"ciz": ["Çarık", "Deri Çizme", "Süvari Çizmesi", "Kurt Postu Çizme"],
+	"yuz": ["Demir Halka", "Mühür Yüzük", "Taşlı Yüzük", "Ay Yüzüğü"],
+	"kup": ["Halka Küpe", "Altın Küpe", "Ay Küpe", "Damla Küpe"],
 }
 const IPRE := [[""], ["Sağlam", "Keskin", "Parlak"], ["Kadim", "Ayaz", "Kor"], ["Ejder", "Yıldız", "Mühür"]]
 
@@ -217,6 +234,7 @@ const ILBL := {"atkF": "saldırı", "hpF": "can", "def": "savunma"}
 # ---------- malzemeler ----------
 const MATS := {
 	"efsun": ["Efsun Taşı", "#7dffb0", 300], "kitap": ["Beceri Kitabı", "#f2c94c", 500], "musk": ["Koruma Muskası", "#ffe08a", 900], "yem": ["Pet Yemi", "#e8c890", 40],
+	"harita": ["Hazine Haritası", "#f2c94c", 600], "kudret": ["Kudret İksiri", "#ff8a6b", 400], "kalkan": ["Kalkan İksiri", "#8ab8ff", 400],
 	"kr_k": ["Kızıl Kristal", "#ff6b6b", 120], "kr_m": ["Mavi Kristal", "#58a6ff", 120], "kr_y": ["Yeşil Kristal", "#7dffb0", 120], "kr_p": ["Mor Kristal", "#c07bff", 120],
 	"demir": ["Demir Cevheri", "#9aa3ad", 20], "gumus": ["Gümüş Cevheri", "#d0d6de", 50], "altin": ["Altın Cevheri", "#f2c94c", 120],
 	"f_sazan": ["Sazan", "#c9b48a", 15], "f_alabalik": ["Alabalık", "#e08a8a", 35], "f_yayin": ["Yayın Balığı", "#8a9a7a", 80], "f_altin": ["Altın Sazan", "#ffd34d", 350],
@@ -245,9 +263,16 @@ const MQ := [
 	{"t": "Kor Vadisi'ne ayak bas", "k": "zone", "n": 3},
 	{"t": "Seviye 32 ol", "k": "lv", "n": 32},
 	{"t": "Kül Ejderi'ni (Lv.36) uyandır ve yen", "k": "boss", "b": "ejder"},
+	{"t": "Seviye 40 ol", "k": "lv", "n": 40},
+	{"t": "Haritanın uç köşelerindeki Ayaz Ufku'na ayak bas", "k": "zone", "n": 4},
+	{"t": "Seviye 46 ol", "k": "lv", "n": 46},
+	{"t": "Ayaz Ufku'nda Yelbegen'i (Lv.50) uyandır ve yen", "k": "boss", "b": "yelbegen"},
+	{"t": "Seviye 54 ol", "k": "lv", "n": 54},
+	{"t": "Dünya boss'u Tepegöz'ü yen (Lv.45+ doğar)", "k": "boss", "b": "tepegoz"},
 ]
 const MQR := [{"g": 100}, {"g": 150, "sh": 1}, {"g": 200}, {"g": 400, "it": 2}, {"g": 500}, {"g": 900, "it": 2, "sh": 2}, {"g": 800}, {"g": 1500},
-	{"g": 2500, "it": 3, "sh": 3}, {"g": 2000}, {"g": 3000, "sh": 2}, {"g": 5000, "it": 3, "sh": 5, "title": "Ejderavcı"}]
+	{"g": 2500, "it": 3, "sh": 3}, {"g": 2000}, {"g": 3000, "sh": 2}, {"g": 5000, "it": 3, "sh": 5, "title": "Ejderavcı"},
+	{"g": 6000}, {"g": 8000, "sh": 3}, {"g": 10000, "it": 3}, {"g": 15000, "it": 3, "sh": 5}, {"g": 18000}, {"g": 30000, "it": 3, "sh": 10}]
 
 ## Başarımlar: [kimlik, ad, açıklama, ölçüt, eşik, ödül]
 const ACH := [
@@ -262,6 +287,7 @@ const ACH := [
 	["lv10", "Usta Çırak", "Seviye 10 ol", "lv", 10, {"g": 300}],
 	["lv25", "Bozkır Kurdu", "Seviye 25 ol", "lv", 25, {"g": 2000}],
 	["lv40", "Efsane", "Seviye 40 ol", "lv", 40, {"g": 10000, "sh": 10}],
+	["lv60", "Ayaz Ufku Efendisi", "Seviye 60 ol", "lv", 60, {"g": 50000, "sh": 20}],
 	["up9", "Artı Dokuz", "Bir yuvayı +9 yap", "up", 9, {"g": 2000}],
 	["up12", "Kusursuz", "Bir yuvayı +12 yap", "up", 12, {"g": 10000, "sh": 5}],
 	["leg", "Efsanevi", "Efsanevi bir eşya tak", "leg", 1, {"g": 1000}],
@@ -304,7 +330,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.0"
+const VERSION := "7.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -352,9 +378,12 @@ const EVT_LIFE := 180.0
 
 ## Seviye yolu: her sınıfın belli seviyelerde açılan kalıcı bonusları
 const LVROAD := [
-	[[5, {"hpP": 5}], [10, {"atkP": 4}], [15, {"defP": 10}], [20, {"crit": 2}], [25, {"hpP": 6}], [30, {"aspd": 6}], [35, {"ls": 2}], [40, {"atkP": 8}]],
-	[[5, {"atkP": 4}], [10, {"crit": 2}], [15, {"aspd": 6}], [20, {"spd": 4}], [25, {"atkP": 6}], [30, {"crit": 3}], [35, {"skp": 8}], [40, {"atkP": 8}]],
-	[[5, {"mp": 8}], [10, {"skp": 6}], [15, {"hpP": 5}], [20, {"crit": 2}], [25, {"skp": 8}], [30, {"mp": 10}], [35, {"hpP": 6}], [40, {"skp": 10}]],
+	[[5, {"hpP": 5}], [10, {"atkP": 4}], [15, {"defP": 10}], [20, {"crit": 2}], [25, {"hpP": 6}], [30, {"aspd": 6}], [35, {"ls": 2}], [40, {"atkP": 8}],
+		[45, {"defP": 12}], [50, {"hpP": 8}], [55, {"crit": 3}], [60, {"atkP": 10, "hpP": 10}]],
+	[[5, {"atkP": 4}], [10, {"crit": 2}], [15, {"aspd": 6}], [20, {"spd": 4}], [25, {"atkP": 6}], [30, {"crit": 3}], [35, {"skp": 8}], [40, {"atkP": 8}],
+		[45, {"aspd": 8}], [50, {"crit": 3}], [55, {"skp": 10}], [60, {"atkP": 12, "crit": 2}]],
+	[[5, {"mp": 8}], [10, {"skp": 6}], [15, {"hpP": 5}], [20, {"crit": 2}], [25, {"skp": 8}], [30, {"mp": 10}], [35, {"hpP": 6}], [40, {"skp": 10}],
+		[45, {"defP": 10}], [50, {"skp": 10}], [55, {"hpP": 8}], [60, {"skp": 14, "mp": 10}]],
 ]
 
 ## Sınıf tanıtımı
@@ -398,8 +427,61 @@ const AV_DEF := {"r": 1, "boss": true, "stone": true, "wb": true, "strong": true
 ## Menü: kategorili düğme ızgarası [bölüm, [[ad, eylem, renk]]]
 const HUB := [
 	["Karakter", [["Durum", "mt:durum", "#ffd34d"], ["Beceriler", "mt:beceri", "#ff8a3d"], ["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"]]],
-	["Gelişim", [["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Günlük", "mt:gunluk", "#7dffb0"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"], ["Petler", "pets:1", "#e8c890"]]],
+	["Gelişim", [["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Üretim", "mt:uretim", "#f2c94c"], ["Binek", "mt:binek", "#c9a27a"], ["Petler", "pets:1", "#e8c890"],
+		["Günlük", "mt:gunluk", "#7dffb0"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"]]],
 	["Savaş", [["Oto Av", "mt:otoav", "#5dff8a"], ["Etkinlik", "mt:etkinlik", "#f2c94c"], ["Kanal", "mt:kanal", "#ff9a3d"], ["Harita", "mt:harita", "#a8e88a"]]],
 	["Sosyal", [["Klan", "mt:klan", "#b892ff"], ["Ayarlar", "mt:ayar", "#cfc8d8"]]],
 ]
 const SET_TABS := [["ses", "Ses"], ["goruntu", "Görüntü"], ["ekran", "Ekran"], ["kontrol", "Kontroller"], ["genel", "Genel"]]
+
+# ---------- 7.1 ----------
+## Seçilebilir ikinci beceriler: [sınıf][yuva]. Aynı yuvadaki ana beceriyle aynı geliştirme seviyesini kullanır.
+const SK_ALT := [
+	[{"id": "akinci0b", "n": "Yer Sarsıntısı", "mp": 14, "cd": 5.0, "lv": 15, "ic": "i_quake", "el": "ice", "d": "Kılıcı yere vurur: önündekileri sarsar ve yavaşlatır"},
+		{"id": "akinci1b", "n": "Alev Kılıcı", "mp": 26, "cd": 12.0, "lv": 20, "ic": "i_flameblade", "el": "fire", "d": "8 sn saldırıların yakar ve %25 sert vurur"},
+		{"id": "akinci2b", "n": "Savaş Narası", "mp": 30, "cd": 20.0, "lv": 25, "ic": "i_shout", "el": "", "d": "10 sn saldırı +%20, can çalma +%4"}],
+	[{"id": "yayci0b", "n": "Delici Ok", "mp": 12, "cd": 3.5, "lv": 15, "ic": "i_pierce", "el": "shock", "d": "Hattaki bütün düşmanları delip geçen ağır ok"},
+		{"id": "yayci1b", "n": "Ateş Yağmuru", "mp": 26, "cd": 9.0, "lv": 20, "ic": "i_firerain", "el": "fire", "d": "Seçilen alana yanan oklar yağdırır"},
+		{"id": "yayci2b", "n": "Buz Kapanı", "mp": 24, "cd": 14.0, "lv": 25, "ic": "i_trap", "el": "ice", "d": "Ayağının dibine buz kapanı kurar; girenler donar"}],
+	[{"id": "simya0b", "n": "Yıldırım Çarpması", "mp": 14, "cd": 4.0, "lv": 15, "ic": "i_bolt", "el": "shock", "d": "Hedefe gökten yıldırım indirir, yakındakilere sıçrar"},
+		{"id": "simya1b", "n": "Zehir Bulutu", "mp": 26, "cd": 10.0, "lv": 20, "ic": "i_poison", "el": "poison", "d": "Bulunduğu yerde zehirli bulut bırakır"},
+		{"id": "simya2b", "n": "Mana Kalkanı", "mp": 20, "cd": 22.0, "lv": 25, "ic": "i_manashield", "el": "", "d": "10 sn aldığın hasarın yarısını mana karşılar"}],
+]
+
+## Üretim tarifleri: [kimlik, ad, açıklama, {malzeme: adet}, altın, çıktı]
+## Çıktı: {"hp": n} iksir, {"mat": [k, n]} malzeme, {"it": r} seçilen yuvaya o nadirlikte eşya
+const RECIPES := [
+	["hp", "5 Kırmızı İksir", "Sazanlardan can iksiri", {"f_sazan": 3}, 60, {"hp": 5}],
+	["mp", "5 Mavi İksir", "Alabalıktan mana iksiri", {"f_alabalik": 2}, 60, {"mp": 5}],
+	["yem", "10 Pet Yemi", "Balık artıklarından yem", {"f_sazan": 2, "f_alabalik": 1}, 40, {"mat": ["yem", 10]}],
+	["kudret", "Kudret İksiri", "10 dk saldırı +%15", {"f_yayin": 1, "altin": 1}, 300, {"mat": ["kudret", 1]}],
+	["kalkan", "Kalkan İksiri", "10 dk zırh +%25", {"demir": 3, "gumus": 1}, 300, {"mat": ["kalkan", 1]}],
+	["efsun", "Efsun Taşı", "Eşyanın ek özelliklerini yeniler", {"demir": 4, "gumus": 2}, 400, {"mat": ["efsun", 1]}],
+	["harita", "Hazine Haritası", "Define avına çıkarır", {"gumus": 2, "f_altin": 1}, 500, {"mat": ["harita", 1]}],
+	["musk", "Koruma Muskası", "Basmada eşyayı bir kez yanmaktan korur", {"altin": 3, "efsun": 1}, 3000, {"mat": ["musk", 1]}],
+	["usta", "Usta İşi Eşya", "Seçtiğin yuvaya Destansı eşya (seviyende)", {"gumus": 4, "altin": 2, "efsun": 1}, 5000, {"it": 2}],
+	["efs", "Efsanevi Eşya", "Seçtiğin yuvaya Efsanevi eşya (seviyende)", {"altin": 8, "efsun": 3, "f_altin": 2}, 40000, {"it": 3}],
+]
+const ELX_T := 600.0
+
+## Binek: seviye başına hız ve can; [seviye, altın, yem]
+const MOUNT_MAX := 10
+const MOUNT_SPD := .04
+const MOUNT_HP := 1.5
+static func mount_cost(lv: int) -> Array:
+	return [1500 * lv * lv, 5 * lv]
+
+## İlk adımlar: [ad, açıklama, ölçüt, ödül altın]
+const TUT := [
+	["İlk eşya", "Çantadan bir eşya giy (Çanta > eşyaya dokun > Giy)", "eq", 300],
+	["Demirci", "Demircide bir eşyayı +1 yap", "enh", 500],
+	["Oto Av", "Oto Av'ı aç (sağ alttaki OTO düğmesi)", "auto", 400],
+	["Petini besle", "Menü > Petler'den petine yem ver", "feed", 500],
+	["Koleksiyon", "Bir eşyayı koleksiyon kitabına ekle", "book", 800],
+	["Beceri", "Menü > Beceriler'den bir beceri geliştir", "skill", 800],
+	["Yolculuk", "Menü > Harita'dan bir yere Git ile yürü", "goto", 600],
+	["Üretim", "Menü > Üretim'den bir şey üret", "craft", 1000],
+]
+
+## Define: kazınca çıkanlar (kademeye göre)
+const DEF_GOLD := 600

@@ -552,6 +552,105 @@ func _init() -> void:
 	sim.to_start()
 	sim.start_game(sv7.p, sv7)
 	check("save 7.0", int(sim.P.kanal) == 2 and sim.P.book.size() >= 2 and sim.P.kt.has("kurt") and sim.P.aset is Dictionary)
+	# ---------- 7.1 ----------
+	sim.to_start()
+	sim.start_game(back.p, back)
+	P = sim.P
+	P.ivt = 999.0
+	# yeni yuvalar
+	var c_gl: Dictionary = sim.mk_item_for("eld", 20, 1, P.cls, P.race)
+	var c_bt: Dictionary = sim.mk_item_for("ciz", 20, 1, P.cls, P.race)
+	var c_rg: Dictionary = sim.mk_item_for("yuz", 20, 2, P.cls, P.race)
+	check("new slot items", c_gl.base > 0 and c_bt.def > 0 and not c_rg.has("base") and not c_rg.has("set"), [c_gl, c_rg])
+	P.lv = 25
+	P.st = sim.stats()
+	var c_a0: float = sim.stats().atk
+	P.inv.append(c_gl)
+	sim.act("eq:" + c_gl.id)
+	check("glove atk", P.eq.has("eld") and sim.stats().atk > c_a0)
+	# bölge 5 ve seviye 60
+	check("tier4 far", sim.world.tier_at(150, 150) == 4 and sim.world.tier_at(DB.CX, DB.CY) == 0, sim.world.tier_at(150, 150))
+	check("xp curve 60", U.xp_need(50) > int(40.0 * pow(50, 1.6) * 1.7) and DB.MAX_LV == 60)
+	var ybm: Dictionary = sim.mk_mob("yelbegen", P.x + 3000, P.y, 50, {"boss": true})
+	check("new boss", ybm.maxHp > 0 and DB.BOSS_AI.get("yelbegen") == "karabas")
+	ybm.dead = true
+	# beceri seçimi
+	P.lv = 30
+	P.cls = 2
+	P.st = sim.stats()
+	var c_rr: Dictionary = sim.act("skpick:0:1")
+	check("skill pick", sim.skv(0) == 1 and String(sim.skd(0).id) == "simya0b", c_rr)
+	sim.act("skset:1")
+	check("skill set 2", sim.skv(0) == 0)
+	sim.act("skset:0")
+	P.mp = 999
+	P.skCd = [0.0, 0.0, 0.0]
+	var c_mm: Dictionary = sim.mk_mob("golem", P.x + 100, P.y, 30)
+	c_mm.maxHp = 100000
+	c_mm.hp = 100000
+	sim.use_skill(0)
+	check("alt skill bolt", c_mm.hp < 100000 and float(c_mm.get("shk", 0.0)) > 0, c_mm.hp)
+	c_mm.dead = true
+	sim.act("skpick:2:1")
+	P.skCd = [0.0, 0.0, 0.0]
+	sim.use_skill(2)
+	var msh_mp0: float = P.mp
+	var msh_hp0: float = P.hp
+	P.ivt = 0.0
+	P.x = DB.CX + 1500
+	P.y = DB.CY
+	P.dash = null
+	sim.hurt_p(100)
+	check("mana shield", P.mp < msh_mp0 and msh_hp0 - P.hp < 100 * P.st.dr, [msh_mp0 - P.mp, msh_hp0 - P.hp])
+	P.ivt = 999.0
+	# üretim
+	P.mat["f_sazan"] = 3
+	var c_hpp: int = P.hpPot
+	var c_r: Dictionary = sim.act("craft:hp")
+	check("craft potions", P.hpPot == c_hpp + 5 and not P.mat.has("f_sazan"), c_r)
+	P.mat["gumus"] = 4
+	P.mat["altin"] = 2
+	P.mat["efsun"] = 1
+	P.gold += 10000
+	var c_n0: int = P.inv.size()
+	c_r = sim.act("craft:usta:kup")
+	check("craft item", P.inv.size() == c_n0 + 1 and P.inv[-1].slot == "kup" and int(P.inv[-1].r) == 2, c_r)
+	P.mat["kudret"] = 1
+	var c_ak: float = sim.stats().atk
+	sim.act("use:kudret")
+	check("elixir", sim.stats().atk > c_ak * 1.1 and P.ebuf.has("kudret"))
+	# define
+	P.mat["harita"] = 1
+	P.x = DB.CX + 900
+	P.y = DB.CY
+	sim.act("use:harita")
+	check("define start", P.dfn != null and not P.mat.has("harita"))
+	P.x = P.dfn.x
+	P.y = P.dfn.y
+	P.dfn.g = true
+	var c_dr0: int = sim.drops.size()
+	sim.apply_cmd({"c": "action"})
+	check("define dig", P.dfn == null and sim.drops.size() > c_dr0 + 3, sim.drops.size() - c_dr0)
+	# binek
+	P.horse = true
+	P.gold += 100000
+	P.mat["yem"] = 50
+	var c_hpm: int = sim.stats().maxHp
+	sim.act("mountup")
+	check("mount up", int(P.mount_lv) == 1 and sim.mount_mul() > 1.5 and sim.stats().maxHp > c_hpm)
+	# ilk adımlar
+	P.tut = 0
+	P.tutf = {}
+	var c_tg0: int = P.gold
+	sim.tut_flag("eq")
+	sim.tut_flag("auto")
+	check("tutorial", int(P.tut) == 1 and P.gold > c_tg0, P.tut)
+	sim.tut_flag("enh")
+	check("tutorial order", int(P.tut) == 3, P.tut)
+	var sv71 := sim.save_dict()
+	sim.to_start()
+	sim.start_game(sv71.p, sv71)
+	check("save 7.1", int(sim.P.mount_lv) == 1 and int(sim.P.tut) == 3 and sim.P.eq.has("eld"))
 	# uzun çalışma
 	sim.to_start()
 	sim.start_game(back.p, back)

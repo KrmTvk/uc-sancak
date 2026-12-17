@@ -51,6 +51,12 @@ vec3 ember(vec3 c, float k) {
 	return mix(c, vec3(g * 0.78, g * 0.52, g * 0.46), k);
 }
 
+// Ayaz Ufku: karlı, buzlu soğuk tonlar
+vec3 frost(vec3 c) {
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	return vec3(g * 0.85 + 0.34, g * 0.92 + 0.38, g * 0.98 + 0.46);
+}
+
 void fragment() {
 	vec2 p = wp;
 	ivec2 dsz = textureSize(data, 0) - ivec2(1);
@@ -67,6 +73,7 @@ void fragment() {
 	int b01 = int(d01.r * 255.0 + 0.5);
 	int b11 = int(d11.r * 255.0 + 0.5);
 	float tier = mix(mix(d00.g, d10.g, f.x), mix(d01.g, d11.g, f.x), f.y) * 3.0;
+	float ice = 1.0 - mix(mix(d00.a, d10.a, f.x), mix(d01.a, d11.a, f.x), f.y);
 	int h = hsh(c);
 	// boşluk (harita dışı)
 	int vm = mask_of(b00, b10, b01, b11, 64);
@@ -76,6 +83,7 @@ void fragment() {
 	float k3 = smoothstep(2.3, 2.9, tier);
 	col = ash(col, k2 * 0.8);
 	col = ember(col, k3) * mix(1.0, 0.82, k3);
+	col = mix(col, frost(col), ice);
 	// kavruk toprak
 	col = over(col, layer(1, mask_of(b00, b10, b01, b11, 2), h, px));
 	// çimen: yaz ve güz karoları bölgeye göre karışır
@@ -87,6 +95,7 @@ void fragment() {
 		vec4 g = mix(gs, ga, k1);
 		g.rgb = ash(g.rgb, k2 * 0.85);
 		g.rgb = ember(g.rgb, k3) * mix(1.0, 0.75, k3);
+		g.rgb = mix(g.rgb, frost(g.rgb), ice);
 		col = over(col, g);
 	}
 	// meydan taşı

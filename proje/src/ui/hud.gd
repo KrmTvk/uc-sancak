@@ -99,7 +99,7 @@ var chat_in: LineEdit
 func build(s: Sim, v: GameView) -> void:
 	sim = s
 	view = v
-	for k in ["sil", "zir", "kas", "tak", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya", "i_paw", "i_chat", "i_horse", "i_door"]:
+	for k in ["sil", "zir", "kas", "tak", "eld", "ciz", "yuz", "kup", "i_mount", "bag", "menu", "snd", "mute", "akinci", "yayci", "simya", "i_paw", "i_chat", "i_horse", "i_door"]:
 		icons[k] = load("res://assets/ui/%s.svg" % k)
 	_theme()
 	root = Control.new()
@@ -649,6 +649,12 @@ func update_hud() -> void:
 		txt += "\n[color=#5dff8a][font_size=12]Oto Av · " + (sim.auto_st if sim.auto_st != "" else "açık") + " · " + str(int(sim.auto_ss.k)) + " kesim[/font_size][/color]"
 	if sim.go != null:
 		txt += "\n[color=#a8e88a][font_size=12]Yürüyor: " + String(sim.go.n) + "[/font_size][/color]"
+	var D = sim.P.get("dfn")
+	if D != null:
+		txt += "\n[color=#ffe27a][font_size=12]Define: altın oku izle · " + str(int(U.hyp(float(D.x) - sim.P.x, float(D.y) - sim.P.y) / 10)) + " m[/font_size][/color]"
+	var tt: String = sim.tut_text()
+	if tt != "":
+		txt += "\n[color=#7dd3ff][font_size=11]" + Panels.esc(tt) + "[/font_size][/color]"
 	if quest_lbl.text != txt:
 		quest_lbl.text = txt
 		quest_box.reset_size()
@@ -1066,7 +1072,10 @@ func _part(p: Dictionary, w: float) -> Control:
 			g.add_child(_tile(e.it, e.a, e.sel))
 		return g
 	if p.has("eqrow"):
-		var h = HBoxContainer.new()
+		var h = GridContainer.new()
+		h.columns = clampi(int((w + 4) / 64), 4, 8)
+		h.add_theme_constant_override("h_separation", 8)
+		h.add_theme_constant_override("v_separation", 4)
 		for e in p.eqrow:
 			var v = VBoxContainer.new()
 			v.add_theme_constant_override("separation", 2)

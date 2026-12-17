@@ -110,6 +110,13 @@ func _xbon(p: Dictionary, g: Dictionary) -> void:
 			g[bk] += b[bk]
 	if evt_on("drop"):
 		g.luck += 10
+	g.hpP += DB.MOUNT_HP * int(p.get("mount_lv", 0))
+	var eb = p.get("ebuf")
+	if eb is Dictionary:
+		if float(eb.get("kudret", 0.0)) > 0:
+			g.atkP += 15
+		if float(eb.get("kalkan", 0.0)) > 0:
+			g.defP += 25
 
 ## Nadirlik şansı: kitaptaki "nadir eşya bulma" bonusu üst nadirliklerin payını büyütür.
 func roll_r(w: Array) -> int:
@@ -164,7 +171,7 @@ func book_entries(page: String) -> Array:
 				for w in DB.WPN[c * 2 + race]:
 					out.append(["s:" + w[1], w[1], "sil", w[0]])
 		"ekip":
-			for s in ["zir", "kas", "tak"]:
+			for s in ["zir", "kas", "tak", "eld", "ciz", "yuz", "kup"]:
 				for n in DB.INAME[s]:
 					out.append(["e:" + s + ":" + n, n, s, ""])
 		"set":
@@ -231,6 +238,7 @@ func book_add(id: String) -> Dictionary:
 	P.inv.remove_at(i)
 	beep(880, .2, "triangle", .05, 300)
 	book_check()
+	tut_flag("book")
 	return _ok(iname(it) + " kitaba eklendi: +" + str(gain) + " puan")
 
 ## Çantadaki uygun Normal ve Nadir eşyaların hepsini ekler (takılılar hariç).
@@ -332,6 +340,7 @@ var go = null   # {"x", "y", "n"}
 
 func goto(x: float, y: float, n: String) -> void:
 	go = {"x": x, "y": y, "n": n}
+	tut_flag("goto")
 	toast(n + " yolunda", "#a8e88a")
 
 func upd_go() -> void:
@@ -447,3 +456,218 @@ func sort_bag() -> Dictionary:
 			return int(a.get("p", 0)) > int(b.get("p", 0))
 		return int(a.il) > int(b.il))
 	return _ok("Çanta sıralandı")
+
+# ---------- beceri seçimi ----------
+func sk_pick(i: int, k: int) -> Dictionary:
+	i = clampi(i, 0, 2)
+	k = clampi(k, 0, 1)
+	if k == 1 and P.lv < int(DB.SK_ALT[P.cls][i].lv):
+		return _bad(DB.SK_ALT[P.cls][i].n + " Lv." + str(DB.SK_ALT[P.cls][i].lv) + "'de açılır")
+	if not (P.get("sk_pick") is Array) or P.sk_pick.size() < 2:
+		P["sk_pick"] = [[0, 0, 0], [0, 0, 0]]
+	P.sk_pick[clampi(int(P.get("sk_set", 0)), 0, 1)][i] = k
+	P.skCd[i] = maxf(P.skCd[i], 1.0)
+	var d: Dictionary = skd(i)
+	return _ok(String(d.n) + " seçildi")
+
+func sk_set(s: int) -> Dictionary:
+	P["sk_set"] = clampi(s, 0, 1)
+	return _ok("Beceri seti " + str(P.sk_set + 1))
+
+# ---------- üretim ----------
+static func recipe(id: String) -> Array:
+	for r in DB.RECIPES:
+		if r[0] == id:
+			return r
+	return []
+
+func can_craft(r: Array) -> bool:
+	if P.gold < int(r[4]):
+		return false
+	for k in r[3]:
+		if int(P.mat.get(k, 0)) < int(r[3][k]):
+			return false
+	return true
+
+func craft(id: String, slot := "") -> Dictionary:
+	var r: Array = recipe(id)
+	if r.is_empty():
+		return {}
+	if not can_craft(r):
+		return _bad("Malzeme ya da altın yetmiyor")
+	var out: Dictionary = r[5]
+	if out.has("it"):
+		if P.inv.size() >= DB.BAG:
+			return _bad("Çanta dolu")
+		var ok := false
+		for s in DB.SLOTS:
+			if s.k == slot:
+				ok = true
+		if not ok:
+			slot = U.pick(DB.SLOTS).k
+	P.gold -= int(r[4])
+	for k in r[3]:
+		P.mat[k] = int(P.mat.get(k, 0)) - int(r[3][k])
+		if P.mat[k] <= 0:
+			P.mat.erase(k)
+	var msg := String(r[1]) + " üretildi"
+	if out.has("hp"):
+		P.hpPot += int(out.hp)
+	elif out.has("mp"):
+		P.mpPot += int(out.mp)
+	elif out.has("mat"):
+		add_mat(String(out.mat[0]), int(out.mat[1]))
+	elif out.has("it"):
+		var it: Dictionary = mk_item(slot, P.lv, int(out.it), P.cls)
+		P.inv.append(it)
+		ev("bag_new", {})
+		msg = iname(it) + " üretildi"
+	P["crafted"] = int(P.get("crafted", 0)) + 1
+	tut_flag("craft")
+	beep(660, .25, "triangle", .05, 300)
+	fx("ring", P.x, P.y, {"life": .5, "R": 60, "col": "#f2c94c"})
+	return _ok(msg)
+
+## İksir kullan: Kudret ve Kalkan iksiri 10 dakika
+func use_elx(k: String) -> Dictionary:
+	if not k in ["kudret", "kalkan"] or int(P.mat.get(k, 0)) <= 0:
+		return {}
+	P.mat[k] -= 1
+	if P.mat[k] <= 0:
+		P.mat.erase(k)
+	if not (P.get("ebuf") is Dictionary):
+		P["ebuf"] = {}
+	P.ebuf[k] = DB.ELX_T
+	P.st = stats()
+	beep(784, .3, "sine", .05, 300)
+	return _ok(DB.MATS[k][0] + " içildi: 10 dakika")
+
+# ---------- define avı ----------
+func define_start() -> Dictionary:
+	if int(P.mat.get("harita", 0)) <= 0:
+		return _bad("Hazine Haritan yok")
+	if P.get("dfn") != null:
+		return _bad("Zaten bir definenin peşindesin: altın oku takip et")
+	var px: float = P.x
+	var py: float = P.y
+	for k in 60:
+		var a := U.rnd(0, TAU)
+		var d := U.rnd(700, 1400)
+		var tx: float = px + cos(a) * d
+		var ty: float = py + sin(a) * d
+		if tx < 200 or ty < 200 or tx > W - 200 or ty > W - 200 or world.near_town(tx, ty, 300) or world.in_lake(tx, ty, 60) or world.in_lava(tx, ty, 60):
+			continue
+		P.mat.harita -= 1
+		if P.mat.harita <= 0:
+			P.mat.erase("harita")
+		P["dfn"] = {"x": tx, "y": ty, "g": false, "t": world.tier_at(tx, ty)}
+		toast("Hazine haritası açıldı! Altın ok defineyi gösteriyor", "#f2c94c")
+		log_("Define " + DB.TIER_NAMES[clampi(int(P.dfn.t), 0, 4)] + "'nda. Yanına gidip Kaz'a dokun.", "#f2c94c")
+		return {"close": true}
+	return _bad("Burada harita okunmuyor, biraz yürü ve yeniden dene")
+
+func define_near() -> bool:
+	var D = P.get("dfn")
+	return D != null and U.hyp(float(D.x) - P.x, float(D.y) - P.y) < 70
+
+func define_dig() -> Dictionary:
+	var D = P.get("dfn")
+	if D == null or not define_near():
+		return {}
+	for m in mobs:
+		if m.get("dfg", false) and not m.dead:
+			return _bad("Önce define bekçilerini yen")
+	if not bool(D.g) and randf() < .55:
+		D.g = true
+		var tr: int = clampi(int(D.t), 0, 4)
+		var L: Array = DB.TIER_LV[tr]
+		var lv: int = clampi(maxi(P.lv, L[0]), L[0], L[1] + 4)
+		for i in 3:
+			var a := U.rnd(0, TAU)
+			mk_mob(U.pick(DB.TIER_MOBS[tr]), D.x + cos(a) * 90, D.y + sin(a) * 90, lv, {"dfg": true, "state": "chase", "name": "Define Bekçisi"})
+		toast("Define bekçileri uyandı!", "#ff8a6b")
+		shake(.3)
+		return {}
+	var g: int = int(round(DB.DEF_GOLD * (1.0 + P.lv * .25) * rw_mul("gold")))
+	for i in 5:
+		drop(D.x, D.y, "gold", g / 5)
+	drop(D.x, D.y, "item", roll_item(P.lv, 2))
+	if randf() < .5:
+		drop(D.x, D.y, "item", roll_item(P.lv, 2 if randf() < .8 else 3))
+	drop(D.x, D.y, "mat", "efsun")
+	drop(D.x, D.y, "shard", 1)
+	if randf() < .3:
+		drop(D.x, D.y, "mat", "musk")
+	if randf() < .15:
+		drop(D.x, D.y, "pet", roll_pet(1))
+	if randf() < .25:
+		drop(D.x, D.y, "mat", "harita")
+	P["dfn"] = null
+	P["dfk"] = int(P.get("dfk", 0)) + 1
+	burst(D.x, D.y, "#f2c94c", 40, 260, 4)
+	fx("boom", D.x, D.y, {"life": .5, "R": 90, "col": "#ffd34d"})
+	toast("Define bulundu!", "#ffd34d")
+	beep(988, .5, "triangle", .06, 600)
+	return {}
+
+func cur_action():
+	var ca = super()
+	if ca == null and P != null and started and dg == null and define_near():
+		return {"l": "Defineyi kaz", "a": "dig", "hot": true}
+	return ca
+
+# ---------- binek ----------
+func mount_up() -> Dictionary:
+	if not P.horse:
+		return _bad("Önce bir binek kurt al")
+	var lv: int = int(P.get("mount_lv", 0))
+	if lv >= DB.MOUNT_MAX:
+		return _bad("Binek en üst seviyede")
+	var c: Array = DB.mount_cost(lv + 1)
+	if P.gold < int(c[0]) or int(P.mat.get("yem", 0)) < int(c[1]):
+		return _bad("Altın ya da Pet Yemi yetmiyor")
+	P.gold -= int(c[0])
+	P.mat.yem -= int(c[1])
+	if P.mat.yem <= 0:
+		P.mat.erase("yem")
+	P["mount_lv"] = lv + 1
+	P.st = stats()
+	beep(659, .35, "triangle", .05, 400)
+	return _ok("Binek seviye " + str(lv + 1) + ": hız +%" + str(int(round(DB.MOUNT_SPD * (lv + 1) * 100))) + ", can +%" + str(snappedf(DB.MOUNT_HP * (lv + 1), .1)))
+
+func mount_mul() -> float:
+	return 1.5 + DB.MOUNT_SPD * int(P.get("mount_lv", 0)) if P != null else 1.5
+
+# ---------- ilk adımlar ----------
+func tut_flag(k: String) -> void:
+	if P == null or int(P.get("tut", 0)) >= DB.TUT.size():
+		return
+	if not (P.get("tutf") is Dictionary):
+		P["tutf"] = {}
+	P.tutf[k] = true
+	var i: int = int(P.get("tut", 0))
+	while i < DB.TUT.size() and P.tutf.has(DB.TUT[i][2]):
+		var e: Array = DB.TUT[i]
+		P.gold += int(e[3])
+		toast("İlk Adımlar: " + e[0] + " tamam! +" + U.fmt(int(e[3])) + " altın", "#7dd3ff")
+		i += 1
+		if i >= DB.TUT.size():
+			add_mat("musk", 1)
+			log_("İlk Adımlar bitti: Koruma Muskası kazandın", "#7dd3ff")
+	P["tut"] = i
+
+func tut_text() -> String:
+	var i: int = int(P.get("tut", 0)) if P != null else 99
+	if i >= DB.TUT.size():
+		return ""
+	return "İlk Adımlar " + str(i + 1) + "/" + str(DB.TUT.size()) + ": " + DB.TUT[i][1]
+
+# ---------- 7.1 zamanlayıcıları ----------
+func upd_x(dt: float) -> void:
+	var eb = P.get("ebuf")
+	if eb is Dictionary and not eb.is_empty():
+		for k in eb.keys():
+			eb[k] -= dt
+			if eb[k] <= 0:
+				eb.erase(k)
+				log_(DB.MATS[k][0] + " etkisi bitti")

@@ -2,6 +2,16 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.1
+
+- **8 ekipman yuvası**: Silah, Zırh, Kask, Kolye'ye Eldiven (saldırı), Çizme (can ve savunma), Yüzük ve Küpe (ek özellik) eklendi. Hepsi düşer, basılır, koleksiyona girer.
+- **Seviye sınırı 60** ve 5. bölge **Ayaz Ufku** (haritanın uç köşeleri, Lv.34-56): buzlu zemin, Kara Kurt, Ayaz Devi, Ayaz Kamı, Buz Muhafızı. Bölge boss'u **Yelbegen** (Lv.50); Lv.45'ten sonra dünya boss'u **Tepegöz**. Ana hikâyeye 6 yeni adım, seviye yoluna 45-60 basamakları. 40'tan sonra seviye atlamak daha uzun sürer.
+- **Beceri seçimi**: her yuvada ikinci bir beceri (Lv.15, 20, 25): Yer Sarsıntısı, Alev Kılıcı, Savaş Narası; Delici Ok, Ateş Yağmuru, Buz Kapanı; Yıldırım Çarpması, Zehir Bulutu, Mana Kalkanı. İki beceri seti arasında geçiş.
+- **Üretim**: balık, cevher ve taşlardan iksir, Pet Yemi, Kudret ve Kalkan iksiri (10 dk), Efsun Taşı, Hazine Haritası, Koruma Muskası, seçtiğin yuvaya Destansı ya da Efsanevi eşya.
+- **Define avı**: Hazine Haritası'nı kullan, altın oku takip et, Kaz'a dokun. Bazen define bekçileri çıkar.
+- **Binek geliştirme**: 10 seviye; her seviye binince hız ve kalıcı can verir.
+- **İlk Adımlar**: yeni başlayanlara 8 adımlık ödüllü tanıtım (görev kutusunda).
+
 ## Sürüm 7.0
 
 - **Ekran yönü**: Ayarlar > Ekran > Dikey / Yatay / Otomatik. Varsayılan dikey. Telefon istenen yönde değilse (ör. ekran döndürme kilidi açık değilse) oyun ekranın içinde 90° çevrilir; dokunuşlar da buna göre çevrilir. Yatayda menü çubuğu ortada, sohbet ve görev kutusu yanlarda.

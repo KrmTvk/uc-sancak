@@ -6,7 +6,30 @@ var _gate_msg_t := -99.0
 const COMBO_ANIM := {"akinci": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Slice_Horizontal", "1H_Melee_Attack_Jump_Chop"],
 	"yayci": ["2H_Ranged_Shoot", "2H_Ranged_Shoot", "2H_Ranged_Shooting"], "simya": ["Spellcast_Shoot", "Spellcast_Shoot", "Spellcast_Long"]}
 const SKILL_ANIM := {"akinci0": "1H_Melee_Attack_Chop", "akinci1": "2H_Melee_Attack_Spin", "akinci2": "Cheer", "yayci0": "2H_Ranged_Shoot",
-	"yayci1": "2H_Ranged_Shoot", "yayci2": "Cheer", "simya0": "Throw", "simya1": "Spellcast_Shoot", "simya2": "Spellcast_Shoot"}
+	"yayci1": "2H_Ranged_Shoot", "yayci2": "Cheer", "simya0": "Throw", "simya1": "Spellcast_Shoot", "simya2": "Spellcast_Shoot",
+	"akinci0b": "1H_Melee_Attack_Chop", "akinci1b": "Cheer", "akinci2b": "Cheer", "yayci0b": "2H_Ranged_Shoot", "yayci1b": "2H_Ranged_Shoot",
+	"yayci2b": "Cheer", "simya0b": "Spellcast_Shoot", "simya1b": "Spellcast_Shoot", "simya2b": "Spellcast_Shoot"}
+const DEF_SK := ["akinci2", "simya2", "simya2b"]
+
+## Yuvadaki etkin becerinin çeşidi: 0 ana, 1 ikinci (seviyesi yetiyorsa)
+func skv(i: int) -> int:
+	if P == null:
+		return 0
+	var sets = P.get("sk_pick", [[0, 0, 0], [0, 0, 0]])
+	var v: int = int(sets[clampi(int(P.get("sk_set", 0)), 0, 1)][i])
+	if v == 1 and P.lv < int(DB.SK_ALT[P.cls][i].lv):
+		return 0
+	return v
+
+## Yuvadaki etkin becerinin bilgisi (ad, mana, bekleme, seviye, kimlik, simge)
+func skd(i: int) -> Dictionary:
+	var c: Dictionary = DB.CLASSES[P.cls]
+	if skv(i) == 1:
+		return DB.SK_ALT[P.cls][i]
+	var b: Dictionary = c.sk[i].duplicate()
+	b["id"] = c.id + str(i)
+	b["el"] = DB.SK_EL[P.cls][i]
+	return b
 
 # ---------- oyuncu eylemleri ----------
 func shoot(a: float, mult: float, pierce: int, el := "") -> void:
@@ -51,7 +74,8 @@ func attack() -> void:
 			if d > rng + e.r:
 				continue
 			if U.ang_diff(atan2(e.y - P.y, e.x - P.x), aim) < (1.25 if cb < 3 else 1.6) or d < e.r + 12:
-				hurt(e, cm, {"kb": 320 if cb == 3 else 120, "heavy": cb == 3})
+				var fl: bool = float(P.buffs.get("flame", 0.0)) > 0
+				hurt(e, cm * (1.25 if fl else 1.0), {"kb": 320 if cb == 3 else 120, "heavy": cb == 3, "el": "fire" if fl else ""})
 		beep(0, .12, "noise", .022)
 		beep(200, .06, "sawtooth", .025, -60)
 		if cb == 3:
@@ -72,7 +96,7 @@ func use_skill(i: int) -> void:
 	if P == null or P.dead > 0 or paused:
 		return
 	var c: Dictionary = DB.CLASSES[P.cls]
-	var sk: Dictionary = c.sk[i]
+	var sk: Dictionary = skd(i)
 	if P.lv < sk.lv:
 		log_(sk.n + ", " + str(sk.lv) + ". seviyede açılır")
 		return
@@ -99,8 +123,8 @@ func use_skill(i: int) -> void:
 			P.face = aim
 	var fxx = cos(aim)
 	var fyy = sin(aim)
-	var id: String = c.id + str(i)
-	P.fa = SKILL_ANIM[id]
+	var id: String = String(sk.id)
+	P.fa = SKILL_ANIM.get(id, "Cheer")
 	P.faS = t
 	match id:
 		"akinci0":
@@ -151,6 +175,62 @@ func use_skill(i: int) -> void:
 			P.healPw = pw
 			fx("ring", P.x, P.y, {"life": .6, "R": 80, "col": "#7dffb0"})
 			beep(520, .4, "sine", .04, 300)
+		# ---------- ikinci beceriler ----------
+		"akinci0b":
+			for e in foes():
+				var d = U.hyp(e.x - P.x, e.y - P.y)
+				if d < 175 + e.r and (U.ang_diff(atan2(e.y - P.y, e.x - P.x), aim) < .95 or d < e.r + 20):
+					hurt(e, 1.9 * pw, {"kb": 160, "slow": 2.0, "el": "ice", "heavy": true})
+			fx("shock", P.x + fxx * 80, P.y + fyy * 80, {"life": .5, "R": 150})
+			shake(.25)
+			beep(90, .35, "sawtooth", .06, -30)
+		"akinci1b":
+			P.buffs["flame"] = 8 * du
+			fx("ring", P.x, P.y, {"life": .5, "R": 70, "col": "#ff8a3d"})
+			log_("Alev Kılıcı: saldırıların yakıyor")
+			beep(300, .3, "sawtooth", .04, 300)
+		"akinci2b":
+			P.buffs["rage"] = 10 * du
+			fx("ring", P.x, P.y, {"life": .6, "R": 110, "col": "#ff6b4a"})
+			log_("Savaş Narası: saldırı ve can çalma arttı")
+			beep(160, .4, "sawtooth", .06, 120)
+			shake(.12)
+		"yayci0b":
+			shoot(aim, 2.6 * pw, 99, "shock")
+			beep(980, .12, "triangle", .04, -500)
+		"yayci1b":
+			var tx: float = P.x + fxx * 220
+			var ty: float = P.y + fyy * 220
+			if tg != null and U.dist(tg, P) < 420:
+				tx = tg.x
+				ty = tg.y
+			zones.append({"x": tx, "y": ty, "R": 120.0, "age": 0.0, "life": 1.6, "tick": 0.0, "pw": pw, "el": "fire"})
+			fx("rain", tx, ty, {"life": 1.6, "R": 120})
+			fx("boom", tx, ty, {"life": .4, "R": 90})
+			beep(700, .4, "sawtooth", .03, -400)
+		"yayci2b":
+			zones.append({"x": P.x, "y": P.y, "R": 95.0, "age": 0.0, "life": 6.0, "tick": 0.0, "pw": pw * .4, "el": "ice", "trap": true})
+			fx("ice", P.x, P.y, {"life": .7, "R": 95})
+			beep(1200, .2, "sine", .04, -700)
+		"simya0b":
+			var t2 = tg if tg != null and U.dist(tg, P) < 380 else nearest(P.x, P.y, 380)
+			if t2 != null:
+				hurt(t2, 2.4 * pw, {"el": "shock", "heavy": true})
+				fx("spark", t2.x, t2.y, {"life": .35, "R": 60, "col": "#ffe066"})
+				fx("shock", t2.x, t2.y, {"life": .4, "R": 80})
+			else:
+				aoe(P.x + fxx * 200, P.y + fyy * 200, 70, 1.6 * pw, {"el": "shock"})
+				fx("shock", P.x + fxx * 200, P.y + fyy * 200, {"life": .4, "R": 80})
+			beep(1400, .25, "square", .04, -900)
+		"simya1b":
+			zones.append({"x": P.x, "y": P.y, "R": 145.0, "age": 0.0, "life": 4.0, "tick": 0.0, "pw": pw * .6, "el": "poison"})
+			fx("ring", P.x, P.y, {"life": .8, "R": 145, "col": "#8ee06a"})
+			beep(220, .5, "sine", .04, -60)
+		"simya2b":
+			P.buffs["mshield"] = 10 * du
+			fx("ring", P.x, P.y, {"life": .6, "R": 80, "col": "#7db8ff"})
+			log_("Mana Kalkanı: hasarın yarısını manan karşılıyor")
+			beep(640, .4, "sine", .04, 200)
 
 func use_pot(k: String) -> void:
 	if P == null or P.dead > 0 or paused:
@@ -375,7 +455,7 @@ func upd_player(dt: float) -> void:
 		if d.t <= 0:
 			P.dash = null
 	elif m > .12:
-		var sp: float = st.spd * (1.5 if P.mount else 1.0)
+		var sp: float = st.spd * (mount_mul() if P.mount else 1.0)
 		var dx: float = mx
 		var dy: float = my
 		if inp.get("fp", false):
@@ -427,7 +507,7 @@ func _eshot(m: Dictionary, k: String, a: float, v: float, dmg: float, r: float, 
 		"life": 2.2, "dmg": dmg, "r": r, "h": h, "col": col, "dead": false})
 
 func boss_ai(m: Dictionary, dt: float, d: float) -> void:
-	var T: String = m.type
+	var T: String = DB.BOSS_AI.get(m.type, m.type)
 	if m.charge != null:
 		var c: Dictionary = m.charge
 		c.t -= dt
@@ -843,6 +923,8 @@ func upd_zones(dt: float) -> void:
 		if z.tick <= 0 and z.age > .3:
 			z.tick = .35
 			aoe(z.x, z.y, z.R, .9 * z.pw, {"el": String(z.get("el", ""))})
+			if z.get("trap", false) and fmod(z.age, 1.4) < .36:
+				fx("ice", z.x, z.y, {"life": .5, "R": z.R})
 	zones = zones.filter(func(z): return z.age < z.life)
 
 # Alt sınıfta:

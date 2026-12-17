@@ -40,7 +40,7 @@ var mk_t = 0.0
 var mk_tick = 4.0
 var full_t = 0.0
 var mq = {"i": 0, "p": 0}
-var bc = [0, 0, 0, 0]
+var bc = [0, 0, 0, 0, 0]
 var chests: Array = []
 var chest_t = 200.0
 var mercs: Array = []
@@ -133,7 +133,8 @@ func new_player(nm: String, ban: int, cls: int, race := 0, gen := 0) -> Dictiona
 	return {"name": nm, "ban": ban, "cls": cls, "race": race, "gen": gen, "ogc": 0, "lv": 1, "xp": 0, "gold": 150, "hpPot": 5, "mpPot": 3, "shards": 0, "w": 0, "a": 0,
 		"stones": 0, "bosses": 0, "raids": 0, "pet": false, "pets": [], "pet_on": "", "clan": "", "stall": [], "seen": 0.0, "login_d": "", "login_s": 0, "login_c": true, "titles": [], "wbk": 0, "arena": {}, "inv": [], "eq": {}, "horse": false, "at": {"guc": 0, "day": 0, "cev": 0, "zek": 0},
 		"sp": 0, "kp": 0, "sl": [1, 1, 1], "kills": 0, "nk": 0, "msold": 0, "bk": {}, "ach": {}, "tips": {}, "time": 0.0, "mat": {}, "daily": null,
-		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": "", "login_m": "", "login_n": 0, "kanal": 1, "kanal_set": false, "book": {}, "book_t": 0, "kt": {}}
+		"fishN": 0, "mineN": 0, "dgWin": 0, "warWin": 0, "title": "", "login_m": "", "login_n": 0, "kanal": 1, "kanal_set": false, "book": {}, "book_t": 0, "kt": {},
+		"sk_set": 0, "sk_pick": [[0, 0, 0], [0, 0, 0]], "mount_lv": 0, "tut": 0, "tutf": {}, "ebuf": {}, "dfn": null, "dfk": 0, "crafted": 0}
 
 func init_player(p: Dictionary) -> Dictionary:
 	var defs = new_player(p.get("name", "Yolcu"), int(p.get("ban", 0)), int(p.get("cls", 0)), int(p.get("race", 0)), int(p.get("gen", 0)))
@@ -187,7 +188,7 @@ func gear(p: Dictionary) -> Dictionary:
 		if it == null:
 			continue
 		var pm: float = DB.PLUS_M[clampi(int(it.get("p", 0)), 0, DB.MAX_PLUS)]
-		if it.slot == "sil":
+		if it.slot == "sil" or it.slot == "eld":
 			g.atk += it.base * pm
 		elif it.has("base"):
 			g.hp += it.base * pm
@@ -229,6 +230,8 @@ func _xbon(_p: Dictionary, _g: Dictionary) -> void: pass
 func rw_mul(_k: String) -> float: return 1.0
 ## Alt sınıfta: oto av oturumu ve koleksiyon sayaçları
 func stat_hook(_k: String, _v = 0) -> void: pass
+## Alt sınıfta: binek hız çarpanı (binek seviyesiyle artar)
+func mount_mul() -> float: return 1.5
 
 func stats(p = null) -> Dictionary:
 	if p == null:
@@ -238,18 +241,19 @@ func stats(p = null) -> Dictionary:
 	var L: int = p.lv
 	var buffs: Dictionary = p.get("buffs", {})
 	var wind: bool = buffs.get("wind", 0.0) > 0
+	var rage: bool = buffs.get("rage", 0.0) > 0
 	var g = gear(p)
 	var A: Dictionary = p.at
 	return {
 		"maxHp": int(round(((c.hp + c.hpL * (L - 1)) * b.def + g.hp) * (1 + g.hpP / 100.0) * (1 + .025 * A.day))),
 		"maxMp": int(round((c.mp + c.mpL * (L - 1)) * (1 + g.mp / 100.0) * (1 + .02 * A.zek))),
 		"skm": (1 + .02 * A.zek) * (1 + g.skp / 100.0),
-		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + g.atkP / 100.0) * (1 + .015 * A.guc),
+		"atk": (c.atk + c.atkL * (L - 1) + g.atk) * b.atk * (1 + g.atkP / 100.0) * (1 + .015 * A.guc) * (1.2 if rage else 1.0),
 		"dr": 100.0 / (100.0 + g.def * (1 + g.defP / 100.0)),
 		"spd": c.speed * b.spd * (1.35 if wind else 1.0) * (1 + g.spd / 100.0),
 		"crit": .08 + (.3 if wind else 0.0) + g.crit / 100.0 + .003 * A.cev,
 		"cd": c.cd * (.7 if wind else 1.0) / (1 + g.aspd / 100.0 + .005 * A.cev),
-		"ls": g.ls / 100.0, "xpB": g.xp / 100.0 + og_count() * DB.ONGUN_B, "goldB": g.gold / 100.0 + og_count() * DB.ONGUN_B, "g": g}
+		"ls": g.ls / 100.0 + (.04 if rage else 0.0), "xpB": g.xp / 100.0 + og_count() * DB.ONGUN_B, "goldB": g.gold / 100.0 + og_count() * DB.ONGUN_B, "g": g}
 
 func lv_mul(l: int) -> float:
 	var d: int = l - P.lv
@@ -579,6 +583,10 @@ func hurt_p(amount: float) -> void:
 	if P == null or P.dead > 0 or P.ivt > 0 or P.dash != null or in_town():
 		return
 	var d: float = amount * P.st.dr * (.5 if P.buffs.get("iron", 0.0) > 0 else 1.0) * U.rnd(.9, 1.1)
+	if float(P.buffs.get("mshield", 0.0)) > 0 and P.mp > 0:
+		var ab: float = minf(d * .5, P.mp)
+		P.mp -= ab
+		d -= ab
 	P.hp -= d
 	P.hurt = .15
 	if P.hp > 0 and P.hp < P.st.maxHp * .35:
@@ -729,7 +737,7 @@ func kill_mob(m: Dictionary) -> void:
 	if randf() < .05:
 		drop(m.x, m.y, "mp", 1)
 	if not m.boss and randf() < (.3 if m.raid else .07) * dk:
-		drop(m.x, m.y, "item", roll_item(m.lv, 1 if m.raid or world.tier_at(m.x, m.y) == 3 else 0))
+		drop(m.x, m.y, "item", roll_item(m.lv, 1 if m.raid or world.tier_at(m.x, m.y) >= 3 else 0))
 	if not m.boss and randf() < (.02 if m.raid else .004) * minf(dk, 2.0):
 		drop(m.x, m.y, "pet", roll_pet(0))
 	if randf() < .035:

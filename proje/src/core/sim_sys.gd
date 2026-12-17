@@ -128,7 +128,7 @@ func mk_item_for(slot: String, il: int, r: int, cls: int, race: int) -> Dictiona
 	it["name"] = (pre + " " if pre != "" and not nb.begins_with(pre) else "") + nb
 	it["bn"] = nb
 	# Destansı ve Efsanevi eşyanın yarısı bir takımın parçasıdır
-	if r >= 2 and randf() < .5:
+	if r >= 2 and randf() < .5 and slot in DB.SET_SLOTS:
 		set_item(it, race)
 	if slot == "sil":
 		it["base"] = int(round((3 + il * 1.5) * R.m))
@@ -138,7 +138,12 @@ func mk_item_for(slot: String, il: int, r: int, cls: int, race: int) -> Dictiona
 	elif slot == "kas":
 		it["base"] = int(round((8 + il * 4) * R.m))
 		it["def"] = int(round((1 + il * .5) * R.m))
-	roll_bon(it, R.b + (1 if slot == "tak" else 0))
+	elif slot == "eld":
+		it["base"] = int(round((1 + il * .5) * R.m))
+	elif slot == "ciz":
+		it["base"] = int(round((6 + il * 3) * R.m))
+		it["def"] = int(round((1 + il * .4) * R.m))
+	roll_bon(it, R.b + (1 if slot in ["tak", "yuz", "kup"] else 0))
 	return it
 
 func roll_bon(it: Dictionary, n: int) -> void:
@@ -214,7 +219,7 @@ static func ireq(it: Dictionary) -> int:
 static func imap(it: Dictionary) -> Dictionary:
 	var o = {}
 	var pm: float = DB.PLUS_M[clampi(int(it.get("p", 0)), 0, DB.MAX_PLUS)]
-	if it.slot == "sil":
+	if it.slot == "sil" or it.slot == "eld":
 		o["atkF"] = int(round(it.base * pm))
 	elif it.has("base"):
 		o["hpF"] = int(round(it.base * pm))
@@ -777,8 +782,8 @@ func ach_value(key: String) -> int:
 					return 1
 			return 0
 		"set":
-			for s in DB.SLOTS:
-				if not P.eq.has(s.k) or P.eq[s.k] == null or P.eq[s.k].r < 2:
+			for s in DB.SET_SLOTS:
+				if not P.eq.has(s) or P.eq[s] == null or P.eq[s].r < 2:
 					return 0
 			return 1
 		"horse":

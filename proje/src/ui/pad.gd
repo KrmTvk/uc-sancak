@@ -35,7 +35,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	font = get_theme_default_font()
-	for k in ["i_sword", "i_bow", "i_staff", "i_charge", "i_whirl", "i_shield", "i_triple", "i_rain", "i_wind", "i_fire", "i_frost", "i_heal", "i_potion", "i_auto"]:
+	for k in ["i_sword", "i_bow", "i_staff", "i_charge", "i_whirl", "i_shield", "i_triple", "i_rain", "i_wind", "i_fire", "i_frost", "i_heal", "i_potion", "i_auto",
+			"i_quake", "i_flameblade", "i_shout", "i_pierce", "i_firerain", "i_trap", "i_bolt", "i_poison", "i_manashield"]:
 		ic[k] = load("res://assets/ui/%s.svg" % k)
 
 func _layout() -> void:
@@ -258,7 +259,7 @@ func _draw() -> void:
 				_icon(ATK_IC.get(cl.id, "i_sword"), b.c, b.r * 1.05, Color.WHITE)
 			"s0", "s1", "s2":
 				var i = int(String(b.id).substr(1))
-				var sk: Dictionary = cl.sk[i]
+				var sk: Dictionary = sim.skd(i)
 				var lock: bool = P.lv < sk.lv
 				var lowmp: bool = not lock and P.mp < sk.mp
 				var cdl: float = P.skCd[i]
@@ -268,7 +269,7 @@ func _draw() -> void:
 				draw_circle(b.c, b.r, Color(.09, .07, .13, .86))
 				draw_arc(b.c, b.r - 1.5, 0, TAU, 40, Color(accent, .9) if ready else Color(1, 1, 1, .22), 2.5, true)
 				var col = Color(1, 1, 1, .35) if lock else (Color("#8ab8ff") if lowmp else Color.WHITE)
-				_icon(SK_IC.get(cl.id, ["i_charge", "i_whirl", "i_shield"])[i], b.c, b.r * 1.05, col)
+				_icon(String(sk.get("ic", SK_IC.get(cl.id, ["i_charge", "i_whirl", "i_shield"])[i])), b.c, b.r * 1.05, col)
 				if cd > 0:
 					draw_arc(b.c, b.r * .5, -PI / 2, -PI / 2 + TAU * cd, 32, Color(0, 0, 0, .6), b.r)
 					_label(b.c, str(ceili(cdl)), 15)

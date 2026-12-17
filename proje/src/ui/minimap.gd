@@ -72,7 +72,7 @@ func _draw() -> void:
 		var tp = func(x, y): return o + Vector2(x, y) * k
 		for tw in sim.world.towns:
 			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, Color(DB.RACES[tw.race].col), 2)
-		var labs = [[600, 0], [1100, 1], [1650, 2], [2250, 3]]
+		var labs = [[600, 0], [1100, 1], [1650, 2], [2150, 3], [2520, 4]]
 		for e in labs:
 			var a = -PI / 2 - .5
 			var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])

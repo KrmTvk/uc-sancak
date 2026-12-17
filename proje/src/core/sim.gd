@@ -25,6 +25,7 @@ func apply_cmd(c: Dictionary) -> Dictionary:
 				# Oto Av becerileri de kendiliğinden kullanır
 				auto.sk = auto.av
 				if auto.av:
+					tut_flag("auto")
 					auto_home = Vector2(P.x, P.y)
 					auto_ss = {"t": 0.0, "k": 0, "xp": 0, "g": 0}
 					go = null
@@ -107,6 +108,8 @@ func do_action(a := "") -> Dictionary:
 				dg.chest = null
 				dg.exit = {"x": world.dg.x, "y": world.dg.y - 300}
 				log_("Çıkış kapısı açıldı")
+		"dig":
+			define_dig()
 		"talk":
 			var n = near_npc()
 			if n != null:
@@ -142,6 +145,7 @@ func act(a: String) -> Dictionary:
 			P.eq[it.slot] = it
 			beep(660, .12, "triangle", .04, 200)
 			r = _ok(iname(it) + " takıldı")
+			tut_flag("eq")
 		"uneq":
 			var it = P.eq.get(x)
 			if it == null or P.inv.size() >= DB.BAG:
@@ -280,6 +284,18 @@ func act(a: String) -> Dictionary:
 			r = aset_act(x, y)
 		"sort":
 			r = sort_bag()
+		"skset":
+			r = sk_set(int(x))
+		"skpick":
+			r = sk_pick(int(x), int(y))
+		"craft":
+			r = craft(x, y)
+		"use":
+			if x == "harita":
+				return define_start()
+			r = use_elx(x)
+		"mountup":
+			r = mount_up()
 		"goto":
 			var gx := float(y)
 			var gy := float(p[3]) if p.size() > 3 else 0.0
@@ -302,6 +318,7 @@ func act(a: String) -> Dictionary:
 			var res = enhance(x)
 			if res.has("msg"):
 				r = res
+			tut_flag("enh")
 		"pon":
 			var pp = pet_by(x)
 			if pp == null:
@@ -312,6 +329,7 @@ func act(a: String) -> Dictionary:
 			r = _ok(pet_name(pp) + (" yanında" if P.pet_on == x else " eve gönderildi"))
 		"feed":
 			r = feed_pet(x)
+			tut_flag("feed")
 		"pf":
 			var pp = pet_by(x)
 			if pp != null:
@@ -387,6 +405,7 @@ func act(a: String) -> Dictionary:
 				P.kp -= 1
 				P.sl[i] += 1
 				r = _ok(s.n + " seviye " + str(P.sl[i]))
+				tut_flag("skill")
 				beep(880, .2, "triangle", .05, 300)
 	P.st = stats()
 	P.hp = minf(P.hp, P.st.maxHp)
@@ -415,7 +434,7 @@ func start_game(p: Dictionary, saved = null) -> void:
 	stock = null
 	mk_t = 0.0
 	mq = {"i": 0, "p": 0}
-	bc = [0, 0, 0, 0]
+	bc = [0, 0, 0, 0, 0]
 	chests = []
 	mercs = []
 	war = null
@@ -439,8 +458,10 @@ func start_game(p: Dictionary, saved = null) -> void:
 		if m is Dictionary and m.has("i"):
 			mq = {"i": int(m.i), "p": int(m.p)}
 		var b = saved.get("bc")
-		if b is Array and b.size() == 4:
-			bc = b
+		if b is Array and b.size() >= 4:
+			bc = b.duplicate()
+			while bc.size() < 5:
+				bc.append(0)
 	init_onguns(saved)
 	if stock == null:
 		refresh_stock()
@@ -458,6 +479,8 @@ func start_game(p: Dictionary, saved = null) -> void:
 	go = null
 	aset()
 	book_check()
+	if int(P.get("tut", 0)) == 0 and P.lv >= 15:
+		P["tut"] = DB.TUT.size()
 	bots = []
 	bmk = []
 	_bmk_t = 0.0
@@ -495,7 +518,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -526,6 +549,7 @@ func update(dt: float) -> void:
 	if live:
 		P.st = stats()
 		upd_evt(dt)
+		upd_x(dt)
 		upd_go()
 		upd_auto(dt)
 		upd_player(dt)
@@ -749,11 +773,11 @@ func _auto_skills(tg) -> void:
 		var i: int = int(ii)
 		if not bool(A.sk[i]):
 			continue
-		var sk: Dictionary = c.sk[i]
+		var sk: Dictionary = skd(i)
 		if P.lv < sk.lv or P.skCd[i] > 0 or P.mp < sk.mp:
 			continue
-		# 3. beceriler savunma/şifa: can azalınca kullanılır
-		if i == 2 and P.cls != 1 and hpk > .65:
+		# savunma ve şifa becerileri can azalınca kullanılır
+		if String(sk.id) in DEF_SK and hpk > .65:
 			continue
 		use_skill(i)
 		return
@@ -831,7 +855,7 @@ func power_with(it: Dictionary) -> int:
 var wb := {"st": "idle", "t": 9999.0, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
 
 func wb_place() -> String:
-	return DB.TIER_NAMES[clampi(world.tier_at(wb.x, wb.y), 0, 3)]
+	return DB.TIER_NAMES[clampi(world.tier_at(wb.x, wb.y), 0, 4)]
 
 func upd_wb(dt: float) -> void:
 	if P == null or P.lv < DB.WB_MIN_LV or dg != null:
@@ -881,9 +905,9 @@ func upd_wb(dt: float) -> void:
 				wb.t = DB.WB_EVERY
 
 func _wb_spawn() -> void:
-	var tr: int = clampi(int(P.lv / 9), 0, 3)
-	var type: String = DB.BOSS_T[tr]
-	var lv: int = maxi(P.lv + 2, DB.BOSS_LV[tr])
+	var tr: int = clampi(int(P.lv / 9), 0, DB.WB_T.size() - 1)
+	var type: String = DB.WB_T[tr]
+	var lv: int = maxi(P.lv + 2, [6, 13, 23, 36, 50, 55][tr])
 	var m = mk_mob(type, wb.x, wb.y, lv, {"boss": true, "wb": true, "fb": 3.0, "ch": 6.0, "sp": 8.0, "state": "chase"})
 	var b: Dictionary = DB.MOBS[type]
 	m.maxHp = int(round(b.hp * (1 + .22 * (lv - 1)) * 3.0))
@@ -991,7 +1015,8 @@ func arena_rival(i: int) -> Dictionary:
 	var fp: Dictionary = new_player(e.name, int(e.ban), int(e.cls), int(e.race), int(e.gen))
 	fp.lv = lv
 	fp.eq = {}
-	for sl in ["sil", "zir", "kas", "tak"]:
+	for so in DB.SLOTS:
+		var sl: String = so.k
 		var it: Dictionary = mk_item_for(sl, lv, r, int(e.cls), int(e.race))
 		it.p = int(s * 6)
 		fp.eq[sl] = it
@@ -1118,7 +1143,7 @@ func arena_buy(i: int) -> Dictionary:
 			add_mat("yem", 10)
 		"set2", "set3":
 			var r: int = 2 if e[2] == "set2" else 3
-			var it: Dictionary = mk_item_for(U.pick(DB.SLOTS).k, P.lv, r, P.cls, P.race)
+			var it: Dictionary = mk_item_for(U.pick(DB.SET_SLOTS), P.lv, r, P.cls, P.race)
 			if not it.has("set"):
 				set_item(it, P.race)
 			P.inv.append(it)

@@ -104,7 +104,7 @@ func town_dist(x: float, y: float) -> float:
 
 func tier_at(x: float, y: float) -> int:
 	var d := town_dist(x, y) + U.nz(x, y) * 110.0
-	return 0 if d < 850 else (1 if d < 1350 else (2 if d < 1950 else 3))
+	return 0 if d < 850 else (1 if d < 1350 else (2 if d < 1950 else (3 if d < 2400 else 4)))
 
 ## Bir köyün içinde mi (köyün sırası, yoksa -1)
 func town_at(x: float, y: float, m := 0.0) -> int:
@@ -201,7 +201,7 @@ func _gen_lava() -> void:
 		var x := _sr() * W
 		var y := _sr() * W
 		var r := 40 + _sr() * 60
-		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or tier_at(x, y) < 3 or near_road(x, y, 100):
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or tier_at(x, y) != 3 or near_road(x, y, 100):
 			continue
 		var bad := false
 		for l in lava:
@@ -216,7 +216,7 @@ func _gen_lava() -> void:
 		var x := _sr() * W
 		var y := _sr() * W
 		var r := 90 + _sr() * 60
-		var t := tier_at(x, y)
+		var t := mini(3, tier_at(x, y))
 		if t > 1 or x < 300 or y < 300 or x > W - 300 or y > W - 300 or near_town(x, y, 260) or near_road(x, y, r + 90) or near_ongun(x, y, r + 140):
 			continue
 		var bad := false
@@ -231,7 +231,7 @@ func _gen_lava() -> void:
 		k += 1
 		var x := _sr() * W
 		var y := _sr() * W
-		var t := tier_at(x, y)
+		var t := mini(3, tier_at(x, y))
 		if x < 200 or y < 200 or x > W - 200 or y > W - 200 or near_town(x, y, 250) or near_road(x, y, 60) or in_lava(x, y, 60) or in_lake(x, y, 80) or near_ongun(x, y, 160):
 			continue
 		if t == 0 and _sr() < .6:
@@ -254,29 +254,29 @@ func _gen_deco() -> void:
 		var y := _sr() * W
 		if near_town(x, y, 110) or near_road(x, y, 60) or near_ongun(x, y, 130) or x < 40 or y < 40 or x > W - 40 or y > W - 40:
 			continue
-		var t := tier_at(x, y)
+		var t := mini(3, tier_at(x, y))
 		if (t == 1 and _sr() < .45) or (t == 3 and (_sr() < .6 or in_lava(x, y, 40))) or in_lake(x, y, 40):
 			continue
-		trees.append({"x": x, "y": y, "t": t, "s": .8 + _sr() * .5, "v": _sr()})
+		trees.append({"x": x, "y": y, "t": t, "s": .8 + _sr() * .5, "v": _sr(), "ice": tier_at(x, y) == 4})
 	for i in 380:
 		var side := i % 4
 		var u := _sr() * W
 		var o := _sr() * 90
 		var x: float = u if side == 0 else (W - o if side == 1 else (u if side == 2 else o))
 		var y: float = o if side == 0 else (u if side == 1 else (W - o if side == 2 else u))
-		trees.append({"x": x, "y": y, "t": tier_at(x, y), "s": 1 + _sr() * .5, "v": _sr()})
+		trees.append({"x": x, "y": y, "t": mini(3, tier_at(x, y)), "s": 1 + _sr() * .5, "v": _sr(), "ice": tier_at(x, y) == 4})
 	for i in 330:
 		var x := _sr() * W
 		var y := _sr() * W
 		if near_town(x, y, 60) or near_road(x, y, 40) or in_lava(x, y, 30) or near_ongun(x, y, 90):
 			continue
-		rocks.append({"x": x, "y": y, "s": .6 + _sr() * .9, "v": _sr(), "t": tier_at(x, y)})
+		rocks.append({"x": x, "y": y, "s": .6 + _sr() * .9, "v": _sr(), "t": mini(3, tier_at(x, y)), "ice": tier_at(x, y) == 4})
 	for i in 1500:
 		var x := _sr() * W
 		var y := _sr() * W
 		if near_town(x, y, 30) or near_road(x, y, 30) or in_lake(x, y, 10) or in_lava(x, y, 10):
 			continue
-		deco.append({"x": x, "y": y, "t": tier_at(x, y), "k": _sr(), "v": _sr()})
+		deco.append({"x": x, "y": y, "t": mini(3, tier_at(x, y)), "k": _sr(), "v": _sr(), "ice": tier_at(x, y) == 4})
 	var a := 0.0
 	while a < TAU:
 		if not is_gate_angle(a):

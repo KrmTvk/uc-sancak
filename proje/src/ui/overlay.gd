@@ -129,6 +129,8 @@ func _arrows(vp: Vector2) -> void:
 	var m = 34.0
 	tg.sort_custom(func(a, b): return U.dist(a[0], P) < U.dist(b[0], P))
 	tg = tg.slice(0, 3)
+	if P.get("dfn") != null:
+		tg.append([P.dfn, Color("#ffe27a")])
 	for e in tg:
 		var o: Dictionary = e[0]
 		var d = U.dist(o, P)

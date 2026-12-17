@@ -20,6 +20,12 @@ const MOB := {
 	"golgekam": ["golgekam", 1.6, {"glow": Color(.65, .35, 1, .6)}],
 	"kuleb": ["kuleb", 1.7, {"glow": Color(1, .8, .3, .5)}],
 	"ejder": ["ejder", 2.6, {"glow": Color(1, .4, .1, .5)}],
+	"karakurt": ["wolf", 1.15, {"sat": .3, "tint": Color(.55, .62, .9)}],
+	"ayazdev": ["ayi", 1.5, {"sat": .4, "tint": Color(.9, 1.15, 1.5)}],
+	"ayazkam": ["cadi", 1.0, {"tint": Color(.7, .95, 1.35), "glow": Color(.5, .85, 1, .45)}],
+	"buzgolem": ["golem", 1.25, {"sat": .3, "tint": Color(1.1, 1.3, 1.6)}],
+	"yelbegen": ["karabas", 2.1, {"tint": Color(.8, .95, 1.3), "glow": Color(.55, .85, 1, .6)}],
+	"tepegoz": ["ayi", 2.5, {"tint": Color(1.25, .8, .7), "glow": Color(1, .35, .2, .55)}],
 }
 const RAR_GLOW := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color("#b88cff"), Color("#ffb35c")]
 
@@ -169,6 +175,7 @@ class DecoChunk extends Node2D:
 			Sheets.draw_prop(self, it[0], Vector2(it[1], it[2]), it[3], it[4])
 
 const TIER_TINT := [Color(1, 1, 1), Color(1.06, .97, .78), Color(.82, .8, .9), Color(.62, .48, .44)]
+const ICE_TINT := Color(.86, .95, 1.18)
 
 func _deco_name(d: Dictionary) -> String:
 	var k: float = d.k
@@ -216,7 +223,7 @@ func _build_deco() -> void:
 			deco.add_child(c)
 			chunks[key] = c
 		var nm := _deco_name(d)
-		chunks[key].items.append([nm, d.x, d.y, 1.0, TIER_TINT[int(d.t)]])
+		chunks[key].items.append([nm, d.x, d.y, 1.0, ICE_TINT if d.get("ice", false) else TIER_TINT[int(d.t)]])
 	for c in chunks.values():
 		c.items.sort_custom(func(a, b): return a[2] < b[2])
 		c.queue_redraw()
@@ -265,6 +272,8 @@ func _build_scenery() -> void:
 			s.modulate = TIER_TINT[tn]
 		elif tn == 3:
 			s.modulate = Color(.8, .66, .62)
+		if tr.get("ice", false):
+			s.modulate = ICE_TINT
 		_add(s, tr.x, tr.y)
 		var sz := Sheets.prop_size(nm)
 		var rec := {"node": s, "x": tr.x, "y": tr.y, "w": sz.x, "h": sz.y}
@@ -280,6 +289,8 @@ func _build_scenery() -> void:
 		var sp := Sheets.prop("rock_%s_%s" % [setk, kind])
 		if int(r.t) == 3:
 			sp.modulate = Color(.62, .52, .5)
+		if r.get("ice", false):
+			sp.modulate = ICE_TINT
 		_add(sp, r.x, r.y)
 	for l in world.lava:
 		static_lights.append({"p": Vector2(l.x, l.y), "r": l.r * 2.2, "c": Color(1, .45, .12), "k": "lava"})

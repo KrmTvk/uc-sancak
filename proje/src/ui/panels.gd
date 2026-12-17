@@ -125,7 +125,11 @@ static func bag(sim: Sim, sel: String, m := {}) -> Array:
 	for k in DB.MATS:
 		if P.mat.get(k, 0) > 0:
 			any = true
-			out.append({"row": [c(DB.MATS[k][1], DB.MATS[k][0]), b(P.mat[k])]})
+			if k in ["harita", "kudret", "kalkan"]:
+				var ub: String = "Defineye çık" if k == "harita" else "İç"
+				out.append({"row": [c(DB.MATS[k][1], DB.MATS[k][0]), b(P.mat[k])], "btns": [btn(ub, "use:" + k, k != "harita" or P.get("dfn") == null, true)]})
+			else:
+				out.append({"row": [c(DB.MATS[k][1], DB.MATS[k][0]), b(P.mat[k])]})
 	if not any:
 		out.append({"p": "Henüz malzemen yok. Balık tut, maden kaz, taş kır."})
 	var tot = 0
@@ -340,7 +344,8 @@ static func stars(n: int, mx := 6) -> String:
 	return c(col, "★".repeat(n)) + ("" if mx <= 0 else "")
 
 const PAGE_T := {"durum": "Durum", "beceri": "Beceriler", "gunluk": "Günlük Görevler", "basarim": "Unvanlar ve Başarımlar", "harita": "Dünya Haritası",
-	"klan": "Klan", "ayar": "Ayarlar", "sinif": "Sınıf", "kitap": "Koleksiyon Kitabı", "otoav": "Oto Av", "kanal": "Kanal Seç", "etkinlik": "Etkinlikler", "giris": "Giriş Ödülleri"}
+	"klan": "Klan", "ayar": "Ayarlar", "sinif": "Sınıf", "kitap": "Koleksiyon Kitabı", "otoav": "Oto Av", "kanal": "Kanal Seç", "etkinlik": "Etkinlikler", "giris": "Giriş Ödülleri",
+	"uretim": "Üretim", "binek": "Binek"}
 
 static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	var P = sim.P
@@ -363,6 +368,8 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 		"kanal": out.append_array(_kanal(sim))
 		"etkinlik": out.append_array(_events(sim))
 		"giris": out.append_array(_login(sim, true))
+		"uretim": out.append_array(_craft(sim))
+		"binek": out.append_array(_mount(sim))
 		_: out.append_array(_settings(sim, conf))
 	return out
 
@@ -428,8 +435,8 @@ static func _class(sim: Sim) -> Array:
 	out.append({"h3": "Elementler"})
 	out.append({"p": "Her saldırı becerisinin bir elementi var: vuruşun yanında o elementin etkisini de bırakır."})
 	for i in 3:
-		var el: String = DB.SK_EL[P.cls][i]
-		var sk: Dictionary = cl.sk[i]
+		var sk: Dictionary = sim.skd(i)
+		var el: String = String(sk.get("el", ""))
 		if el == "":
 			out.append({"row": [b(sk.n), "Destek"]})
 		else:
@@ -542,7 +549,7 @@ static func _otoav(sim: Sim) -> Array:
 	var cl: Dictionary = DB.CLASSES[P.cls]
 	for j in 3:
 		var i: int = int(A.so[j])
-		var sk: Dictionary = cl.sk[i]
+		var sk: Dictionary = sim.skd(i)
 		var lock: bool = P.lv < int(sk.lv)
 		out.append({"row": [b(str(j + 1) + ". " + sk.n) + "\n[font_size=12]" + ("Lv." + str(sk.lv) + "'de açılır" if lock else ("Destek · can azalınca" if i == 2 and P.cls != 1 else "Saldırı")) + "[/font_size]", ""],
 			"btns": [btn("Açık" if bool(A.sk[i]) else "Kapalı", "as:sk:" + str(i), true, bool(A.sk[i])), btn("▲", "as:up:" + str(i), j > 0), btn("▼", "as:dn:" + str(i), j < 2)]})
@@ -598,7 +605,7 @@ static func _map(sim: Sim) -> Array:
 	var P = sim.P
 	var out: Array = [{"map": true}, {"p": "[font_size=13]Mor: mühür taşları · Kırmızı: boss · Sarı: sandık · Turuncu: savaş meydanı · Taç: dünya boss'u · Mavi ve kırmızı noktalar: oyuncular · Beyaz ok: sen.[/font_size]"}]
 	out.append({"h3": "Bölgeler"})
-	for i in 4:
+	for i in DB.TIER_NAMES.size():
 		out.append({"row": [c(DB.TIER_COL[i], b(DB.TIER_NAMES[i])) + "\n[font_size=13]Lv." + str(DB.TIER_LV[i][0]) + "-" + str(DB.TIER_LV[i][1]) + " · boss: " + DB.MOBS[DB.BOSS_T[i]].name + " (Lv." + str(DB.BOSS_LV[i]) + ")[/font_size]", ""]})
 	out.append({"h3": "Yerler · dokun, oraya yürü"})
 	var hm: Dictionary = sim.world.home(P.race)
@@ -732,7 +739,7 @@ static func _stats(sim: Sim) -> Array:
 		out.append({"row": [b(a[1] + " " + str(P.at[a[0]])) + "\n[font_size=13]Puan başına " + a[2] + "[/font_size]", ""], "btns": [btn("+1", "st:" + a[0] + ":1", P.sp > 0), btn("+5", "st:" + a[0] + ":5", P.sp >= 5)]})
 	out.append({"acts": [btn("Puanları sıfırla (" + U.fmt(150 * P.lv) + " altın)", "st:reset:0", sim.spent() > 0)]})
 	out.append({"h3": "Bilgiler"})
-	var rows = [["Seviye", str(P.lv) + (" (ustalık)" if P.lv >= 40 else "") + " · " + U.fmt(P.xp) + " / " + U.fmt(U.xp_need(P.lv)) + " XP"], ["Irk", DB.RACES[P.race].name + " · " + DB.RACES[P.race].town], ["Sancak", bn.name + ", " + bn.bonus], ["Sınıf", cl.name],
+	var rows = [["Seviye", str(P.lv) + (" (ustalık)" if P.lv >= DB.MAX_LV else "") + " · " + U.fmt(P.xp) + " / " + U.fmt(U.xp_need(P.lv)) + " XP"], ["Irk", DB.RACES[P.race].name + " · " + DB.RACES[P.race].town], ["Sancak", bn.name + ", " + bn.bonus], ["Sınıf", cl.name],
 		["Ongunlar", str(sim.og_count()) + " / " + str(sim.ong.size()) + " ırkının (+%" + str(int(round(sim.og_count() * DB.ONGUN_B * 100))) + " XP ve altın) · ele geçirdiğin " + str(int(P.get("ogc", 0)))],
 		["Can", st.maxHp], ["Mana", st.maxMp], ["Saldırı", int(round(st.atk))], ["Hasar azaltma", "%" + str(int(round((1 - st.dr) * 100)))], ["Kritik", "%" + str(int(round(st.crit * 100)))],
 		["Saldırı hızı", "+%" + str(int(round((cl.cd / st.cd - 1) * 100)))], ["Beceri gücü", "+%" + str(int(round((st.skm - 1) * 100)))], ["Can çalma", "%" + str(int(st.g.ls))],
@@ -742,7 +749,7 @@ static func _stats(sim: Sim) -> Array:
 	for r in rows:
 		out.append({"row": [r[0], b(esc(r[1]))]})
 	out.append({"bar": sim.control / 100.0, "c": bn.col})
-	out.append({"p": "Bölgeler: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 · Kor Vadisi Lv.22-34. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
+	out.append({"p": "Bölgeler: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 · Kor Vadisi Lv.22-34 · Ayaz Ufku Lv.34-56 (haritanın uç köşeleri). Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36 · Yelbegen Lv.50. Lv.45'ten sonra dünya boss'u Tepegöz olur. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
 	out.append({"p": "Canavar adının rengi seviye farkını gösterir: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli. Gece canavarlar %30 güçlü ama %50 fazla XP ve altın verir. Kor Vadisi lav gölleriyle dolu; lavın üstünde durma."})
 	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Arkadan görünümde sağ tıkla sürükleyerek kamerayı çevir, tekerlekle yakınlaştır. Telefonda sol yarıda yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır. Saldırıya art arda basınca 3'lü kombo yaparsın.[/font_size]"})
 	return out
@@ -750,18 +757,32 @@ static func _stats(sim: Sim) -> Array:
 static func _skills(sim: Sim) -> Array:
 	var P = sim.P
 	var cl: Dictionary = DB.CLASSES[P.cls]
-	var out: Array = [{"p": "Beceri puanı: " + b(P.kp) + ". Her geliştirme beceriyi %12 güçlendirir, bekleme süresini %3 kısaltır, etki süresini %5 uzatır."},
+	var cs: int = int(P.get("sk_set", 0))
+	var out: Array = [{"p": "Beceri puanı: " + b(P.kp) + ". Her geliştirme yuvadaki beceriyi %12 güçlendirir, bekleme süresini %3 kısaltır, etki süresini %5 uzatır. Bir yuvadaki iki beceri aynı seviyeyi paylaşır."},
 		{"p": "10. seviyeden sonra her geliştirme 1 Beceri Kitabı da ister: 11-15 Usta, 16-20 Büyük Usta. Kitabın: " + b(P.mat.get("kitap", 0))}]
+	out.append({"opt": "Beceri seti", "d": "Her yuvada hangi becerinin kullanılacağını iki ayrı sette saklayabilirsin; set değiştirince düğmeler hemen değişir.", "btns": [btn("Set 1", "skset:0", true, cs == 0), btn("Set 2", "skset:1", true, cs == 1)]})
+	var names := ["Saldırı", "Alan", "Destek"]
 	for i in 3:
 		var s: Dictionary = cl.sk[i]
+		var alt: Dictionary = DB.SK_ALT[P.cls][i]
 		var l: int = P.sl[i]
 		var lock: bool = P.lv < s.lv
 		var tier = "Sv." + str(l) if l <= 10 else ("Usta " + str(l - 10) if l <= 15 else "Büyük Usta " + str(l - 15))
 		var need = l >= 10
 		var ok: bool = not lock and P.kp > 0 and l < 20 and (not need or P.mat.get("kitap", 0) > 0)
-		var cd: float = s.cd * (1 - .03 * (mini(l, 20) - 1))
-		out.append({"row": [b(s.n + " · " + ("Lv." + str(s.lv) + " gerekir" if lock else tier)) + "\n[font_size=13]" + DB.SKD[cl.id][i] + " · " + str(s.mp) + " mana · " + ("%.1f" % cd) + " sn[/font_size]", ""],
-			"btns": [btn("Zirve" if l >= 20 else ("Kitapla geliştir" if need else "Geliştir"), "sk:" + str(i), ok, true)]})
+		var v: int = sim.skv(i)
+		out.append({"h3": str(i + 1) + ". yuva · " + names[i] + " · " + ("Lv." + str(s.lv) + " gerekir" if lock else tier)})
+		for k in 2:
+			var d: Dictionary = s if k == 0 else alt
+			var el: String = DB.SK_EL[P.cls][i] if k == 0 else String(alt.el)
+			var cd: float = float(d.cd) * (1 - .03 * (mini(l, 20) - 1))
+			var desc: String = DB.SKD[cl.id][i] if k == 0 else String(alt.d)
+			var lk: bool = P.lv < int(d.lv)
+			var et: String = (" · " + c(DB.ELEM[el].c, DB.ELEM[el].n)) if el != "" else ""
+			var t: String = (c("#7dffb0", "● ") if v == k and not lk else "") + b(d.n) + "\n[font_size=13]" + desc + " · " + str(d.mp) + " mana · " + ("%.1f" % cd) + " sn" + et + "[/font_size]"
+			var bl: String = "Seçili" if v == k else ("Lv." + str(d.lv) if lk else "Seç")
+			out.append({"row": [t, ""], "btns": [btn(bl, "skpick:" + str(i) + ":" + str(k), not lk and v != k, false)], "dim": lk})
+		out.append({"acts": [btn(("Zirve" if l >= 20 else ("Kitapla geliştir" if need else "Geliştir")) + " (yuva " + str(i + 1) + ")", "sk:" + str(i), ok, true)]})
 	out.append({"p": "[font_size=13]Klavye: 1, 2, 3 tuşları. Telefonda sağ alttaki beceri düğmeleri.[/font_size]"})
 	return out
 
@@ -895,3 +916,51 @@ static func ending(sim: Sim) -> Array:
 		{"row": ["Oynama süresi", b(tt)]}, {"row": ["Seviye", b(P.lv)]}, {"row": ["Yenilen canavar", b(U.fmt(P.kills))]}, {"row": ["Kırılan taş", b(P.stones)]}, {"row": ["Yenilen boss", b(P.bosses)]},
 		{"p": "Macera bitmiyor: taşlar düşmeye, boss'lar uyanmaya devam ediyor. Seviye 40'tan sonra dolan her XP çubuğu bir ustalık puanı verir."},
 		{"acts": [btn("Maceraya devam et", "close", true, true)]}]
+
+## Üretim: malzemelerden iksir, taş, harita ve eşya
+static func _craft(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = [{"p": "Balık tut, cevher kaz, taş kır: topladığın malzemelerden iksir, efsun taşı, hazine haritası ve eşya üret. Malzemelerin çantanın altında yazar."}]
+	var eb = P.get("ebuf")
+	if eb is Dictionary and not eb.is_empty():
+		var t := ""
+		for k in eb:
+			t += ("  " if t != "" else "") + c(DB.MATS[k][1], DB.MATS[k][0]) + " " + _dur(float(eb[k]))
+		out.append({"p": b("Etkin iksirler: ") + t})
+	for r in DB.RECIPES:
+		var need := ""
+		for k in r[3]:
+			var have: int = int(P.mat.get(k, 0))
+			need += ("  " if need != "" else "") + c("#7dffb0" if have >= int(r[3][k]) else "#ff8a8a", DB.MATS[k][0] + " " + str(have) + "/" + str(r[3][k]))
+		need += "  " + c("#f2c94c" if P.gold >= int(r[4]) else "#ff8a8a", U.fmt(int(r[4])) + " altın")
+		var ok: bool = sim.can_craft(r)
+		var t: String = b(r[1]) + "\n[font_size=12]" + String(r[2]) + "\n" + need + "[/font_size]"
+		if r[5].has("it"):
+			var bs := []
+			for s in DB.SLOTS:
+				bs.append(btn(s.n, "craft:" + r[0] + ":" + s.k, ok and P.inv.size() < DB.BAG))
+			out.append({"opt": t, "d": "", "btns": bs})
+		else:
+			out.append({"row": [t, ""], "btns": [btn("Üret", "craft:" + r[0], ok, true)]})
+	out.append({"p": "[font_size=13]Kudret ve Kalkan iksirini, hazine haritasını Çanta > Malzemeler'den kullanırsın. Hazine haritası altın bir okla defineyi gösterir; yanına gidip Kaz'a dokun. Bazen define bekçileri çıkar.[/font_size]"})
+	return out
+
+## Binek: satın al, geliştir
+static func _mount(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = []
+	if not P.horse:
+		out.append({"p": "Henüz binek kurdun yok. Binek kurt hızını %50 artırır; geliştirdikçe daha da hızlanır ve canını artırır."})
+		out.append({"row": [b("Binek kurt"), U.fmt(DB.HORSE) + " altın"], "btns": [btn("Satın al", "buyhorse", P.gold >= DB.HORSE, true)]})
+		return out
+	var lv: int = int(P.get("mount_lv", 0))
+	out.append({"p": b("Binek kurt · Seviye " + str(lv) + " / " + str(DB.MOUNT_MAX)) + "\nBinince hız: " + c("#7dffb0", "+%" + str(int(round((sim.mount_mul() - 1.0) * 100)))) + " · Kalıcı can: " + c("#7dffb0", "+%" + str(snappedf(DB.MOUNT_HP * lv, .1))), "box": "#c9a27a"})
+	out.append({"bar": float(lv) / DB.MOUNT_MAX, "c": "#c9a27a"})
+	if lv < DB.MOUNT_MAX:
+		var cst: Array = DB.mount_cost(lv + 1)
+		var ok: bool = P.gold >= int(cst[0]) and int(P.mat.get("yem", 0)) >= int(cst[1])
+		out.append({"row": ["Sonraki seviye\n[font_size=12]Hız +%" + str(int(round(DB.MOUNT_SPD * 100))) + ", can +%" + str(DB.MOUNT_HP) + "[/font_size]", c("#f2c94c" if P.gold >= int(cst[0]) else "#ff8a8a", U.fmt(int(cst[0])) + " altın") + "\n" + c("#7dffb0" if int(P.mat.get("yem", 0)) >= int(cst[1]) else "#ff8a8a", str(cst[1]) + " Pet Yemi")], "btns": [btn("Geliştir", "mountup", ok, true)]})
+	else:
+		out.append({"p": c("#ffd34d", "Binek en üst seviyede!")})
+	out.append({"p": "[font_size=13]Binmek için alttaki Bin düğmesine ya da R tuşuna bas. Savaşa girince inersin. Pet Yemi Aktar'da satılır, üretimle de yapılır.[/font_size]"})
+	return out

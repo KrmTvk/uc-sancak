@@ -13,7 +13,7 @@ func _init() -> void:
 			var x := (i + .5) * k
 			var y := (j + .5) * k
 			var r: float = w.town_dist(x, y) + U.nz(x, y) * 110
-			var col: Color = tc[0].lerp(tc[1], U.sstep(760, 940, r)).lerp(tc[2], U.sstep(1260, 1440, r)).lerp(tc[3], U.sstep(1860, 2040, r))
+			var col: Color = tc[0].lerp(tc[1], U.sstep(760, 940, r)).lerp(tc[2], U.sstep(1260, 1440, r)).lerp(tc[3], U.sstep(1860, 2040, r)).lerp(Color8(178, 204, 226), U.sstep(2360, 2440, r))
 			# hafif doku ve tepe gölgesi
 			var h0: float = w.h_at(x, y)
 			var hs: float = clampf((h0 - w.h_at(x + 14, y + 14)) * .02, -.05, .05)

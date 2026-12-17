@@ -70,7 +70,11 @@ static func build(w: World) -> Image:
 						bits |= 8
 					if tf > 2.0 and w.in_lava(x, y, -10):
 						bits |= 16
-			img.set_pixel(i, j, Color8(bits, int(clampf(tf / 3.0, 0, 1) * 255), int(h(x, y) * 255), 255))
+			# A kanalı: 255 normal, 0'a indikçe buzlu (Ayaz Ufku)
+			var ice := 0.0
+			if x <= W + 40 and y <= W + 40:
+				ice = U.sstep(2360, 2440, w.town_dist(x, y) + U.nz(x, y) * 110.0)
+			img.set_pixel(i, j, Color8(bits, int(clampf(tf / 3.0, 0, 1) * 255), int(h(x, y) * 255), int(255 - ice * 255)))
 	return img
 
 static func texture(w: World) -> Texture2D:

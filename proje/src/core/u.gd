@@ -41,4 +41,5 @@ static func fmt(n) -> String:
 	return ("-" if neg else "") + s + out
 
 static func xp_need(l: int) -> int:
-	return int(floor(40.0 * pow(l, 1.6)))
+	# 40. seviyeden sonra her seviye %8 daha uzun sürer
+	return int(floor(40.0 * pow(l, 1.6) * (1.0 + maxf(0.0, l - 40) * .08)))
