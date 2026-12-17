@@ -60,7 +60,7 @@ func _layout() -> void:
 	buttons.append({"id": "aav", "c": Vector2(ox, oy), "r": 25.0})
 	var ca = sim.cur_action() if sim != null else null
 	if ca != null:
-		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 40, 150, 240)
+		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30, 96, 200)
 		var cy: float = ay - (290 if portrait else 164)
 		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - (70 if portrait else 16), cy), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
 	if lefty:
@@ -79,7 +79,7 @@ func _in_joy_zone(p: Vector2, split: float) -> bool:
 func _hit(p: Vector2):
 	for b in buttons:
 		if b.has("w"):
-			if Rect2(b.c - Vector2(b.w / 2, 24), Vector2(b.w, 48)).has_point(p):
+			if Rect2(b.c - Vector2(b.w / 2 + 6, 22), Vector2(b.w + 12, 44)).has_point(p):
 				return b.id
 		elif p.distance_to(b.c) < b.r + 8:
 			return b.id
@@ -293,12 +293,13 @@ func _draw() -> void:
 				draw_circle(bc, 9, Color("#e0453a") if hp else Color("#3a6ae0"))
 				_label(bc, str(n), 11)
 			"act":
-				var r = Rect2(b.c - Vector2(b.w / 2, 24), Vector2(b.w, 48))
-				var hot: bool = b.hot and fmod(sim.t, .5) < .25
+				# sade, küçük hap: koyu yarı saydam zemin, ince altın kenar
+				var r = Rect2(b.c - Vector2(b.w / 2, 15), Vector2(b.w, 30))
+				var hot: bool = b.hot and fmod(sim.t, 1.0) < .5
 				var sb = StyleBoxFlat.new()
-				sb.bg_color = Color("#ffd34d") if hot else Color("#ff8a3d")
-				sb.set_corner_radius_all(24)
-				sb.border_color = Color(1, 1, 1, .7)
-				sb.set_border_width_all(2)
+				sb.bg_color = Color(.08, .06, .1, .78)
+				sb.set_corner_radius_all(15)
+				sb.border_color = Color("#ffd34d") if hot else Color(.95, .78, .45, .85)
+				sb.set_border_width_all(1)
 				draw_style_box(sb, r)
-				_label(b.c, b.l, 17, Color("#2a1408"))
+				_label(b.c, b.l, 13, Color("#ffe7b8"))
