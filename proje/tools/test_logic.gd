@@ -730,6 +730,54 @@ func _init() -> void:
 	check("tezgah yerleri", sim.world.stall_spots[0].size() >= 3 and sim.world.stall_spots[1].size() >= 2, [sim.world.stall_spots[0].size(), sim.world.stall_spots[1].size()])
 	var t_sv: Dictionary = sim.save_dict()
 	check("fiyat gecmisi kaydi", t_sv.has("pxh") and t_sv.pxh.size() >= 1 and t_sv.p.has("tezgah_t") and not t_sv.p.has("tezgah"))
+	# 7.7: hikâye, pet seferi, daha güçlü eşya
+	sim.to_start()
+	sim.events.clear()
+	sim.start_game(sim.new_player("Destan", 1, 0, 1, 0))
+	P = sim.P
+	var h_ev := sim.events.filter(func(e): return e[0] == "story")
+	check("hikaye giris sahnesi", sim.story_seen() == 0 and h_ev.size() == 1 and not sim.story_at(0).is_empty(), [sim.story_seen(), h_ev.size(), sim.mq])
+	sim.events.clear()
+	sim.mq = {"i": 2, "p": 0}
+	P.eq["sil"] = sim.mk_item("sil", 1, 0, int(P.cls))
+	P.eq.sil["p"] = 2
+	sim.mq_check()
+	check("hikaye 3. bolum", sim.story_seen() == 3 and sim.events.any(func(e): return e[0] == "story" and int(e[1].i) == 3), [sim.mq, sim.story_seen()])
+	check("hikaye listesi", sim.story_list().has(0) and sim.story_list().has(3) and not sim.story_list().has(5))
+	check("iki irkin hikayesi", DB.STORY[0].size() == DB.STORY[1].size() and DB.STORY[0].size() >= 8)
+	# pet seferi
+	P.pets.clear()
+	var s_p: Dictionary = sim.mk_pet(0, 1, P.race)
+	var s_p2: Dictionary = sim.mk_pet(1, 0, P.race)
+	P.pets.append(s_p)
+	P.pets.append(s_p2)
+	P.pet_on = s_p2.id
+	check("yanindaki pet sefere cikmaz", not sim.act("sefer:" + s_p2.id + ":0").get("ok", false))
+	check("sefere cikti", sim.act("sefer:" + s_p.id + ":1").get("ok", false) and sim.sefer_left(s_p) > 7000)
+	check("seferdeki pet cagrilmaz", not sim.act("pon:" + s_p.id).get("ok", true) and P.pet_on == s_p2.id)
+	check("donmeden toplanmaz", not sim.act("seferal:" + s_p.id).get("ok", false))
+	s_p.sf.t0 = float(s_p.sf.t0) - 8000.0
+	var s_g0: int = P.gold
+	var s_y0: int = int(P.mat.get("yem", 0))
+	check("sefer dondu", sim.sefer_done_n() == 1)
+	var s_r: Dictionary = sim.act("seferal:" + s_p.id)
+	check("sefer ganimeti", s_r.get("ok", false) and P.gold > s_g0 and int(P.mat.get("yem", 0)) >= s_y0 + 3 and not s_p.has("sf"), s_r)
+	var s_sv: Dictionary = sim.save_dict()
+	check("hikaye kaydi", s_sv.p.has("story") and int(s_sv.p.story) == 3)
+	# daha güçlü eşya kartı ve oto giy
+	sim.events.clear()
+	P.eq.erase("kas")
+	var b_it: Dictionary = sim.mk_item("kas", P.lv, 1, int(P.cls))
+	P.inv.append(b_it)
+	sim.ev("bag_new", {})
+	check("daha guclu kart", sim.events.any(func(e): return e[0] == "better" and String(e[1].id) == String(b_it.id)))
+	P["autoeq"] = true
+	P.eq.erase("tak")
+	var b_it2: Dictionary = sim.mk_item("tak", P.lv, 1, int(P.cls))
+	P.inv.append(b_it2)
+	sim.ev("bag_new", {})
+	check("oto giy", P.eq.get("tak") == b_it2 and not P.inv.has(b_it2))
+	P["autoeq"] = false
 	# 7.4.1: köylüler süslerin, evlerin, anıtın içinde durmasın; süsler iç içe olmasın
 	var pw: World = sim.world
 	var p_bad := []

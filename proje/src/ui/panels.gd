@@ -121,6 +121,8 @@ static func bag(sim: Sim, sel: String, m := {}) -> Array:
 		if sim.book_gain(it) > 0:
 			addable += 1
 	out.append({"acts": [btn("Sırala", "sort", P.inv.size() > 1), btn("Sıradanları sat", "bulk:0"), btn("Nadire kadar sat", "bulk:1"), btn("Koleksiyon" + (" (" + str(addable) + ")" if addable > 0 else ""), "go:kitap", true, addable > 0)]})
+	var ae: bool = (P.get("autoeq") == true)
+	out.append({"row": ["Daha güçlü eşyayı otomatik giy\n[font_size=12]Kapalıyken ekranda 'Giy' kartı çıkar.[/font_size]", ""], "btns": [btn("Açık" if ae else "Kapalı", "autoeq", true, ae)]})
 	out.append({"h3": "Malzemeler"})
 	var any = false
 	for k in DB.MATS:
@@ -235,10 +237,19 @@ static func pet_line(pp: Dictionary) -> String:
 static func pets(sim: Sim, m := {}) -> Array:
 	var P = sim.P
 	var out: Array = [{"h": "Petler"}, {"p": "%d/%d pet · Yem: %d. Pet yaratıklardan, taşlardan ve onguntan düşer ya da Pazarcıdan alınır. %d yem yiyen pet yerdeki ganimeti kendisi toplar." % [P.pets.size(), DB.MAX_PETS, int(P.mat.get("yem", 0)), DB.FEED_AUTO]}]
+	out.append({"p": "[font_size=13]" + c("#f2c94c", b("Pet seferi: ")) + "yanında olmayan petleri sefere gönder; süre dolunca altın, yem, malzeme ve bazen parça ya da Hazine Haritası getirir. Oyun kapalıyken de sürer. Nadir ve yüksek seviyeli pet daha çok getirir.[/font_size]"})
 	out.append_array(msg_part(m))
 	if P.pets.is_empty():
 		out.append({"p": b("Henüz petin yok.") + " 4. seviyede ilk petin gelir."})
 	for pp in P.pets:
+		var sl: float = sim.sefer_left(pp)
+		if sl >= 0.0:
+			# seferdeki pet
+			var sd: Dictionary = DB.SEFER[int(pp.sf.d)]
+			var left: String = (c("#7dffb0", b("Döndü! Ganimeti topla"))) if sl == 0.0 else (String(sd.n) + " · " + _dur2(sl) + " kaldı")
+			out.append({"row": [pet_line(pp) + "\n[font_size=13]" + c("#f2c94c", "Seferde · ") + left + "[/font_size]", ""],
+				"btns": [btn("Topla", "seferal:" + pp.id, sl == 0.0, sl == 0.0)], "dim": sl > 0.0})
+			continue
 		var on: bool = pp.id == P.pet_on
 		var fd: int = int(pp.food)
 		var auto: bool = fd >= DB.FEED_AUTO
@@ -250,7 +261,23 @@ static func pets(sim: Sim, m := {}) -> Array:
 			acts.append(btn("Toplama ayarı", "pick:" + pp.id))
 		acts.append(btn("Sal (" + U.fmt(DB.PET_R[int(pp.r)].price / 4) + ")", "prel:" + pp.id))
 		out.append({"acts": acts})
+		if not on:
+			var sa := []
+			for d in DB.SEFER.size():
+				sa.append(btn("Sefer " + _dur2(float(DB.SEFER[d].t)), "sefer:" + pp.id + ":" + str(d)))
+			out.append({"acts": sa})
 	return out
+
+## 5400 sn -> "1 sa 30 dk"
+static func _dur2(sec: float) -> String:
+	var s := int(ceil(sec))
+	var h := s / 3600
+	var mn := (s % 3600) / 60
+	if h > 0:
+		return str(h) + " sa" + (" " + str(mn) + " dk" if mn > 0 else "")
+	if mn > 0:
+		return str(mn) + " dk"
+	return str(s) + " sn"
 
 ## Oto toplama penceresi: nadirliğe göre neyin toplanacağını seçtirir.
 static func pickf(sim: Sim, id: String) -> Array:
@@ -393,7 +420,7 @@ static func stars(n: int, mx := 6) -> String:
 
 const PAGE_T := {"durum": "Durum", "beceri": "Beceriler", "gunluk": "Günlük Görevler", "basarim": "Unvanlar ve Başarımlar", "harita": "Dünya Haritası",
 	"klan": "Klan", "ayar": "Ayarlar", "sinif": "Sınıf", "kitap": "Koleksiyon Kitabı", "otoav": "Oto Av", "kanal": "Kanal Seç", "etkinlik": "Etkinlikler", "giris": "Giriş Ödülleri",
-	"uretim": "Üretim", "binek": "Binek"}
+	"uretim": "Üretim", "binek": "Binek", "hikaye": "Hikâye"}
 
 static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 	var P = sim.P
@@ -419,6 +446,7 @@ static func menu(sim: Sim, tab: String, m := {}, conf := false) -> Array:
 		"kanal": out.append_array(_kanal(sim))
 		"etkinlik": out.append_array(_events(sim))
 		"giris": out.append_array(_login(sim, true))
+		"hikaye": out.append_array(_story_page(sim))
 		"uretim": out.append_array(_craft(sim))
 		"binek": out.append_array(_mount(sim))
 		_: out.append_array(_settings(sim, conf))
@@ -814,6 +842,9 @@ static func hello(sim: Sim, m := {}) -> Array:
 		out.append({"row": ["Karakterin " + yok + " boyunca avlandı" + (" (en fazla 8 saat sayılır)" if float(o.h) >= DB.OFF_MAX_H else "") + ":\n" +
 			c("#f2c94c", b("+" + U.fmt(int(o.g)) + " altın")) + "  " + c("#7dd3ff", b("+" + U.fmt(int(o.xp)) + " XP")) + ("  +" + str(o.yem) + " Pet Yemi" if int(o.yem) > 0 else "") +
 			"\n[font_size=13]~" + str(o.k) + " canavar[/font_size]", ""], "btns": [btn("Topla", "offc", true, true)]})
+	var sdn: int = sim.sefer_done_n()
+	if sdn > 0:
+		out.append({"row": [c("#f2c94c", b("Seferden dönen pet: " + str(sdn))) + "\n[font_size=13]Ganimetlerini Petler'den topla.[/font_size]", ""], "btns": [btn("Petler", "pets", true, true)]})
 	out.append_array(_login(sim))
 	out.append({"acts": [btn("Oyuna dön", "close", true, sim.offline.is_empty() and not sim.login_can())]})
 	return out
@@ -914,6 +945,18 @@ static func _skills(sim: Sim) -> Array:
 	out.append({"p": "[font_size=13]Klavye: 1, 2, 3 tuşları. Telefonda sağ alttaki beceri düğmeleri.[/font_size]"})
 	return out
 
+static func _story_page(sim: Sim) -> Array:
+	var P = sim.P
+	var out: Array = [{"p": "Çatlak mühürlerin ve üçüncü sancağın destanı. Ana görevlerde ilerledikçe yeni bölümler açılır; açılan bölümü yeniden okuyabilirsin."}]
+	var open: Array = sim.story_list()
+	for ch in DB.STORY[clampi(int(P.race), 0, 1)]:
+		var i: int = int(ch[0])
+		var on: bool = open.has(i)
+		var t: String = String(DB.STORY_T.get(i, "Bölüm"))
+		out.append({"row": [(b(t) if on else c("#8a7f9a", "??? · kilitli")) + "\n[font_size=12]" + (String(ch[1][0][1]).replace("{ad}", P.name).substr(0, 64) + "…" if on else "Ana görevde ilerleyince açılır.") + "[/font_size]", ""],
+			"btns": [btn("Oku", "story:" + str(i), on, on)], "dim": not on})
+	return out
+
 static func _daily(sim: Sim) -> Array:
 	var P = sim.P
 	sim.daily_check()
@@ -991,6 +1034,7 @@ static func _settings(sim: Sim, conf: bool) -> Array:
 		"goruntu":
 			out.append({"opt": "Grafik kalitesi", "d": "Telefonda takılma olursa Düşük seç.", "btns": [btn("Düşük", "set:q:low", true, cfg.get("q", "high") == "low"), btn("Yüksek", "set:q:high", true, cfg.get("q", "high") != "low")]})
 			out.append(_onoff(cfg, "smooth", "Görüntü yumuşatma", "Piksel kenarlarını yumuşatır. Kapalıyken klasik piksel görünüm."))
+			out.append(_onoff(cfg, "weather", "Hava ve ortam", "Yağmur, kar, toz fırtınası, kül ve kıvılcım; gündüz kelebek, gece ateş böceği."))
 			out.append({"opt": "FPS sınırı", "d": "Düşük değer pili ve ısınmayı azaltır.", "btns": [btn("30", "set:fps:30", true, int(cfg.get("fps", 60)) == 30), btn("60", "set:fps:60", true, int(cfg.get("fps", 60)) == 60)]})
 			var z: float = float(cfg.get("zoom", 1.0))
 			out.append({"opt": "Yakınlık", "d": "Haritayı ne kadar yakından göreceğin. İki parmakla da yakınlaştırabilirsin.", "btns": [btn("Uzak", "set:zoom:0.8", true, z < .9), btn("Orta", "set:zoom:1.0", true, z >= .9 and z <= 1.1), btn("Yakın", "set:zoom:1.3", true, z > 1.1)]})

@@ -387,6 +387,8 @@ func _apply_settings() -> void:
 	hud.set_ui_alpha(float(cfg.get("ua", 100)) / 100.0)
 	hud.set_chat_enabled(bool(cfg.get("chat", true)))
 	view.zoom = float(cfg.get("zoom", 1.0))
+	hud.weather.on = bool(cfg.get("weather", true))
+	hud.weather.low = String(cfg.get("q", "high")) == "low"
 	_sc_key = []
 
 # ---------- başlat ----------
@@ -937,6 +939,11 @@ func _on_ui(a: String) -> void:
 			return
 		"home":
 			_to_start()
+			return
+		"story":
+			# Hikâye sayfasından bir sahneyi yeniden oku
+			_close()
+			hud.story_play(int(p[1]))
 			return
 		"stopen":
 			# tabela yazısı ':' içeremez (eylem ayıracı)

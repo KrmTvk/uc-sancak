@@ -35,7 +35,7 @@ const PROP_SOFT := {"bush": 14, "rose": 13, "mush": 8, "fern": 20, "swords": 16}
 
 ## Köy evleri: [açı (derece), ev çizimi (0 büyük taş ev, 1 tuğla ev, 2 ahşap ev)]
 const HOUSE_SPEC := [[27, 1], [63, 2], [117, 0], [153, 2], [207, 1], [243, 0], [297, 2], [333, 1]]
-## Kara Oba otağlarının açıları
+## Yeşil Oba otağlarının açıları
 const YURT_SPEC := [22, 46, 70, 110, 134, 158, 202, 226, 250, 290, 314, 338]
 ## Ak Yurt'un dış halkasındaki ek evler (köy 7.4'te genişledi)
 const HOUSE_SPEC2 := [[45, 2], [135, 1], [225, 2], [315, 1]]
@@ -178,7 +178,7 @@ func near_ongun(x: float, y: float, m: float) -> bool:
 
 func home(race: int) -> Dictionary:
 	var t: Dictionary = towns[clampi(race, 0, towns.size() - 1)]
-	# Kara Oba'da ateşle pazar tezgâhının arası
+	# Yeşil Oba'da ateşle pazar tezgâhının arası
 	return {"x": t.x, "y": t.y + (90.0 if race == 0 else 72.0)}
 
 static func road_off(t: float) -> float:
@@ -289,7 +289,7 @@ func _gen_props() -> void:
 			continue
 		for k in 3:
 			_prop("rose%d" % ((i + k) % 6), c.x + (k - 1) * 22, c.y + 10, 0)
-	# --- Kara Oba ---
+	# --- Yeşil Oba ---
 	var ob: Dictionary = towns[1]
 	_prop("fire0", ob.x, ob.y + 10, 1, {"sc": 1.6, "fire": true, "light": 260.0, "ly": 20.0, "lc": Color(1, .6, .25)})
 	for i in 6:

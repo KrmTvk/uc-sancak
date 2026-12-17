@@ -280,6 +280,76 @@ const MQ := [
 	{"t": "Seviye 54 ol", "k": "lv", "n": 54},
 	{"t": "Dünya boss'u Tepegöz'ü yen (Lv.45+ doğar)", "k": "boss", "b": "tepegoz"},
 ]
+## 7.7 Hikâye: ana görevin belli adımları başlarken anlatıcı konuşur. [görev sırası, [[konuşan, söz], ...]]
+## Konuşan "n" = köyün beyi (Ak Yurt: Ağa Bora, Yeşil Oba: Gob Beyi Hırlak), "p" = oyuncu. {ad} oyuncunun adıdır.
+## 18 = destanın sonu (bütün ana görevler bitince).
+const STORY := [
+	[
+		[0, [["n", "Hoş geldin {ad}. Ben Ağa Bora. Ak Yurt'un kapısı sana açık ama bozkır artık eski bozkır değil."],
+			["n", "Mühür taşları çatladı. Çatlaklardan sızan gölge hayvanları azdırıyor; çakallar sürü sürü köyün dibine iniyor."],
+			["p", "Ne yapmamı istersin, Ağa?"],
+			["n", "Önce bileğini göster. Köyün dışında birkaç canavar avla, sonra konuşuruz."]]],
+		[3, [["n", "Kötü haber {ad}: Yeşil Ovalar'ın bekçisi Ak Börü'yü gölge sardı. Atalarımıza yol gösteren kurdun soyundan o."],
+			["n", "Onu yenmek içimi acıtır ama gölgede bırakmak daha kötü. Mühür taşlarını kır, onu uyandır ve gölgeden kurtar."],
+			["p", "Ak Börü'yü yeneceğim. Ruhu bozkıra dönsün."]]],
+		[5, [["n", "Ak Börü düşerken gözlerindeki gölge kuzeye, Kurak Bozkır'a doğru kaçtı."],
+			["n", "Oradaki haydutların başı Karabaş, çatlak bir mühür taşını kendi çadırına taşımış. Gücü ondan geliyor."],
+			["p", "Taş da Karabaş da ortadan kalkacak."]]],
+		[8, [["n", "Karabaş'ın üstünden bir mektup çıktı. Kül Toprakları'nın eski diliyle yazılmış."],
+			["n", "Biri ona emir veriyormuş: Gölge Kam. Ne Bozok ne Goblin; üçüncü bir sancak açmak istiyor."],
+			["p", "Üçüncü sancak mı? Kimin adına?"],
+			["n", "Küllerin altında uyuyan ejderin adına. Git, Kam'ı bul."]]],
+		[11, [["n", "Kam düştü ama son nefesinde güldü: 'Ejder çoktan uyandı.'"],
+			["n", "Kor Vadisi'nin lavları kabarıyor. Kül Ejderi uyanırsa ne Ak Yurt kalır ne Yeşil Oba."],
+			["n", "Goblinlerle aramız iyi değil, biliyorum. Ama bu ateşte onlar da bizim gibi yanar."],
+			["p", "Ejderi ben durduracağım."]]],
+		[15, [["n", "Ejder öldü, kara sancak yere düştü. Ama gölgenin kalanı dünyanın uç köşelerine, Ayaz Ufku'na kaçtı."],
+			["n", "Orada Yelbegen yaşar; yedi başlı, buz yürekli bir dev. Gölge onun başlarına yerleşmiş."],
+			["p", "Buz da gölge de kırılır."]]],
+		[17, [["n", "Yelbegen'in son başı düşünce gölge tek bir yere toplandı: Tepegöz."],
+			["n", "Tek gözünde bütün çatlak mühürlerin gücü var. Ortaya çıktığında bütün alpler oraya koşacak."],
+			["n", "Sancağını yüksek tut {ad}. Bu sefer yalnız değilsin."]]],
+		[18, [["n", "Tepegöz yere serildi; gözündeki gölge bozkır rüzgârına karışıp dağıldı."],
+			["n", "Mühürler yeniden kapanıyor. Üçüncü sancak artık yok; yalnız Bozok ile Goblin kaldı."],
+			["n", "Ongun taşları için kavga sürer, o bizim töremiz. Ama bugün bütün obalar senin adını anıyor, {ad}."]]],
+	],
+	[
+		[0, [["n", "Hah! Yeni bir yüz. Ben Gob Beyi Hırlak, Yeşil Oba'nın en akıllısı. Sen de {ad} olmalısın."],
+			["n", "Mühür taşları çatladı, bataklığın sisi karardı. Kurbağalar bile kaçıyor, düşün artık."],
+			["p", "Bana iş mi var, Bey?"],
+			["n", "İş var, altın var, bir de gölge var. Önce köyün dışındaki yaratıkları biraz incelt bakalım."]]],
+		[3, [["n", "Bozokların kutsal kurdu Ak Börü kudurmuş! Uzun bacaklılar ağlıyor, hah!"],
+			["n", "Gülmüyorum aslında. Kurt gölgeyi taşıyor; gölge bataklığa da gelir. Taşları kır, o kurdu sustur."],
+			["p", "Kurdu ben hallederim."]]],
+		[5, [["n", "Kurdun gölgesi Kurak Bozkır'a kaçmış. Orada Karabaş diye bir haydut var; çatlak taşın birini çalmış."],
+			["n", "Taşı geri al, Karabaş'ı da bir daha taş çalamayacak hâle getir."],
+			["p", "İkisi de olur."]]],
+		[8, [["n", "Karabaş'ın cebinden küllü bir mektup çıktı. Okudum, çünkü ben okuyabilirim."],
+			["n", "Gölge Kam diye biri üçüncü bir sancak açıyormuş. Ne Bozok ne Goblin: küllerin altındaki ejderin sancağı!"],
+			["p", "O sancak açılmayacak."]]],
+		[11, [["n", "Kam ölmeden önce 'ejder uyandı' demiş. Kor Vadisi kaynıyor, sisimiz bile ısındı."],
+			["n", "Bozoklarla kol kola girecek değiliz. Ama ejder ikimizi de yakar; bu sefer aynı yöne vuruyoruz."],
+			["p", "Ejderi ben durdururum."]]],
+		[15, [["n", "Ejder düştü! Kara sancak paramparça. Ama gölge kuyruğunu kıstırıp Ayaz Ufku'na kaçtı."],
+			["n", "Orada Yelbegen var, yedi başlı buz devi. Gölge kafalarından birine saklanmış; hangisi bilmiyorum, hepsini kes."],
+			["p", "Yedisini de keserim."]]],
+		[17, [["n", "Yedi baş da gitti, gölge tek göze toplandı: Tepegöz!"],
+			["n", "Ortaya çıktığında Bozok, Goblin, kim varsa oraya koşacak. Sen en önde ol, {ad}."]]],
+		[18, [["n", "Tepegöz'ün gözü söndü, gölge sisle beraber dağıldı. Bataklık yine yemyeşil!"],
+			["n", "Mühürler kapanıyor. Üçüncü sancak yok artık; Bozoklarla ongun kavgamız kaldı, o da eğlencemiz."],
+			["n", "Bugün Yeşil Oba'da herkes senin şarkını söylüyor, {ad}. Yanlış söylüyorlar ama olsun."]]],
+	],
+]
+const STORY_T := {0: "Çatlak Mühürler", 3: "Ak Börü", 5: "Karabaş'ın Taşı", 8: "Üçüncü Sancak", 11: "Kül Ejderi", 15: "Yedi Baş", 17: "Tepegöz", 18: "Destanın Sonu"}
+
+## 7.7 Pet seferi: boştaki pet sefere çıkar, süre dolunca ganimetle döner (oyun kapalıyken de işler)
+const SEFER := [{"n": "Kısa sefer", "t": 1800, "g": 1.0, "yem": 1, "mat": 1, "sh": .15, "map": 0.0},
+	{"n": "Uzun sefer", "t": 7200, "g": 3.4, "yem": 3, "mat": 2, "sh": .45, "map": .1},
+	{"n": "Büyük sefer", "t": 28800, "g": 11.0, "yem": 8, "mat": 4, "sh": 1.2, "map": .35}]
+
+## 7.7 Hava: bölge sırasına göre [ad, olasılık] (döngü 7 dakika; köylerde Yeşil Ovalar'ınki)
+const WEATHER := [[["Yağmur", "rain", .35]], [["Toz fırtınası", "dust", .3]], [["Kül yağıyor", "ash", 1.0]], [["Kıvılcımlar", "ember", 1.0]], [["Kar", "snow", .7], ["Tipi", "blizzard", .3]]]
+
 const MQR := [{"g": 100}, {"g": 150, "sh": 1}, {"g": 200}, {"g": 400, "it": 2}, {"g": 500}, {"g": 900, "it": 2, "sh": 2}, {"g": 800}, {"g": 1500},
 	{"g": 2500, "it": 3, "sh": 3}, {"g": 2000}, {"g": 3000, "sh": 2}, {"g": 5000, "it": 3, "sh": 5, "title": "Ejderavcı"},
 	{"g": 6000}, {"g": 8000, "sh": 3}, {"g": 10000, "it": 3}, {"g": 15000, "it": 3, "sh": 5}, {"g": 18000}, {"g": 30000, "it": 3, "sh": 10}]
@@ -340,7 +410,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.6"
+const VERSION := "7.7"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -437,7 +507,7 @@ const AV_DEF := {"r": 1, "boss": true, "stone": true, "wb": true, "strong": true
 ## Menü: kategorili düğme ızgarası [bölüm, [[ad, eylem, renk]]]
 ## Menü: Karakter, Beceri, Görevler ve Pet alt çubukta; Ayarlar haritanın köşesindeki dişlide (7.6)
 const HUB := [
-	["Karakter", [["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"], ["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Binek", "mt:binek", "#c9a27a"]]],
+	["Karakter", [["Hikâye", "mt:hikaye", "#ffb35c"], ["Sınıf", "mt:sinif", "#c07bff"], ["Unvanlar", "mt:basarim", "#f2c94c"], ["Koleksiyon", "mt:kitap", "#7dd3ff"], ["Binek", "mt:binek", "#c9a27a"]]],
 	["Gelişim", [["Üretim", "mt:uretim", "#f2c94c"], ["Giriş Ödülü", "mt:giris", "#ff6b8a"], ["Etkinlik", "mt:etkinlik", "#f2c94c"]]],
 	["Savaş", [["Oto Av", "mt:otoav", "#5dff8a"], ["Kanal", "mt:kanal", "#ff9a3d"], ["Harita", "mt:harita", "#a8e88a"]]],
 	["Sosyal", [["Klan", "mt:klan", "#b892ff"]]],

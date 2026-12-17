@@ -15,6 +15,7 @@ signal chat_send(text: String, ch: String)
 const OverlayScript := preload("res://src/ui/overlay.gd")
 const PadScript := preload("res://src/ui/pad.gd")
 const MiniScript := preload("res://src/ui/minimap.gd")
+const WeatherScript := preload("res://src/ui/weather.gd")
 
 var sim: Sim
 var view: GameView
@@ -43,6 +44,22 @@ var b_char: Button
 var b_skill: Button
 var b_quest: Button
 var b_gear: Button
+var weather: Control
+# 7.7 hikâye kutusu
+var story_box: PanelContainer
+var story_pic: TextureRect
+var story_name: Label
+var story_txt: RichTextLabel
+var story_q: Array = []
+var story_lines: Array = []
+var story_i := 0
+var story_on := false
+# 7.7 daha güçlü eşya kartı
+var better_box: PanelContainer
+var better_lbl: RichTextLabel
+var better_ic: TextureRect
+var better_id := ""
+var better_t := 0.0
 var boss_box: VBoxContainer
 var boss_lbl: Label
 var boss_bar: ProgressBar
@@ -118,6 +135,11 @@ func build(s: Sim, v: GameView) -> void:
 	overlay = OverlayScript.new()
 	overlay.view = v
 	overlay.sim = s
+	# hava, dünyanın üstünde ama ad yazılarının ve arayüzün altında
+	weather = WeatherScript.new()
+	weather.sim = s
+	weather.view = v
+	root.add_child(weather)
 	root.add_child(overlay)
 	_build_hud()
 	pad = PadScript.new()
@@ -125,6 +147,8 @@ func build(s: Sim, v: GameView) -> void:
 	pad.view = v
 	root.add_child(pad)
 	pad.cmd.connect(func(c): cmd.emit(c))
+	_build_story()
+	_build_better()
 	_build_panel()
 	_build_start()
 	_build_select()
@@ -329,6 +353,177 @@ func _bar_btn(icon: String, text: String) -> Button:
 	b.add_theme_stylebox_override("focus", n)
 	b.add_theme_stylebox_override("pressed", pr)
 	return b
+
+# ---------- 7.7: hikâye kutusu ----------
+func _build_story() -> void:
+	story_box = PanelContainer.new()
+	story_box.add_theme_stylebox_override("panel", _sb(Color(.08, .06, .11, .93), Color("#d9b45a"), 14, 2, 10))
+	story_box.visible = false
+	story_box.gui_input.connect(func(e):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			_story_next())
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_box.add_child(h)
+	var fr := PanelContainer.new()
+	fr.add_theme_stylebox_override("panel", _sb(Color(.18, .14, .1, 1), Color("#8a6a3a"), 10, 2, 2))
+	fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fr.custom_minimum_size = Vector2(78, 78)
+	fr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(fr)
+	story_pic = TextureRect.new()
+	story_pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	story_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	story_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	story_pic.custom_minimum_size = Vector2(74, 74)
+	story_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fr.add_child(story_pic)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(v)
+	story_name = Label.new()
+	story_name.add_theme_font_size_override("font_size", 15)
+	story_name.add_theme_color_override("font_color", Color("#ffd34d"))
+	v.add_child(story_name)
+	story_txt = RichTextLabel.new()
+	story_txt.bbcode_enabled = true
+	story_txt.fit_content = true
+	story_txt.scroll_active = false
+	story_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_txt.add_theme_font_size_override("normal_font_size", 14)
+	story_txt.custom_minimum_size = Vector2(0, 60)
+	v.add_child(story_txt)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(row)
+	var skip := _btn(["Geç", "storyskip", true, false])
+	skip.custom_minimum_size = Vector2(64, 32)
+	skip.pressed.connect(func(): _story_end())
+	row.add_child(skip)
+	var nx := _btn(["Devam ▸", "storynext", true, true])
+	nx.custom_minimum_size = Vector2(92, 32)
+	nx.pressed.connect(func(): _story_next())
+	row.add_child(nx)
+	root.add_child(story_box)
+
+## Bir sahneyi sıraya koy (oyun içinde bir pencere açık değilken gösterilir)
+func story_play(i: int) -> void:
+	story_q.append(i)
+
+func _story_try() -> void:
+	if story_on or story_q.is_empty() or dim.visible or sim.P == null:
+		return
+	var i: int = story_q.pop_front()
+	story_lines = sim.story_at(i)
+	if story_lines.is_empty():
+		return
+	story_i = -1
+	story_on = true
+	story_box.visible = true
+	chat_open = false
+	_chat_show()
+	sim.toast("Bölüm: " + String(DB.STORY_T.get(i, "")), "#ffd34d")
+	_story_next()
+
+func _story_next() -> void:
+	if not story_on:
+		return
+	# yazı daha akıyorsa önce tamamla
+	if story_i >= 0 and story_txt.visible_ratio < 1.0:
+		story_txt.visible_ratio = 1.0
+		return
+	story_i += 1
+	if story_i >= story_lines.size():
+		_story_end()
+		return
+	var ln: Array = story_lines[story_i]
+	var me: bool = ln[0] == "p"
+	var sheet: String = DB.sheet(int(sim.P.cls), int(sim.P.race), int(sim.P.gen)) if me else ("aga" if int(sim.P.race) == 0 else "aga_g")
+	story_pic.texture = _portrait(sheet)
+	story_pic.flip_h = me
+	story_name.text = sim.P.name if me else ("Ağa Bora" if int(sim.P.race) == 0 else "Gob Beyi Hırlak")
+	story_name.add_theme_color_override("font_color", Color("#7dd3ff") if me else Color("#ffd34d"))
+	story_txt.text = String(ln[1]).replace("{ad}", "[b]" + sim.P.name + "[/b]")
+	story_txt.visible_ratio = 0.0
+	sim.beep(440 if me else 330, .05, "triangle", .02, 0)
+	_layout()
+
+func _story_end() -> void:
+	story_on = false
+	story_box.visible = false
+	_layout()
+
+## Karakter çiziminden yüz ve gövde (aşağı bakan ilk kare)
+func _portrait(sheet: String) -> Texture2D:
+	if not Sheets.chars.has(sheet):
+		return null
+	var sh: Dictionary = Sheets.chars[sheet]
+	var a: Dictionary = sh.anims.walk
+	var row: int = 2 if int(a.rows) == 4 else 0
+	var at := AtlasTexture.new()
+	at.atlas = sh.tex
+	at.region = Rect2(a.x, a.y + row * a.h + 4, a.w, a.h * .62)
+	return at
+
+# ---------- 7.7: daha güçlü eşya kartı ----------
+func _build_better() -> void:
+	better_box = PanelContainer.new()
+	better_box.add_theme_stylebox_override("panel", _sb(Color(.08, .06, .11, .9), Color("#7dffb0"), 12, 2, 8))
+	better_box.visible = false
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	better_box.add_child(h)
+	better_ic = TextureRect.new()
+	better_ic.custom_minimum_size = Vector2(36, 36)
+	better_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	better_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	h.add_child(better_ic)
+	better_lbl = RichTextLabel.new()
+	better_lbl.bbcode_enabled = true
+	better_lbl.fit_content = true
+	better_lbl.scroll_active = false
+	better_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	better_lbl.custom_minimum_size = Vector2(150, 0)
+	better_lbl.add_theme_font_size_override("normal_font_size", 12)
+	better_lbl.add_theme_font_size_override("bold_font_size", 13)
+	better_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(better_lbl)
+	var b := Button.new()
+	b.text = "Giy"
+	b.theme_type_variation = "BtnP"
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(58, 36)
+	b.pressed.connect(func():
+		if better_id != "":
+			ui_act.emit("eq:" + better_id)
+		better_box.visible = false)
+	h.add_child(b)
+	var x := Button.new()
+	x.text = "×"
+	x.flat = true
+	x.focus_mode = Control.FOCUS_NONE
+	x.custom_minimum_size = Vector2(28, 36)
+	x.pressed.connect(func(): better_box.visible = false)
+	h.add_child(x)
+	root.add_child(better_box)
+
+func _better_show(id: String, gain: int) -> void:
+	var it = null
+	for e in sim.P.inv:
+		if String(e.id) == id:
+			it = e
+	if it == null:
+		return
+	better_id = id
+	better_t = 9.0
+	var wi = Sheets.wicon(String(it.get("vis", ""))) if it.slot == "sil" else null
+	better_ic.texture = wi if wi != null else icons.get(it.slot)
+	better_lbl.text = "[color=#7dffb0]Daha güçlü eşya[/color]\n[b][color=" + String(DB.RAR[int(it.r)].c) + "]" + String(it.name) + "[/color][/b]  [color=#7dffb0]+" + U.fmt(gain) + " Güç ▲[/color]"
+	better_box.visible = true
+	better_box.reset_size()
+	_layout()
 
 func _badge(b: Button, t: String) -> void:
 	var bd: Label = b.get_node_or_null("rozet")
@@ -678,7 +873,11 @@ func _layout() -> void:
 	var cw: float = clampf(s.x - 224, 140, 330) if portrait else clampf((s.x - minf(480, s.x * .5)) / 2 - 18, 150, 330)
 	# dikeyde açık sohbet büyük: ekran boyu geniş, uzun; tuşlar gizli
 	var big: bool = portrait and chat_open and chat_bar.visible
-	pad.chat_big = big
+	pad.chat_big = big or story_on
+	if story_on:
+		chat_bar.visible = false
+	elif chat_enabled and bar.visible and not chat_bar.visible:
+		chat_bar.visible = true
 	if big:
 		cw = s.x - 16
 		chat_rt.custom_minimum_size.y = clampf(s.y * .3, 150, 300)
@@ -692,6 +891,17 @@ func _layout() -> void:
 		chat_bar.size.x = cw
 	chat_bar.position = Vector2((s.x - cw - 8) if pad.lefty else 8.0, s.y - pad.bar_h - 8 - chat_bar.size.y)
 	mini.position = Vector2(s.x - 127, 12)
+	# hikâye kutusu: altta, çubuğun hemen üstünde; kart: çubuğun üstünde ortada
+	var bar_top: float = s.y - (bar.size.y + 10 if portrait else bar.size.y + 8)
+	if story_box != null:
+		var sw: float = minf(s.x - 16, 640)
+		story_box.custom_minimum_size.x = sw
+		story_box.size = Vector2(sw, 0)
+		story_box.reset_size()
+		story_box.position = Vector2((s.x - sw) / 2, bar_top - story_box.size.y - 8)
+	if better_box != null and better_box.visible:
+		better_box.reset_size()
+		better_box.position = Vector2((s.x - better_box.size.x) / 2, bar_top - better_box.size.y - (8 if not portrait else 236))
 	b_gear.size = Vector2(36, 36)
 	b_gear.position = Vector2(s.x - 40, 4)
 	zone_lbl.reset_size()
@@ -703,6 +913,10 @@ func _layout() -> void:
 	bar.position = Vector2((s.x - barw) / 2, s.y - bar.size.y - 6)
 	pad.bar_rect = Rect2(bar.position, bar.size)
 	pad.block_rects = [Rect2(chat_bar.position, chat_bar.size), Rect2(quest_box.position, quest_box.size)]
+	if story_on:
+		pad.block_rects.append(Rect2(story_box.position, story_box.size))
+	if better_box.visible:
+		pad.block_rects.append(Rect2(better_box.position, better_box.size))
 	pad.bar_h = (bar.size.y + 8) if portrait else 0.0
 	var qw = minf(250, s.x - 150)
 	quest_lbl.custom_minimum_size.x = qw
@@ -776,6 +990,21 @@ func update_hud() -> void:
 	_badge(b_skill, str(P.kp) if P.kp > 0 else "")
 	_badge(b_bag, "!" if bag_new else ("dolu" if P.inv.size() >= DB.BAG else ""))
 	_badge(b_quest, "")
+	var sdn: int = sim.sefer_done_n()
+	_badge(b_pet, str(sdn) if sdn > 0 else "")
+	_story_try()
+	if story_on and story_txt.visible_ratio < 1.0:
+		story_txt.visible_ratio = minf(1.0, story_txt.visible_ratio + get_process_delta_time() * 40.0 / maxf(10.0, story_txt.get_total_character_count()))
+	if better_box.visible:
+		better_t -= get_process_delta_time()
+		var still := false
+		for e in P.inv:
+			if String(e.id) == better_id:
+				still = true
+		if better_t <= 0 or not still or dim.visible:
+			better_box.visible = false
+	if weather.wname != "" and weather.amt > .3:
+		zone_lbl.text += " · " + weather.wname
 	_badge(b_menu, "!" if (sim.login_can() or sim.evt.k != "") else "")
 	# boss / savaş / zindan şeridi
 	var fill: StyleBoxFlat = boss_bar.get_theme_stylebox("fill").duplicate()
@@ -853,6 +1082,10 @@ func step(dt: float) -> void:
 
 func on_event(kind: String, d: Dictionary) -> void:
 	match kind:
+		"story":
+			story_play(int(d.i))
+		"better":
+			_better_show(String(d.id), int(d.g))
 		"toast":
 			toast_lbl.text = d.t
 			toast_lbl.add_theme_color_override("font_color", Color(d.c))

@@ -2,6 +2,12 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.7 — Canlı Dünya
+- **Hava ve ortam**: her bölgenin kendi havası, 7 dakikalık döngülerle değişir. Yeşil Ovalar'da yağmur ve şimşek, Kurak Bozkır'da toz fırtınası, Kül Toprakları'nda kül, Kor Vadisi'nde yükselen kıvılcımlar, Ayaz Ufku'nda kar ve tipi. Yeşil yerlerde gündüz kelebekler, gece ateş böcekleri. Bölge şeridinde havanın adı yazar. Ayarlar > Görüntü > Hava ve ortam ile kapanır; Düşük grafikte daha az tanecik.
+- **Hikâye**: ana göreve iki ırk için ayrı anlatı. Ak Yurt'ta Ağa Bora, Yeşil Oba'da Gob Beyi Hırlak yüzleriyle konuşur: çatlak mühürler, gölgeye düşen Ak Börü, Karabaş'ın çaldığı taş, Gölge Kam'ın açmak istediği üçüncü sancak, Kül Ejderi, Yelbegen ve Tepegöz; sonunda destanın kapanışı. 8 bölüm; Menü > Hikâye'den yeniden okunur.
+- **Pet seferi**: yanında olmayan petler 30 dakikalık, 2 saatlik ya da 8 saatlik sefere çıkar; dönünce altın, Pet Yemi, cevher, balık ya da kristal, bazen parça ve Hazine Haritası getirir. Oyun kapalıyken de sürer; dönen pet alt çubukta Pet rozetiyle ve hoş geldin penceresinde haber verilir.
+- **Daha güçlü eşya kartı**: çantaya takılı olandan güçlü bir eşya girince ekranda "Giy" kartı çıkar (kaç Güç kazandıracağıyla). Çantada "Daha güçlü eşyayı otomatik giy" ayarı açılırsa kendiliğinden giyilir.
+
 ## Sürüm 7.6
 - Alt çubuk: Çanta, Karakter, Beceri, Görevler, Pet, Menü (bineği olana Bin, zindanda Çık). Yeni renkli simgeler; dağıtılacak puan ve yeni eşya için kırmızı rozetler. Çubuk yarı saydam.
 - Ayarlar yalnız haritanın sağ üst köşesindeki dişlide. Menüde Ayarlar, Durum, Beceriler, Günlük ve Petler yok (alt çubukta). Ayarlar'dan Kanal ve Oto Av bağlantıları kalktı (Menü > Savaş'ta).
@@ -12,21 +18,21 @@
 - Dikeyde açık sohbet büyük: ekran boyu geniş, uzun bir kutu; açıkken saldırı, beceri ve iksir tuşları gizlenir (yön çubuğu çalışır). Vurulursan sohbet kendiliğinden küçülür ve tuşlar geri gelir.
 
 ## Sürüm 7.5
-- Köy pazarı: her köyün Pazarcı'sının çevresinde tezgâh yerleri var (Ak Yurt 6, Kara Oba 3). Yapay oyuncular buralarda tabelalı tezgâh açar; yanına gidip "Tezgâha bak" ile mallarına bakılır, oradan satın alınır.
+- Köy pazarı: her köyün Pazarcı'sının çevresinde tezgâh yerleri var (Ak Yurt 6, Yeşil Oba 3). Yapay oyuncular buralarda tabelalı tezgâh açar; yanına gidip "Tezgâha bak" ile mallarına bakılır, oradan satın alınır.
 - Kendi tezgâhın: Pazarcı > Tezgâhım'dan eşya koy, tabela yazısını yaz, "Pazar yerinde tezgâh aç". Tezgâh açıkken satış 3 kat hızlı; yürüyünce tezgâh toplanır.
 - Köy ortalaması: her eşyada köydeki benzer eşyaların (aynı yuva, aynı nadirlik) tezgâh fiyatlarından ve son satışlarından ortalama fiyat. Tezgâha koyarken Ucuz / Ortalama / Pahalı fiyatlar bu ortalamaya göre; tezgâhlarda fiyat yeşilse ortalamanın altında, kırmızıysa üstünde.
 - Sohbet kutusu dikeyde beceri tuşlarına taşmıyor (sekmeler dar ekranda sıkışır).
 
 ## Sürüm 7.4.1
 - Yerleşim taraması (tools/scan_place.gd): köylü, süs, ev, anıt, ağaç, kaya, damar, göl, lav, ongun, ışınlanma noktası, sandık yeri ve yürüyen karakterler birbirinin içine giriyor mu diye bakar.
-- Ozan Dede çeşmenin içinden, Arena Ustası Kıtkıt pazar sandıklarının içinden, Kocakarı Gubi kurt taşının içinden, Nöbetçi Kıtır anıtın dibinden çıkarıldı. Kuyu Arena Ustası Bars'ın üstünden, tabela fenerin üstünden alındı. Kule Bekçisi Tamay çitin dibinden güney kapısına geçti. Kara Oba'da doğma noktası fıçıların içinden çıkarıldı.
+- Ozan Dede çeşmenin içinden, Arena Ustası Kıtkıt pazar sandıklarının içinden, Kocakarı Gubi kurt taşının içinden, Nöbetçi Kıtır anıtın dibinden çıkarıldı. Kuyu Arena Ustası Bars'ın üstünden, tabela fenerin üstünden alındı. Kule Bekçisi Tamay çitin dibinden güney kapısına geçti. Yeşil Oba'da doğma noktası fıçıların içinden çıkarıldı.
 - Köy süsleri tek listede (World.props): çizim ve çarpışma aynı yerden. Oyuncu artık çeşme, kuyu, fıçı ve fenerlerin içinden geçemez; köylüler dolaşırken süslerin içine girmez.
 - Yapay oyuncular ilk açılışta meydana yığılmıyor: bir kısmı avda başlıyor, kalanlar köyün dört bir yanına dağılıyor. Köye girip çıkarken çitten değil kapıdan geçiyorlar.
 - Gölde, lavda, cevher damarında ve Savaş Meydanı'nda ağaç/kaya kalmadı; sandık, mühür taşı, define ve dünya boss'u ağaç ya da damar üstüne düşmüyor.
 
 ## Sürüm 7.4
 - Dünya 1,5 kat büyüdü (5200 → 7800). Bölgeler, ongun taşları, savaş meydanı, göller, lav ve maden damarları aynı oranda genişledi; ağaç, kaya ve süs sayısı da arttı.
-- Ak Yurt ve Kara Oba genişledi: daha büyük çit halkası, Ak Yurt'ta 4 yeni ev ve daha geniş taş meydan, Kara Oba'da 12 otağ. Köy içine fener ve çiçek tarhları eklendi.
+- Ak Yurt ve Yeşil Oba genişledi: daha büyük çit halkası, Ak Yurt'ta 4 yeni ev ve daha geniş taş meydan, Yeşil Oba'da 12 otağ. Köy içine fener ve çiçek tarhları eklendi.
 - Performans: görüş dışındaki ağaç ve kayalar gizleniyor, ağaç çarpışması ızgara ile hesaplanıyor.
 
 ## Sürüm 7.3

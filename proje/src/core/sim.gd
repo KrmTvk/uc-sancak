@@ -274,6 +274,13 @@ func act(a: String) -> Dictionary:
 			r = stall_open(String(x) if x != null else "")
 		"stbuy":
 			r = buy_bmk_id(String(x))
+		"sefer":
+			r = sefer_start(String(x), int(y))
+		"seferal":
+			r = sefer_claim(String(x))
+		"autoeq":
+			P["autoeq"] = not (P.get("autoeq") == true)
+			r = _ok("Daha güçlü eşyayı otomatik giy: " + ("açık" if P.autoeq else "kapalı"))
 		"stclose":
 			var st3 = stall_by_id(int(P.get("tezgah", -1)))
 			if st3 != null:
@@ -349,6 +356,8 @@ func act(a: String) -> Dictionary:
 			var pp = pet_by(x)
 			if pp == null:
 				return r
+			if sefer_left(pp) >= 0.0:
+				return _bad("Bu pet seferde")
 			P.pet_on = "" if P.pet_on == x else x
 			spawn_pet()
 			P.st = stats()
@@ -364,6 +373,8 @@ func act(a: String) -> Dictionary:
 			var pp = pet_by(x)
 			if pp == null:
 				return r
+			if sefer_left(pp) >= 0.0:
+				return _bad("Seferdeki pet salınamaz")
 			var g: int = DB.PET_R[int(pp.r)].price / 4
 			P.pets.erase(pp)
 			if P.pet_on == x:
@@ -499,6 +510,7 @@ func start_game(p: Dictionary, saved = null) -> void:
 	daily_check()
 	calc_offline(saved != null)
 	login_check()
+	story_check()
 	wb = {"st": "idle", "t": DB.WB_FIRST, "x": 0.0, "y": 0.0, "id": -1, "life": 0.0}
 	evt = {"k": "", "t": DB.EVT_FIRST, "i": -1}
 	auto = {"av": false, "sk": false}
@@ -554,7 +566,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title", "tezgah_t",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title", "tezgah_t", "story", "autoeq",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -879,6 +891,124 @@ static func power_of(st: Dictionary) -> int:
 
 func power() -> int:
 	return power_of(P.st) if P != null else 0
+
+# ---------- 7.7: hikâye, pet seferi, daha güçlü eşya ----------
+func story_seen() -> int:
+	var v = P.get("story") if P != null else null
+	return int(v) if v != null else -1
+
+## Irkın hikâyesinde bu görev sırasına ait sahne (yoksa boş)
+func story_at(i: int) -> Array:
+	for ch in DB.STORY[clampi(int(P.race), 0, 1)]:
+		if int(ch[0]) == i:
+			return ch[1]
+	return []
+
+## Ana görev ilerleyince sahne varsa bir kez göster
+func story_check() -> void:
+	if P == null:
+		return
+	var i: int = int(mq.i)
+	if i > story_seen() and not story_at(i).is_empty():
+		P["story"] = i
+		ev("story", {"i": i})
+
+## Açılmış sahneler (Hikâye sayfası için)
+func story_list() -> Array:
+	var out := []
+	for ch in DB.STORY[clampi(int(P.race), 0, 1)]:
+		if int(ch[0]) <= int(mq.i):
+			out.append(int(ch[0]))
+	return out
+
+func mq_done() -> void:
+	super()
+	story_check()
+
+## Çantaya yeni eşya girince (her yerden "bag_new" gelir) güçlü mü diye bak
+func ev(kind: String, d := {}) -> void:
+	super(kind, d)
+	if kind == "bag_new" and P != null and started and not P.inv.is_empty():
+		better_check(P.inv.back())
+
+func now_s() -> float:
+	return Time.get_unix_time_from_system()
+
+## Pet seferi: kalan saniye (0 = döndü, -1 = seferde değil)
+func sefer_left(pp: Dictionary) -> float:
+	var sf = pp.get("sf")
+	if sf == null:
+		return -1.0
+	return maxf(0.0, float(sf.t0) + float(DB.SEFER[int(sf.d)].t) - now_s())
+
+func sefer_done_n() -> int:
+	var n := 0
+	if P == null:
+		return 0
+	for pp in P.pets:
+		if sefer_left(pp) == 0.0:
+			n += 1
+	return n
+
+func sefer_start(id: String, d: int) -> Dictionary:
+	var f = pet_by(id)
+	if f == null or d < 0 or d >= DB.SEFER.size():
+		return _bad("Pet bulunamadı")
+	var pp: Dictionary = f
+	if pp.id == P.pet_on:
+		return _bad("Yanındaki pet sefere çıkamaz; önce eve gönder")
+	if sefer_left(pp) >= 0.0:
+		return _bad("Bu pet zaten seferde")
+	pp["sf"] = {"t0": now_s(), "d": d}
+	beep(523, .15, "triangle", .04, 200)
+	return _ok(pet_name(pp) + " " + String(DB.SEFER[d].n).to_lower() + "e çıktı")
+
+## Seferden dönen petin getirdikleri (pet seviyesi ve nadirliği bereketi artırır)
+func sefer_claim(id: String) -> Dictionary:
+	var f = pet_by(id)
+	if f == null or sefer_left(f) != 0.0:
+		return _bad("Pet henüz dönmedi")
+	var pp: Dictionary = f
+	var S: Dictionary = DB.SEFER[int(pp.sf.d)]
+	var m: float = sqrt(float(DB.PET_R[int(pp.r)].m)) * (1.0 + .1 * (int(pp.lv) - 1))
+	var g: int = int(round((60 + P.lv * 12) * float(S.g) * m * U.rnd(.85, 1.15)))
+	P.gold += g
+	var got := [U.fmt(g) + " altın"]
+	add_mat("yem", int(S.yem))
+	got.append(str(S.yem) + " Pet Yemi")
+	var pool := ["demir", "gumus", "altin", "f_sazan", "f_alabalik", "f_yayin", "kr_k", "kr_m", "kr_y", "kr_p"]
+	for k in int(S.mat):
+		var mk2: String = U.pick(pool)
+		add_mat(mk2, 1)
+		got.append(DB.MATS[mk2][0])
+	var sh: int = int(S.sh) + (1 if randf() < fmod(float(S.sh), 1.0) else 0)
+	if sh > 0:
+		P.shards += sh
+		got.append(str(sh) + " parça")
+	if randf() < float(S.map):
+		add_mat("harita", 1)
+		got.append("Hazine Haritası")
+	pp.erase("sf")
+	stat_hook("gold", g)
+	beep(880, .2, "triangle", .05, 300)
+	log_(pet_name(pp) + " seferden döndü: " + ", ".join(got), "#f2c94c")
+	return _ok(pet_name(pp) + " getirdi: " + ", ".join(got))
+
+## Çantaya giren eşya şu an takılı olandan güçlüyse kart göster ya da (ayar açıksa) hemen giy
+func better_check(it: Dictionary) -> void:
+	if P == null or it.is_empty() or not DB.SLOTS.any(func(s): return s.k == it.get("slot", "")):
+		return
+	if P.lv < ireq(it) or (it.slot == "sil" and int(it.get("cls", P.cls)) != int(P.cls)):
+		return
+	var gain: int = power_with(it) - power()
+	if gain <= 0:
+		return
+	if (P.get("autoeq") == true) and dg == null:
+		var r = act("eq:" + String(it.id))
+		if r.get("ok", false):
+			toast(iname(it) + " giyildi (+" + U.fmt(gain) + " Güç)", DB.RAR[int(it.r)].c)
+			return
+	ev("better", {"id": String(it.id), "g": gain})
 
 ## Bu eşya takılsaydı güç ne olurdu?
 func power_with(it: Dictionary) -> int:
