@@ -731,7 +731,7 @@ static func _map(sim: Sim) -> Array:
 	if sim.dg == null:
 		var ks: Array = sim.world.slots_near(P.x, P.y, 2600)
 		out.append({"h3": "Yakındaki kamplar"})
-		out.append({"p": "[font_size=12]Canavarlar kamplarda küme küme durur; öldürülen canavar kampın süresi dolunca aynı yerde yeniden doğar. Köyden uzaklaştıkça kampların seviyesi artar.[/font_size]"})
+		out.append({"p": "[font_size=12]Canavarlar kamplarda küme küme durur; öldürülen canavar bir süre sonra aynı yerde yeniden doğar. Köyden uzaklaştıkça kampların seviyesi artar.[/font_size]"})
 		for s in ks.slice(0, 6):
 			out.append(_camp_row(sim, s))
 		# seviyene göre: haritanın her yerinden en yakın 4 uygun kamp
@@ -959,21 +959,16 @@ static func _skills(sim: Sim) -> Array:
 	out.append({"p": "[font_size=13]Klavye: 1, 2, 3 tuşları. Telefonda sağ alttaki beceri düğmeleri.[/font_size]"})
 	return out
 
-## Kamp satırı: ad, seviye, kaçı ayakta, yeniden doğma, uzaklık ve "Git"
+## Kamp satırı: ad, seviye, canavarı, kaçı ayakta, uzaklık ve "Git"
 static func _camp_row(sim: Sim, s: Dictionary) -> Dictionary:
 	var P = sim.P
 	var st: Dictionary = sim.slot_state(s)
 	var mb: Dictionary = DB.MOBS[s.type]
 	var dm: int = int(U.hyp(s.x - P.x, s.y - P.y) / 10)
-	var nxt := ""
-	if not st.resp.is_empty():
-		var soon: float = 1e9
-		for tt in st.resp:
-			soon = minf(soon, float(tt) - sim.t)
-		nxt = " · sıradaki " + str(maxi(1, int(ceil(soon)))) + " sn sonra"
-	var t: String = c(lvcol(int(s.lv), P.lv), b(String(mb.name) + " kampı · Lv." + str(s.lv)))
-	t += "\n[font_size=12]" + str(st.alive) + "/" + str(s.n) + " canavar" + nxt + " · yeniden doğma ~" + str(int(s.resp)) + " sn · " + str(dm) + " m · " + DB.TIER_NAMES[int(s.t)] + "[/font_size]"
-	return {"row": [t, ""], "btns": [btn("Git", "goto:" + String(mb.name) + " kampı:" + str(int(s.x)) + ":" + str(int(s.y)), dm > 25, true)]}
+	var nm: String = DB.camp_name(String(s.type))
+	var t: String = c(lvcol(int(s.lv), P.lv), b(nm + " · Lv." + str(s.lv)))
+	t += "\n[font_size=12]" + String(mb.name) + " · " + str(st.alive) + "/" + str(s.n) + " canavar · " + str(dm) + " m · " + DB.TIER_NAMES[int(s.t)] + "[/font_size]"
+	return {"row": [t, ""], "btns": [btn("Git", "goto:" + nm + ":" + str(int(s.x)) + ":" + str(int(s.y)), dm > 25, true)]}
 
 static func _story_page(sim: Sim) -> Array:
 	var P = sim.P

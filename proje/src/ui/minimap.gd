@@ -221,17 +221,17 @@ func _draw() -> void:
 		for sl in sim.world.slots:
 			var sp: Vector2 = tp.call(sl.x, sl.y)
 			draw_arc(sp, 2.6, 0, TAU, 10, Color(DB.camp_col(int(sl.lv), plv), .85), 1.2, true)
-		if interactive and zoom >= 2.2:
-			# yakınlaşınca ekrandaki bütün kampların seviyesi ve yakından adı yazar
+		if interactive and zoom >= 2.4:
+			# yakınlaşınca ekrandaki kampların adı yazar (seviyesi dokununca alttaki kartta)
 			for sl in sim.world.slots:
 				var lp: Vector2 = tp.call(sl.x, sl.y)
-				if lp.x < -20 or lp.y < -20 or lp.x > sz.x + 20 or lp.y > sz.y + 20:
+				if lp.x < -60 or lp.y < -20 or lp.x > sz.x + 60 or lp.y > sz.y + 20:
 					continue
 				draw_arc(lp, maxf(4.0, float(sl.r) * k), 0, TAU, 18, Color(DB.camp_col(int(sl.lv), plv), .8), 1.6, true)
-				_txt(lp + Vector2(0, -7), ("" if zoom < 4.0 else String(DB.MOBS[sl.type].name) + " ") + "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 11 if zoom < 4.0 else 12)
-		else:
-			for sl in near_k.slice(0, 10):
-				_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 10)
+				_txt(lp + Vector2(0, -7), DB.camp_name(String(sl.type)), DB.camp_col(int(sl.lv), plv), 10 if zoom < 3.5 else 12)
+		elif not interactive:
+			for sl in near_k.slice(0, 5):
+				_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), DB.camp_name(String(sl.type)), DB.camp_col(int(sl.lv), plv), 9)
 		# seçili yer
 		if interactive and sel != null:
 			var spp: Vector2 = tp.call(sel.x, sel.y)

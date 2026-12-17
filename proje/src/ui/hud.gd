@@ -513,8 +513,8 @@ func _map_tapped(sel: Dictionary) -> void:
 	if sel.k == "camp":
 		var sl: Dictionary = sel.s
 		var st: Dictionary = sim.slot_state(sl)
-		var nm: String = String(DB.MOBS[sl.type].name) + " Kampı"
-		map_lbl.text = "[b][color=" + DB.camp_col(int(sl.lv), int(P.lv)).to_html(false) + "]" + nm + " · Lv." + str(sl.lv) + "[/color][/b]\n" + str(st.alive) + "/" + str(sl.n) + " canavar · yeniden doğma ~" + str(int(sl.resp)) + " sn · " + str(dm) + " m · " + DB.TIER_NAMES[int(sl.t)]
+		var nm: String = DB.camp_name(String(sl.type))
+		map_lbl.text = "[b][color=" + DB.camp_col(int(sl.lv), int(P.lv)).to_html(false) + "]" + nm + " · Lv." + str(sl.lv) + "[/color][/b]\n" + String(DB.MOBS[sl.type].name) + " · " + str(st.alive) + "/" + str(sl.n) + " canavar · " + str(dm) + " m · " + DB.TIER_NAMES[int(sl.t)]
 		map_tgt = "goto:" + nm + ":" + str(int(sl.x)) + ":" + str(int(sl.y))
 	else:
 		var ti: int = w.town_at(sel.x, sel.y)

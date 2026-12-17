@@ -410,7 +410,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.9"
+const VERSION := "7.9.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -578,3 +578,11 @@ static func camp_col(lv: int, plv: int) -> Color:
 	if d <= 5:
 		return Color("#ff9a3d")
 	return Color("#ff4a4a")
+
+## 7.9.1 Kamp adları (canavar türüne göre); haritada bu ad görünür, seviye dokununca yazar
+const CAMP_N := {"kurt": "Kurt İni", "domuz": "Çakal Yatağı", "haydut": "Haydut Çadırları", "golem": "Kemik Tepesi",
+	"golge": "Gölge Mezarlığı", "ayi": "Dev Çukuru", "kertenkele": "Kül Ocağı", "kordev": "Kor Kalesi", "cadi": "Cadı Kazanı",
+	"karakurt": "Kara Kurt Yatağı", "ayazdev": "Buz Devleri Yurdu", "ayazkam": "Kam Ateşi", "buzgolem": "Buz Kapısı"}
+
+static func camp_name(type: String) -> String:
+	return String(CAMP_N.get(type, String(MOBS[type].name) + " Kampı"))

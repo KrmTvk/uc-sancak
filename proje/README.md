@@ -2,6 +2,10 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.9.1
+- Kampların adı var: Kurt İni, Çakal Yatağı, Haydut Çadırları, Kemik Tepesi, Gölge Mezarlığı, Dev Çukuru, Kül Ocağı, Kor Kalesi, Cadı Kazanı, Kara Kurt Yatağı, Buz Devleri Yurdu, Kam Ateşi, Buz Kapısı. Haritada yakınlaşınca kampın adı yazar; seviyesi kampa dokununca alttaki kartta (ad · Lv, canavarı, kaçı ayakta, uzaklık, bölge).
+- "Yeniden doğma ~25 sn" yazısı harita kartından, kamp listelerinden ve her yerden kaldırıldı.
+
 ## Sürüm 7.9
 - **Tam ekran harita**: küçük haritaya dokununca bütün harita ekrana sığarak açılır. İki parmakla ya da +/− ile yakınlaştır, sürükleyerek kaydır, "Ben" ile kendini bul, "Tümü" ile bütün haritayı gör. Yakınlaşınca kampların seviyesi ve adı yazar. Bir kampa ya da yere dokununca bilgisi çıkar; "Git" ile oraya yürürsün. "Liste" eski harita sayfasını (kamp ve bölge listeleri) açar. Bilgisayarda M tuşu ve fare tekerleği.
 - **Açılış ekranı**: Godot logosu yerine Üç Sancak'ın kendi yükleme ekranı: üç sancak, oyunun adı, altı kahraman, kısa hikâye, iki ırkın tanıtımı, yüzdeli altın çubuk ("Yükleniyor… %42") ve dönen ipuçları. Oyun içi açılış resmi ve Windows sürümü de aynı görselle açılır (assets/ui/splash.png, web/shell.html).
