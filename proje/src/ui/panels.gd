@@ -72,6 +72,7 @@ static func detail(sim: Sim, it: Dictionary) -> Array:
 	if bk != "":
 		var have: int = int(P.get("book", {}).get(bk, 0))
 		s += "\n" + c("#7dd3ff", b("Koleksiyon: ")) + (stars(have) + " kitapta" if have > 0 else "kitapta yok") + " · bu eşya " + stars(Sim.istar(it)) + (c("#7dffb0", " (+" + str(bgain) + " puan)") if bgain > 0 else "")
+	s += "\n" + avg_line(sim, it)
 	out.append({"p": s, "box": R.c})
 	if it.r >= 1 and sim.socks(it).has(null):
 		var bs = []
@@ -140,6 +141,42 @@ static func bag(sim: Sim, sel: String, m := {}) -> Array:
 	return out
 
 # ---------- köylüler ----------
+## Köy ortalaması satırı: "Köy ortalaması: 1.240 altın · 7 ilan/satış"
+static func avg_line(sim: Sim, it: Dictionary) -> String:
+	var a: Dictionary = sim.avg_price(it)
+	var note: String = (" · " + str(a.n) + " ilan/satış" + (" (benzer nadirlik)" if a.est else "")) if int(a.n) > 0 else " · tahmini, köyde benzeri yok"
+	return c("#f2c94c", "Köy ortalaması: " + U.fmt(int(a.v)) + " altın") + c("#a89cc0", note)
+
+## Fiyat ortalamaya göre: yeşil ucuz, kırmızı pahalı
+static func px_cmp(sim: Sim, price: int, it: Dictionary) -> String:
+	var a: float = float(sim.avg_price(it, String(it.id)).v)
+	var d: float = (float(price) / maxf(1.0, a) - 1.0) * 100.0
+	if d <= -3:
+		return c("#7dffb0", "ortalamanın %%%d altında" % int(round(-d)))
+	if d >= 3:
+		return c("#ff8a8a", "ortalamanın %%%d üstünde" % int(round(d)))
+	return c("#d8cfe8", "ortalama fiyat")
+
+## Köydeki bir tezgâh
+static func stall(sim: Sim, id: int, m := {}) -> Array:
+	var P = sim.P
+	var st = sim.stall_by_id(id)
+	if st == null:
+		return [{"h": "Tezgâh"}, {"p": "Bu tezgâh toplanmış."}]
+	var out: Array = [{"h": esc(String(st.title))}, {"p": "Satıcı: " + b(esc(String(st.seller))) + " · Altının: " + b(U.fmt(P.gold)) + " · Çanta: %d/%d" % [P.inv.size(), DB.BAG]}]
+	out.append_array(msg_part(m))
+	var n := 0
+	for l in sim.bmk:
+		if int(l.get("st", -1)) != id:
+			continue
+		n += 1
+		out.append({"irow": l.it, "l": item_line(sim, l.it) + "\n[font_size=12]" + U.fmt(int(l.price)) + " altın · " + px_cmp(sim, int(l.price), l.it) + "[/font_size]",
+			"btns": [btn(U.fmt(int(l.price)), "stbuy:" + String(l.it.id), P.gold >= int(l.price) and P.inv.size() < DB.BAG, true)]})
+	if n == 0:
+		out.append({"p": "Tezgâhta mal kalmamış."})
+	out.append({"p": "[font_size=12]Yeşil fiyat köy ortalamasının altında, kırmızı üstünde demek.[/font_size]"})
+	return out
+
 static func npc_name(sim: Sim, id: String) -> String:
 	for n in sim.world.npcs:
 		if n.id == id and int(n.get("r", 0)) == int(sim.P.race):
@@ -238,11 +275,11 @@ static func market(sim: Sim, tab: int, m := {}, net = null) -> Array:
 	var out: Array = [{"h": npc_name(sim, "pazar")}, {"tabs": [["Satın al", "mtab:0", tab == 0], ["Oyuncu Pazarı", "mtab:2", tab == 2], ["Tezgâhım" + (" (" + U.fmt(sim.cash) + ")" if sim.cash > 0 else ""), "mtab:1", tab == 1]]}]
 	if tab == 2:
 		if not on:
-			out.append({"p": "%d ilan · %s altın. Oyuncuların tezgâhları; 8 dakikada bir yenilenir." % [sim.bmk.size(), U.fmt(P.gold)]})
+			out.append({"p": "%d ilan · %s altın. Köydeki tezgâhların malları; 8 dakikada bir yenilenir. Pazar yerinde tezgâhları gezerek de alabilirsin." % [sim.bmk.size(), U.fmt(P.gold)]})
 			out.append_array(msg_part(m))
 			for i in sim.bmk.size():
 				var l: Dictionary = sim.bmk[i]
-				out.append({"irow": l.it, "l": item_line(sim, l.it) + "\n[font_size=12]" + esc(String(l.seller)) + "[/font_size]",
+				out.append({"irow": l.it, "l": item_line(sim, l.it) + "\n[font_size=12]" + esc(String(l.seller)) + " · " + px_cmp(sim, int(l.price), l.it) + "[/font_size]",
 					"btns": [btn(U.fmt(int(l.price)), "bmk:" + str(i), P.gold >= int(l.price) and P.inv.size() < DB.BAG, true)]})
 		else:
 			var ls: Array = net.listings.values()
@@ -273,9 +310,11 @@ static func market(sim: Sim, tab: int, m := {}, net = null) -> Array:
 			out.append({"p": "Çantan boş."})
 		for it in P.inv:
 			var bs = []
-			for j in DB.MULT.size():
-				bs.append(btn(DB.MULT[j][1] + " " + U.fmt(Sim.ival(it) * DB.MULT[j][0]), "mkadd:" + it.id + ":" + str(j), mine.size() < 6))
-			out.append({"irow": it, "l": item_line(sim, it), "btns": bs})
+			for j in DB.PRICE_K.size():
+				bs.append(btn(DB.PRICE_K[j][1] + " " + U.fmt(sim.list_price(it, j)), "mkadd:" + it.id + ":" + str(j), mine.size() < 6))
+			# fiyat düğmeleri ayrı satırda: dar ekranda eşya yazısı sıkışmasın
+			out.append({"irow": it, "l": item_line(sim, it) + "\n[font_size=12]" + avg_line(sim, it) + "[/font_size]", "btns": []})
+			out.append({"acts": bs})
 		return out
 	if tab == 0:
 		out.append({"p": "Mallar %d dakika içinde yenilenir. Çanta: %d/%d · %s altın" % [ceili(sim.mk_t / 60.0), P.inv.size(), DB.BAG, U.fmt(P.gold)]})
@@ -295,23 +334,32 @@ static func market(sim: Sim, tab: int, m := {}, net = null) -> Array:
 		if not P.horse:
 			out.append({"row": [b("Binek kurt") + "\n[font_size=13]Sırtında %50 daha hızlı gidersin. Saldırınca inersin.[/font_size]", ""], "btns": [btn(U.fmt(DB.HORSE), "buyhorse", P.gold >= DB.HORSE, true)]})
 	else:
-		out.append({"p": "Eşyanı tezgâha koy, sen avlanırken alıcılar gelsin. Ucuz fiyat hızlı, pahalı fiyat yavaş satar. Aynı anda en fazla 6 eşya."})
+		out.append({"p": "Eşyanı tezgâha koy; fiyat köy ortalamasına göre belirlenir. Ucuz hızlı, pahalı yavaş satar. Aynı anda en fazla 6 eşya. Köyün pazar yerinde tezgâh açarsan yanından geçenler %d kat sık alır." % int(DB.STALL_BOOST + .5)})
 		if sim.cash > 0:
 			out.append({"acts": [btn("Kasayı topla: " + U.fmt(sim.cash) + " altın", "cash", true, true)]})
+		var my = sim.stall_by_id(int(P.get("tezgah", -1)))
+		if my != null:
+			out.append({"p": c("#7dffb0", b("Tezgâhın açık: ")) + esc(String(my.title)) + " · yürüyünce toplanır"})
+			out.append({"acts": [btn("Tezgâhı topla", "stclose", true)]})
+		else:
+			out.append({"edit": "stallt", "ph": "Tabela yazısı (ör. Ucuz kılıçlar)", "text": String(P.get("tezgah_t", ""))})
+			var has_open: bool = not sim.mk.filter(func(l): return not l.sold).is_empty()
+			out.append({"acts": [btn("Pazar yerinde tezgâh aç", "stopen", has_open and sim.world.town_at(P.x, P.y, 40) == int(P.race), true)]})
 		if sim.mk.is_empty():
 			out.append({"p": b("Tezgâhın boş.")})
 		for i in sim.mk.size():
 			var l: Dictionary = sim.mk[i]
-			out.append({"irow": l.it, "l": c(DB.RAR[l.it.r].c, b(esc(l.it.name))) + "\n[font_size=13]" + U.fmt(l.price) + " altın · " + ("Satıldı" if l.sold else "Alıcı bekliyor") + "[/font_size]",
+			out.append({"irow": l.it, "l": c(DB.RAR[l.it.r].c, b(esc(l.it.name))) + "\n[font_size=13]" + U.fmt(l.price) + " altın · " + ("Satıldı" if l.sold else "Alıcı bekliyor · " + px_cmp(sim, int(l.price), l.it)) + "[/font_size]",
 				"btns": [] if l.sold else [btn("Geri al", "unl:" + str(i), P.inv.size() < DB.BAG)]})
 		out.append({"h3": "Çantandan ekle"})
 		if P.inv.is_empty():
 			out.append({"p": "Çantan boş."})
 		for it in P.inv:
 			var bs = []
-			for j in DB.MULT.size():
-				bs.append(btn(DB.MULT[j][1] + " " + U.fmt(Sim.ival(it) * DB.MULT[j][0]), "list:" + it.id + ":" + str(j), open < 6))
-			out.append({"irow": it, "l": item_line(sim, it), "btns": bs})
+			for j in DB.PRICE_K.size():
+				bs.append(btn(DB.PRICE_K[j][1] + " " + U.fmt(sim.list_price(it, j)), "list:" + it.id + ":" + str(j), open < 6))
+			out.append({"irow": it, "l": item_line(sim, it) + "\n[font_size=12]" + avg_line(sim, it) + "[/font_size]", "btns": []})
+			out.append({"acts": bs})
 	out.append_array(msg_part(m))
 	return out
 

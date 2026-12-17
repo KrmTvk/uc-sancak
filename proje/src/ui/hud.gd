@@ -538,13 +538,22 @@ func _chat_tabs() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if e[0] == chat_ch:
 			b.theme_type_variation = "BtnP"
+		chat_tabs.add_child(b)
+		# dar ekranda sohbet kutusu beceri tuşlarına taşmasın: ince kenar, sığmayan yazı kırpılır
+		b.clip_text = true
+		for stn in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var sbx = b.get_theme_stylebox(stn, b.theme_type_variation if b.theme_type_variation != "" else "Button")
+			if sbx != null:
+				var sb2: StyleBox = sbx.duplicate()
+				sb2.content_margin_left = 3
+				sb2.content_margin_right = 3
+				b.add_theme_stylebox_override(stn, sb2)
 		var k: String = e[0]
 		b.pressed.connect(func():
 			chat_ch = k
 			chat_unread[k] = 0
 			_chat_tabs()
 			_chat_fill())
-		chat_tabs.add_child(b)
 
 func _chat_fill() -> void:
 	chat_rt.clear()
@@ -575,10 +584,14 @@ func _layout() -> void:
 	var s: Vector2 = root.get_viewport_rect().size
 	var portrait = s.x < s.y * 1.05
 	# sohbet kutusu sol altta: dikeyde beceri tuşlarının soluna sığar
-	var cw: float = clampf(s.x - 218, 170, 330) if portrait else clampf((s.x - minf(430, s.x * .42)) / 2 - 18, 170, 330)
+	# beceri kümesinin sol kenarı: s.x - 209 (sol beceri tuşu); arada 7 px boşluk bırak
+	var cw: float = clampf(s.x - 224, 140, 330) if portrait else clampf((s.x - minf(430, s.x * .42)) / 2 - 18, 170, 330)
 	chat_bar.custom_minimum_size.x = cw
 	chat_bar.size = Vector2(cw, 0)
 	chat_bar.reset_size()
+	# içerik kutuyu genişletmesin (sekmeler dar ekranda kısalır)
+	if chat_bar.size.x > cw + 1:
+		chat_bar.size.x = cw
 	chat_bar.position = Vector2((s.x - cw - 8) if pad.lefty else 8.0, s.y - pad.bar_h - 8 - chat_bar.size.y)
 	mini.position = Vector2(s.x - 127, 12)
 	zone_lbl.reset_size()

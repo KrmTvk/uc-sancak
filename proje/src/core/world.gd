@@ -24,6 +24,10 @@ var hgt := PackedFloat32Array()
 ## k: çizim adı, t: köy sırası (-2 = Savaş Meydanı), r: katı yarıçap (0 = üstünden geçilir),
 ## oy: ayak izi merkezinin y kayması, s: yerleşimde boş bırakılacak yarıçap
 var props: Array = []
+## Köy pazar yerleri: her köyde tezgâh kurulabilecek noktalar (masa ortası; satıcı 22 px arkasında durur)
+var stall_spots := [[], []]
+## Sonradan kurulan katı şeyler (açık tezgâhlar): [{x, y, r}]
+var dyn: Array = []
 const PROP_R := {"fountain": [32, -14], "well": [30, -14], "sign": [6, -2], "anvil": [13, -4], "barrel": [12, -6], "barrels": [22, -10],
 	"crates": [28, -8], "crate": [11, -6], "lamp": [6, -2], "flagpole": [6, -2], "seal1": [26, -10], "seal3": [26, -10],
 	"rock_g_small": [10, -4], "fire0": [16, -6], "tent": [46, -20]}
@@ -115,6 +119,7 @@ func _init() -> void:
 	_gen_height()
 	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 215, "race": 1}]
 	_gen_props()
+	_gen_stall_spots()
 	for r in 2:
 		wps[r] = _gen_wps(towns[r].x, towns[r].y)
 
@@ -306,6 +311,72 @@ func _gen_props() -> void:
 		_prop(String(p[2]), warp.x + float(p[0]), warp.y + float(p[1]), -2)
 	_prop("flagpole", warp.x, warp.y, -2)
 
+## Pazarcının çevresinde, yolu, kapıyı, köylüleri ve süsleri kapatmayan tezgâh yerleri
+func _gen_stall_spots() -> void:
+	for ti in 2:
+		var t: Dictionary = towns[ti]
+		var pz: Dictionary = {}
+		for n in npcs:
+			if n.id == "pazar" and int(n.get("r", 0)) == ti:
+				pz = n
+		var cands := []
+		var R: float = float(t.r) - 90.0
+		var gx := -R
+		while gx <= R:
+			var gy := -R
+			while gy <= R:
+				if gx * gx + gy * gy <= R * R:
+					cands.append(Vector2(t.x + gx, t.y + gy))
+				gy += 20.0
+			gx += 20.0
+		cands.sort_custom(func(p, q): return p.distance_to(Vector2(pz.x, pz.y)) < q.distance_to(Vector2(pz.x, pz.y)))
+		var out := []
+		for c in cands:
+			if out.size() >= 6:
+				break
+			if not stall_spot_ok(ti, c.x, c.y):
+				continue
+			var far := true
+			for o in out:
+				if o.distance_to(c) < 88:
+					far = false
+			if far:
+				out.append(c)
+		# soldan sağa, yukarıdan aşağı sırala: tezgâh sırası okunaklı olsun
+		out.sort_custom(func(p, q): return p.y < q.y - 30 or (absf(p.y - q.y) <= 30 and p.x < q.x))
+		stall_spots[ti] = out
+
+## Bir tezgâh buraya sığar mı (tools/scan_place.gd de bunu denetler)
+func stall_spot_ok(ti: int, x: float, y: float) -> bool:
+	var t: Dictionary = towns[ti]
+	if U.hyp(x - t.x, y - t.y) > float(t.r) - 90:
+		return false
+	if not place_ok(x, y, 34) or not place_ok(x, y - 24, 14) or near_road(x, y, 46) or near_road(x, y - 24, 30):
+		return false
+	var hm := home(ti)
+	if U.hyp(x - hm.x, y - hm.y) < 80:
+		return false
+	# kapıdan içeri giden yolu kapatma
+	var C := Vector2(t.x, t.y)
+	var inner: float = 380.0 if ti == 0 else 215.0
+	for g in ROADS:
+		var dv := Vector2(cos(g), sin(g))
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(x, y), C + dv * inner, C + dv * float(t.r))
+		if q.distance_to(Vector2(x, y)) < 64:
+			return false
+	for n in npcs:
+		if U.hyp(n.hx - x, n.hy - y) < 78:
+			return false
+	for an in anit:
+		if U.hyp(an.x - x, an.y - y) < 110:
+			return false
+	# evin arkasında kalmasın (ev çizimi ~190 px yüksek)
+	for h in houses:
+		var base: float = h.y + h.hd
+		if base > y and base - 200 < y and absf(h.x - x) < h.hw + 40:
+			return false
+	return true
+
 func _house_near(x: float, y: float, m: float) -> bool:
 	for h in houses:
 		if absf(x - h.x) < h.hw + m and absf(y - h.y) < h.hd + m:
@@ -321,6 +392,9 @@ func blocked(x: float, y: float, m := 0.0) -> bool:
 			return true
 	if _house_near(x, y, m):
 		return true
+	for d in dyn:
+		if U.hyp(x - d.x, y - d.y) < d.r + m:
+			return true
 	for an in anit:
 		if U.hyp(x - an.x, y - an.y) < 30 + m:
 			return true

@@ -680,6 +680,9 @@ func _render(m := {}, keep := true) -> void:
 				"aga": parts = Panels.merc(sim, m)
 				"kule": parts = Panels.dungeon(sim, m)
 				"anit": parts = Panels.anit(sim, m)
+				_:
+					if npc_k.begins_with("stall:"):
+						parts = Panels.stall(sim, int(npc_k.split(":")[1]), m)
 		"ending":
 			parts = Panels.ending(sim)
 		_:
@@ -824,7 +827,7 @@ func _on_ui(a: String) -> void:
 			if i >= 0 and net.online():
 				var it: Dictionary = sim.P.inv[i]
 				sim.P.inv.remove_at(i)
-				net.mk_add(it, int(round(Sim.ival(it) * DB.MULT[int(p[2])][0])))
+				net.mk_add(it, sim.list_price(it, int(p[2])))
 				save()
 			return
 		"clan":
@@ -934,6 +937,16 @@ func _on_ui(a: String) -> void:
 			return
 		"home":
 			_to_start()
+			return
+		"stopen":
+			# tabela yazısı ':' içeremez (eylem ayıracı)
+			var tt: String = hud.edit_text("stallt").replace(":", " ")
+			var rs = sim.apply_cmd({"c": "act", "a": "stopen:" + tt})
+			if rs.get("close", false):
+				_close()
+				save()
+			else:
+				_render(rs)
 			return
 	var r = sim.apply_cmd({"c": "act", "a": a})
 	if r.get("close", false):

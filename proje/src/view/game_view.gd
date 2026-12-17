@@ -28,6 +28,62 @@ const MOB := {
 	"tepegoz": ["ayi", 2.5, {"tint": Color(1.25, .8, .7), "glow": Color(1, .35, .2, .55)}],
 }
 ## Işınlanma anıtı: basamaklı taş kaide, rünlü dikilitaş, üstünde süzülen kristal
+## Köy pazarındaki tezgâh: ahşap masa, satıcının başının üstünde çizgili tente, masada mallar
+class Stall extends Node2D:
+	var col := Color("#ff7a3d")
+	var seed := 0
+	func _draw() -> void:
+		# gölge
+		var sh := PackedVector2Array()
+		for i in 20:
+			var a := i * TAU / 20
+			sh.append(Vector2(cos(a) * 42, 3 + sin(a) * 11))
+		draw_colored_polygon(sh, Color(0, 0, 0, .28))
+		# arka direkler (satıcının iki yanında)
+		var wood := Color("#7a5232")
+		var dark := Color("#4e321d")
+		for sx in [-36, 32]:
+			draw_rect(Rect2(sx, -98, 4, 72), dark)
+			draw_rect(Rect2(sx, -98, 2, 72), wood)
+		# tente: çizgili, kenarı dalgalı
+		var cream := Color("#f3e6c8")
+		var n := 8
+		var w := 84.0 / n
+		for i in n:
+			var x0: float = -42 + i * w
+			var cl: Color = col if i % 2 == 0 else cream
+			draw_colored_polygon(PackedVector2Array([Vector2(x0 + 3, -106), Vector2(x0 + w + 3, -106), Vector2(x0 + w, -90), Vector2(x0, -90)]), cl)
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, -90), Vector2(x0 + w, -90), Vector2(x0 + w / 2, -84)]), cl.darkened(.12))
+		draw_line(Vector2(-39, -106), Vector2(45, -106), col.darkened(.45), 2)
+		# masa: üst tahta ve ön yüz
+		draw_rect(Rect2(-34, -32, 68, 8), Color("#a87a4c"))
+		draw_rect(Rect2(-34, -32, 68, 2), Color("#c79a68"))
+		draw_rect(Rect2(-31, -24, 62, 24), wood)
+		for px in [-31, -10, 11]:
+			draw_line(Vector2(px + 20, -24), Vector2(px + 20, 0), dark, 1)
+		draw_rect(Rect2(-31, -24, 62, 24), Color(0, 0, 0, .55), false, 1.2)
+		# ön yüzde kumaş şerit (ırk/sancak rengi)
+		draw_rect(Rect2(-31, -22, 62, 6), Color(col, .85))
+		# masadaki mallar
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var kinds := [0, 1, 2, 3]
+		for i in 3:
+			var x: float = -22 + i * 22
+			match kinds[rng.randi() % 4]:
+				0:	# kılıç
+					draw_line(Vector2(x - 7, -36), Vector2(x + 8, -44), Color("#d9dde6"), 2)
+					draw_line(Vector2(x - 6, -40), Vector2(x - 2, -34), Color("#8a6a3a"), 2)
+				1:	# kalkan
+					draw_circle(Vector2(x, -40), 7, Color("#8d6b45"))
+					draw_circle(Vector2(x, -40), 3, Color("#d7b46a"))
+				2:	# iksir
+					draw_circle(Vector2(x, -37), 5, Color("#d8534a") if rng.randf() < .5 else Color("#4a7ad8"))
+					draw_rect(Rect2(x - 1.5, -46, 3, 5), Color("#e8e0d0"))
+				3:	# kumaş top
+					draw_rect(Rect2(x - 8, -41, 16, 8), Color.from_hsv(rng.randf(), .45, .85))
+					draw_rect(Rect2(x - 8, -41, 16, 8), Color(0, 0, 0, .35), false, 1)
+
 class Anit extends Node2D:
 	var t := 0.0
 	var col := Color("#7dd3ff")
@@ -97,6 +153,7 @@ var dying := []
 var npc_nodes := []
 var vein_nodes := {}
 var labels: Array = []
+var stall_nodes := {}
 ## Yaklaşılan köylü ya da anıtın ad yazısının yeri: etkileşim düğmesi adın yerine burada çıkar
 var act_p = null
 var player_node: Actor
@@ -898,6 +955,28 @@ func sync(dt: float) -> void:
 				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
 			if e.n.has("say"):
 				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - (36 if me else 26)), "t": e.n.say, "c": "#2a1e14", "say": true})
+	# köy pazarındaki tezgâhlar
+	var seen_st := {}
+	for st in sim.stalls:
+		var sid: int = int(st.id)
+		seen_st[sid] = true
+		if not stall_nodes.has(sid):
+			var sn := Stall.new()
+			sn.col = Color(DB.BANNERS[clampi(int(st.ban), 0, DB.BANNERS.size() - 1)].col)
+			sn.seed = sid
+			_add(sn, st.x, st.y)
+			stall_nodes[sid] = sn
+		stall_nodes[sid].visible = not in_dg
+		if live and not in_dg and U.hyp(st.x - P.x, st.y - P.y) < 560:
+			var spp := Vector2(st.x, st.y - 112)
+			if act_a == "stall:" + str(sid):
+				act_p = spp
+			else:
+				labels.append({"p": spp, "t": String(st.title), "c": "#ffe9c2", "sign": true, "me": st.me})
+	for sid in stall_nodes.keys():
+		if not seen_st.has(sid):
+			stall_nodes[sid].queue_free()
+			stall_nodes.erase(sid)
 	# ışınlanma anıtları
 	if live:
 		for an in world.anit:

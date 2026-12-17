@@ -120,6 +120,15 @@ func do_action(a := "") -> Dictionary:
 					npc_say(n, U.pick(DB.TALK.amb))
 					return {}
 				return {"open": n.id}
+		"stall":
+			var st = stall_by_id(int(parts[1]))
+			if st != null and U.hyp(st.x - P.x, st.y - P.y) < 90:
+				return {"open": "stall:" + str(st.id)}
+		"stclose":
+			var st2 = stall_by_id(int(P.get("tezgah", -1)))
+			if st2 != null:
+				_stall_close(st2)
+				toast("Tezgâhını topladın", "#ffd34d")
 	return {}
 
 # ---------- menü ve dükkân eylemleri ----------
@@ -253,13 +262,23 @@ func act(a: String) -> Dictionary:
 			r = _bad("Seviye 10 ve " + U.fmt(dg_cost()) + " altın gerekir")
 		"list":
 			var i = _inv_idx(x)
-			var m: Array = DB.MULT[int(y)]
 			var open = mk.filter(func(l): return not l.sold).size()
 			if i < 0 or open >= 6:
 				return r
-			var it: Dictionary = P.inv.pop_at(i)
-			mk.append({"it": it, "price": int(round(ival(it) * m[0])), "p": m[2], "sold": false})
-			r = _ok(iname(it) + " tezgâhta")
+			var it: Dictionary = P.inv[i]
+			var pr: int = list_price(it, int(y))
+			P.inv.remove_at(i)
+			mk.append({"it": it, "price": pr, "p": 0.0, "sold": false})
+			r = _ok(iname(it) + " tezgâhta: " + U.fmt(pr) + " altın")
+		"stopen":
+			r = stall_open(String(x) if x != null else "")
+		"stbuy":
+			r = buy_bmk_id(String(x))
+		"stclose":
+			var st3 = stall_by_id(int(P.get("tezgah", -1)))
+			if st3 != null:
+				_stall_close(st3)
+				r = _ok("Tezgâhını topladın")
 		"unl":
 			var i = int(x)
 			if i >= mk.size() or mk[i].sold or P.inv.size() >= DB.BAG:
@@ -430,6 +449,7 @@ func spent() -> int:
 # ---------- oyun başlat / bitir ----------
 func start_game(p: Dictionary, saved = null) -> void:
 	init_player(p)
+	px_hist = []
 	started = true
 	paused = false
 	boss = null
@@ -458,6 +478,8 @@ func start_game(p: Dictionary, saved = null) -> void:
 		quest = q if q is Dictionary and q.has("k") else null
 		mk = saved.get("mk", [])
 		cash = int(saved.get("cash", 0))
+		var ph = saved.get("pxh", [])
+		px_hist = ph if ph is Array else []
 		var s = saved.get("stock")
 		stock = s if s is Dictionary and s.has("items") else null
 		mk_t = saved.get("mkT", 0.0)
@@ -490,6 +512,13 @@ func start_game(p: Dictionary, saved = null) -> void:
 		P["tut"] = DB.TUT.size()
 	bots = []
 	bmk = []
+	stalls = []
+	# ilk açılışta köyde fiyat geçmişi olsun: ortalama hemen anlamlı
+	if px_hist.is_empty():
+		for i in 30:
+			px_hist.append({"s": String(U.pick(DB.SLOTS).k), "r": [0, 0, 1, 1, 2, 3][i % 6], "k": snappedf(U.rnd(1.2, 1.9), .01)})
+	world.dyn = []
+	P.erase("tezgah")
 	_bmk_t = 0.0
 	mobs = mobs.filter(func(o): return not o.boss and not o.raid and U.hyp(o.x - P.x, o.y - P.y) > 500)
 	spawn_pet()
@@ -525,7 +554,7 @@ func to_start() -> void:
 	inp = {"x": 0.0, "y": 0.0, "atk": false}
 	ev("dungeon", {"on": false})
 
-const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title",
+const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title", "tezgah_t",
 	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
 
 func save_dict() -> Dictionary:
@@ -538,7 +567,7 @@ func save_dict() -> Dictionary:
 	var og := []
 	for g in ong:
 		og.append(int(g.own))
-	return {"v": 4, "p": o, "ong": og, "control": control, "quest": quest, "mk": mk, "cash": cash, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
+	return {"v": 4, "p": o, "ong": og, "control": control, "quest": quest, "mk": mk, "cash": cash, "pxh": px_hist, "stock": stock, "mkT": mk_t, "mq": mq, "bc": bc}
 
 static func valid_save(s) -> bool:
 	return s is Dictionary and s.has("p") and s.p is Dictionary and int(s.p.get("cls", -1)) in [0, 1, 2] and int(s.p.get("ban", -1)) in [0, 1, 2]
@@ -558,6 +587,7 @@ func update(dt: float) -> void:
 		upd_evt(dt)
 		upd_x(dt)
 		upd_go()
+		upd_tezgah()
 		upd_auto(dt)
 		upd_player(dt)
 		upd_npcs(dt)
@@ -1280,6 +1310,8 @@ func upd_bots(dt: float) -> void:
 					_bot_fight(b, dt, null)
 				elif randf() < dt * .2:
 					_bot_go(b, b.sx + U.rnd(-150, 150), b.sy + U.rnd(-150, 150))
+			"stall":
+				pass
 			"home":
 				if b.q.is_empty() and U.hyp(b.tx - b.x, b.ty - b.y) < 20:
 					b.st = "town"
@@ -1293,7 +1325,7 @@ func upd_bots(dt: float) -> void:
 				else:
 					_bot_fight(b, dt, wbm)
 		# dünya boss'u: yakındakiler koşar
-		if wbm != null and String(b.st) != "boss" and String(b.st) != "town" and b.q.is_empty() and not world.near_town(b.x, b.y, 120) and U.hyp(b.x - wbm.x, b.y - wbm.y) < 2200 and randf() < dt * .25:
+		if wbm != null and String(b.st) != "boss" and String(b.st) != "town" and String(b.st) != "stall" and b.q.is_empty() and not world.near_town(b.x, b.y, 120) and U.hyp(b.x - wbm.x, b.y - wbm.y) < 2200 and randf() < dt * .25:
 			b.st = "boss"
 			b.q = []
 		# yürü
@@ -1441,16 +1473,267 @@ func bot_reply(msg: String, ch: String) -> void:
 	for i in mini(cands.size(), 1 + (randi() % 2)):
 		_bot_q.append({"t": U.rnd(1.5, 4.5) + i * 2.0, "ch": ch, "n": bot_tag(cands[i]), "c": DB.BANNERS[int(cands[i].ban)].col, "m": U.pick(pool)})
 
-## Yapay zekâ oyuncuların pazar tezgâhları (çevrimdışı oyuncu pazarı)
+# ---------- köy tezgâhları ve köy ortalaması (7.5) ----------
+## Köyün pazar yerindeki tezgâhlar: {id, ti, sp, x, y, seller, race, title, bot, me, ban}
+var stalls := []
+## Son satışlar: {s: yuva, r: nadirlik, k: fiyat / eşya değeri}
+var px_hist := []
+
+## Tezgâh başında: topla; yakında bir tezgâh: bak (köylüyle konuşmak daha yakınsa o önce gelir)
+func cur_action():
+	var ca = super()
+	if P == null or not started or P.dead > 0 or dg != null or fish != null or mine != null:
+		return ca
+	if P.get("tezgah") != null:
+		return {"l": "Tezgâhı topla", "a": "stclose", "hot": false}
+	var best = null
+	var bd := 64.0
+	for st in stalls:
+		if int(st.race) != int(P.race):
+			continue
+		var d := U.hyp(st.x - P.x, st.y - P.y)
+		if d < bd:
+			bd = d
+			best = st
+	if best == null:
+		return ca
+	if ca != null:
+		if not String(ca.a).begins_with("talk:"):
+			return ca
+		var n = near_npc()
+		if n != null and U.dist(n, P) < bd:
+			return ca
+	return {"l": "Tezgâha bak", "a": "stall:" + str(best.id), "hot": false}
+
+func stall_by_id(id: int):
+	for st in stalls:
+		if int(st.id) == id:
+			return st
+	return null
+
+func _spot_used(ti: int, i: int) -> bool:
+	for st in stalls:
+		if int(st.ti) == ti and int(st.sp) == i:
+			return true
+	return false
+
+func _dyn_sync() -> void:
+	world.dyn = []
+	for st in stalls:
+		world.dyn.append({"x": st.x, "y": st.y, "r": 20.0})
+
+func _stall_close(st: Dictionary) -> void:
+	stalls.erase(st)
+	if st.me:
+		P.erase("tezgah")
+	else:
+		bmk = bmk.filter(func(l): return int(l.get("st", -1)) != int(st.id))
+		for b in bots:
+			if int(b.id) == int(st.bot) and String(b.st) == "stall":
+				b.st = "town"
+				b.st_t = U.rnd(15, 60)
+	_dyn_sync()
+
+## Köydeki benzer eşyaların (aynı yuva, aynı nadirlik) tezgâh fiyatları ve son satışları.
+## Eşyalar seviyeye göre değişir; bu yüzden fiyat / değer oranının ortalaması bu eşyanın değeriyle çarpılır.
+func avg_price(it: Dictionary, skip := "") -> Dictionary:
+	var pool := []
+	for l in bmk:
+		if skip != "" and String(l.it.id) == skip:
+			continue
+		pool.append([float(l.price) / maxf(1.0, ival(l.it)), 1.0, String(l.it.slot), int(l.it.r)])
+	for l in mk:
+		if skip != "" and String(l.it.id) == skip:
+			continue
+		if not l.sold:
+			pool.append([float(l.price) / maxf(1.0, ival(l.it)), 1.0, String(l.it.slot), int(l.it.r)])
+	for h in px_hist:
+		pool.append([float(h.k), 2.0, String(h.s), int(h.r)])
+	var s: String = it.slot
+	var r: int = int(it.r)
+	for lvl in 2:
+		var sum := 0.0
+		var w := 0.0
+		var n := 0
+		for e in pool:
+			if e[3] == r and (lvl == 1 or e[2] == s):
+				sum += e[0] * e[1]
+				w += e[1]
+				n += 1
+		if n > 0:
+			return {"v": _r5(sum / w * ival(it)), "n": n, "est": lvl == 1}
+	return {"v": _r5(1.5 * ival(it)), "n": 0, "est": true}
+
+func _r5(v: float) -> int:
+	return maxi(5, int(round(v / 5.0)) * 5)
+
+func list_price(it: Dictionary, j: int) -> int:
+	var k: Array = DB.PRICE_K[clampi(j, 0, DB.PRICE_K.size() - 1)]
+	return _r5(float(avg_price(it).v) * float(k[0]))
+
+## 4 saniyelik zarda satılma şansı: köy ortalamasında %5, ucuzda daha çok, pahalıda daha az
+func sale_p(price: int, it: Dictionary) -> float:
+	var a: float = float(avg_price(it).v)
+	return clampf(.05 * exp(-3.0 * (float(price) / maxf(1.0, a) - 1.0)), .004, .2)
+
+func px_record(it: Dictionary, price: int) -> void:
+	px_hist.append({"s": String(it.slot), "r": int(it.r), "k": snappedf(float(price) / maxf(1.0, ival(it)), .01)})
+	while px_hist.size() > DB.PX_HIST:
+		px_hist.pop_front()
+
+func market_tick() -> void:
+	var st = stall_by_id(int(P.get("tezgah", -1)))
+	var boost: float = DB.STALL_BOOST if st != null else 1.0
+	for l in mk:
+		if not l.sold and randf() < sale_p(int(l.price), l.it) * boost:
+			l.sold = true
+			cash += l.price
+			P.msold += 1
+			px_record(l.it, int(l.price))
+			q_prog("msell")
+			mq_prog("msell")
+			log_("Pazarda satıldı: " + l.it.name + " (+" + U.fmt(l.price) + " altın)")
+			beep(1320, .12, "triangle", .04, 200)
+			if st != null:
+				txt(P.x, P.y, "+" + U.fmt(l.price) + " altın", "#f2c94c", true)
+				# bir müşteri tezgâhın önüne gelir
+				for b in bots:
+					if int(b.race) == int(P.race) and String(b.st) == "town" and U.hyp(b.x - st.x, b.y - st.y) < 800:
+						_bot_go(b, st.x + U.rnd(-26, 26), st.y + 46)
+						break
+	# yapay oyuncu tezgâhlarından başkaları da alır: köy ortalaması canlı kalsın
+	for l in bmk.duplicate():
+		if randf() < .006:
+			px_record(l.it, int(l.price))
+			bmk.erase(l)
+			_stall_empty_check(int(l.get("st", -1)))
+
+func _stall_empty_check(sid: int) -> void:
+	var st = stall_by_id(sid)
+	if st == null or st.me:
+		return
+	for l in bmk:
+		if int(l.get("st", -1)) == sid:
+			return
+	_stall_close(st)
+
+## Yapay oyuncuların köy tezgâhları: her köyde birkaç tezgâh, oyuncuya hep bir yer kalır
 func bot_market() -> void:
+	for st in stalls.duplicate():
+		if not st.me:
+			_stall_close(st)
 	bmk = []
-	for i in 6:
-		var b: Dictionary = U.pick(bots) if not bots.is_empty() else {"name": "Tüccar", "race": P.race}
-		var r: int = roll_r([45, 35, 16, 4])
-		var cls: int = int(P.cls) if randf() < .6 else randi() % 3
-		var it: Dictionary = mk_item_for(U.pick(DB.SLOTS).k, clampi(P.lv + U.ri(-2, 3), 1, DB.MAX_LV), r, cls, P.race)
-		it.p = U.ri(0, 4)
-		bmk.append({"it": it, "price": int(round(ival(it) * U.rnd(1.6, 2.6))), "seller": String(b.name)})
+	for ti in 2:
+		var spots: Array = world.stall_spots[ti]
+		var free := []
+		for i in spots.size():
+			if not _spot_used(ti, i):
+				free.append(i)
+		free.shuffle()
+		var want: int = mini(DB.STALL_N, spots.size() - 1) - (1 if P.get("tezgah") != null and int(P.race) == ti else 0)
+		var cands: Array = bots.filter(func(b): return int(b.race) == ti and String(b.st) == "town")
+		var others: Array = bots.filter(func(b): return int(b.race) == ti and String(b.st) != "town" and String(b.st) != "stall" and String(b.st) != "boss")
+		cands.shuffle()
+		others.shuffle()
+		cands.append_array(others)
+		for k in mini(want, mini(free.size(), cands.size())):
+			var b: Dictionary = cands[k]
+			var sp: Vector2 = spots[free[k]]
+			var st := {"id": uid(), "ti": ti, "sp": free[k], "x": sp.x, "y": sp.y, "seller": String(b.name), "race": ti,
+				"title": U.pick(DB.STALL_TITLES), "bot": int(b.id), "me": false, "ban": int(b.ban)}
+			stalls.append(st)
+			var seat := Vector2(sp.x, sp.y - 30)
+			var was: String = b.st
+			b.st = "stall"
+			if U.hyp(b.x - P.x, b.y - P.y) > 1000:
+				b.x = seat.x
+				b.y = seat.y
+				_bot_go(b, seat.x, seat.y)
+			elif world.town_at(b.x, b.y) == ti and was == "town":
+				_bot_go(b, seat.x, seat.y)
+			else:
+				_bot_route(b, seat.x, seat.y, false)
+			b.face = PI / 2
+			if ti == int(P.race):
+				for j in U.ri(2, 3):
+					var r: int = roll_r([45, 35, 16, 4])
+					var cls: int = int(P.cls) if randf() < .6 else randi() % 3
+					var it: Dictionary = mk_item_for(U.pick(DB.SLOTS).k, clampi(P.lv + U.ri(-2, 3), 1, DB.MAX_LV), r, cls, P.race)
+					it.p = U.ri(0, 4)
+					bmk.append({"it": it, "price": _r5(ival(it) * U.rnd(1.15, 1.95)), "seller": String(b.name), "st": st.id})
+	_dyn_sync()
+
+## Tezgâhını köyün pazar yerinde aç: oyuncuya en yakın boş yer
+func stall_open(title: String) -> Dictionary:
+	if P.get("tezgah") != null:
+		return _bad("Tezgâhın zaten açık")
+	if dg != null or P.dead > 0:
+		return _bad("Şu an tezgâh açamazsın")
+	var ti: int = int(P.race)
+	if world.town_at(P.x, P.y, 40) != ti:
+		return _bad("Tezgâhı kendi köyünün pazar yerinde açabilirsin")
+	if mk.filter(func(l): return not l.sold).is_empty():
+		return _bad("Önce tezgâha satılacak eşya koy")
+	var spots: Array = world.stall_spots[ti]
+	var best := -1
+	var bd := 1e9
+	for i in spots.size():
+		if _spot_used(ti, i):
+			continue
+		var d := Vector2(P.x, P.y).distance_to(spots[i])
+		if d < bd:
+			bd = d
+			best = i
+	if best < 0:
+		for st in stalls:
+			if int(st.ti) == ti and not st.me:
+				best = int(st.sp)
+				_stall_close(st)
+				break
+	if best < 0:
+		return _bad("Pazar yerinde boş yer yok")
+	title = title.strip_edges().replace(":", " ").substr(0, 16)
+	if title == "":
+		title = String(P.get("tezgah_t", ""))
+	if title == "":
+		title = P.name + " Pazarı"
+	P["tezgah_t"] = title
+	var sp: Vector2 = spots[best]
+	var st := {"id": uid(), "ti": ti, "sp": best, "x": sp.x, "y": sp.y, "seller": P.name, "race": ti, "title": title, "bot": -1, "me": true, "ban": int(P.ban)}
+	stalls.append(st)
+	P["tezgah"] = int(st.id)
+	auto.av = false
+	go = null
+	P.x = sp.x
+	P.y = sp.y - 30
+	P.face = PI / 2
+	cam.x = P.x
+	cam.y = P.y
+	_dyn_sync()
+	toast("Tezgâhın açıldı: yanından geçenler daha sık alır", "#f2c94c")
+	log_("Tezgâh açıkken satışlar %d kat hızlı. Yürüyünce tezgâh toplanır." % int(DB.STALL_BOOST + .5), "#f2c94c")
+	return {"close": true}
+
+## Tezgâh açıkken: yürürsen, ölürsen, zindana girersen ya da her şey satılırsa tezgâh toplanır
+func upd_tezgah() -> void:
+	if P == null or P.get("tezgah") == null:
+		return
+	var st = stall_by_id(int(P.tezgah))
+	if st == null:
+		P.erase("tezgah")
+		return
+	if mk.filter(func(l): return not l.sold).is_empty():
+		_stall_close(st)
+		toast("Tezgâhındaki her şey satıldı! Kasayı Pazarcı'dan topla", "#f2c94c")
+	elif P.dead > 0 or dg != null or bool(auto.av) or U.hyp(P.x - st.x, P.y - (st.y - 30)) > 14:
+		_stall_close(st)
+		toast("Tezgâhını topladın", "#ffd34d")
+
+func buy_bmk_id(iid: String) -> Dictionary:
+	for i in bmk.size():
+		if String(bmk[i].it.id) == iid:
+			return buy_bmk(i)
+	return _bad("Bu eşya artık satılmış")
 
 func buy_bmk(i: int) -> Dictionary:
 	if i < 0 or i >= bmk.size():
@@ -1462,6 +1745,8 @@ func buy_bmk(i: int) -> Dictionary:
 		return {"msg": "Çantan dolu", "ok": false}
 	P.gold -= int(l.price)
 	P.inv.append(l.it)
+	px_record(l.it, int(l.price))
 	bmk.remove_at(i)
 	beep(1000, .1, "triangle", .04, 200)
+	_stall_empty_check(int(l.get("st", -1)))
 	return _ok(iname(l.it) + " alındı (" + String(l.seller) + ")")

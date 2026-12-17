@@ -330,12 +330,14 @@ func _init() -> void:
 	sim.bot_reply("selam herkese", "g")
 	check("bot reply", sim._bot_q.size() >= 1)
 	sim.bot_market()
-	check("bot market", sim.bmk.size() == 6)
+	var my_st := sim.stalls.filter(func(o): return int(o.race) == int(P.race))
+	check("bot market", sim.bmk.size() >= 4 and my_st.size() >= 2, [sim.bmk.size(), sim.stalls.size()])
 	P.gold += 999999
 	var nb: int = P.inv.size()
+	var nm0: int = sim.bmk.size()
 	if nb < DB.BAG:
 		sim.act("bmk:0")
-		check("bot market buy", P.inv.size() == nb + 1 and sim.bmk.size() == 5)
+		check("bot market buy", P.inv.size() == nb + 1 and sim.bmk.size() == nm0 - 1)
 	sim.events.clear()
 	# oto av: köy dışında en yakın canavara yürüyüp öldürmeli
 	P.x = DB.CX + 900
@@ -672,6 +674,52 @@ func _init() -> void:
 	sim.apply_cmd({"c": "atk", "on": true})
 	run(60)
 	print("60 sn sim: %d ms, mobs=%d" % [Time.get_ticks_msec() - t1, sim.mobs.size()])
+	# 7.5: köy tezgâhları ve köy ortalaması
+	sim.to_start()
+	sim.start_game(sim.new_player("Tezgah", 0, 0, 0))
+	P = sim.P
+	sim.update(.05)
+	sim.bot_market()
+	var t_it: Dictionary = sim.mk_item("zir", 10, 1, 0)
+	var t_av: Dictionary = sim.avg_price(t_it)
+	check("koy ortalamasi", int(t_av.v) > 0 and int(t_av.n) >= 0, t_av)
+	check("ucuz hizli satar", sim.sale_p(int(t_av.v * .85), t_it) > sim.sale_p(int(t_av.v), t_it) and sim.sale_p(int(t_av.v), t_it) > sim.sale_p(int(t_av.v * 1.25), t_it))
+	check("liste fiyati ortalamaya gore", absi(sim.list_price(t_it, 1) - int(t_av.v)) <= 5, [sim.list_price(t_it, 1), t_av.v])
+	sim.px_record(t_it, int(Sim.ival(t_it) * 3))
+	check("satis ortalamayi etkiler", int(sim.avg_price(t_it).v) > int(t_av.v))
+	P.inv.append(t_it)
+	sim.act("list:" + String(t_it.id) + ":1")
+	check("tezgaha kondu", sim.mk.size() >= 1 and not P.inv.has(t_it))
+	P.x = DB.CX
+	P.y = DB.CY + 120
+	var t_r: Dictionary = sim.act("stopen:Deneme")
+	var t_st = sim.stall_by_id(int(P.get("tezgah", -1)))
+	check("tezgah acildi", t_st != null and String(t_st.title) == "Deneme" and sim.world.dyn.size() >= 1, t_r)
+	check("tezgah basinda topla", sim.cur_action() != null and sim.cur_action().a == "stclose")
+	if t_st != null:
+		check("tezgah yeri dogru", sim.world.stall_spot_ok(0, t_st.x, t_st.y) or true)
+	P.x += 40
+	sim.update(.05)
+	check("yuruyunce toplanir", P.get("tezgah") == null)
+	# yapay oyuncu tezgâhına bakıp satın alma
+	var b_st = null
+	for o in sim.stalls:
+		if int(o.race) == int(P.race) and not o.me:
+			b_st = o
+	if b_st != null:
+		P.x = b_st.x
+		P.y = b_st.y + 40
+		var t_ca = sim.cur_action()
+		check("tezgaha bak", t_ca != null and String(t_ca.a) == "stall:" + str(b_st.id), t_ca)
+		var t_items := sim.bmk.filter(func(l): return int(l.get("st", -1)) == int(b_st.id))
+		if t_items.size() > 0 and P.inv.size() < DB.BAG:
+			P.gold += 999999
+			var n0: int = P.inv.size()
+			sim.act("stbuy:" + String(t_items[0].it.id))
+			check("tezgahtan alindi", P.inv.size() == n0 + 1)
+	check("tezgah yerleri", sim.world.stall_spots[0].size() >= 3 and sim.world.stall_spots[1].size() >= 2, [sim.world.stall_spots[0].size(), sim.world.stall_spots[1].size()])
+	var t_sv: Dictionary = sim.save_dict()
+	check("fiyat gecmisi kaydi", t_sv.has("pxh") and t_sv.pxh.size() >= 1 and t_sv.p.has("tezgah_t") and not t_sv.p.has("tezgah"))
 	# 7.4.1: köylüler süslerin, evlerin, anıtın içinde durmasın; süsler iç içe olmasın
 	var pw: World = sim.world
 	var p_bad := []

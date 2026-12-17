@@ -2,6 +2,12 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.5
+- Köy pazarı: her köyün Pazarcı'sının çevresinde tezgâh yerleri var (Ak Yurt 6, Kara Oba 3). Yapay oyuncular buralarda tabelalı tezgâh açar; yanına gidip "Tezgâha bak" ile mallarına bakılır, oradan satın alınır.
+- Kendi tezgâhın: Pazarcı > Tezgâhım'dan eşya koy, tabela yazısını yaz, "Pazar yerinde tezgâh aç". Tezgâh açıkken satış 3 kat hızlı; yürüyünce tezgâh toplanır.
+- Köy ortalaması: her eşyada köydeki benzer eşyaların (aynı yuva, aynı nadirlik) tezgâh fiyatlarından ve son satışlarından ortalama fiyat. Tezgâha koyarken Ucuz / Ortalama / Pahalı fiyatlar bu ortalamaya göre; tezgâhlarda fiyat yeşilse ortalamanın altında, kırmızıysa üstünde.
+- Sohbet kutusu dikeyde beceri tuşlarına taşmıyor (sekmeler dar ekranda sıkışır).
+
 ## Sürüm 7.4.1
 - Yerleşim taraması (tools/scan_place.gd): köylü, süs, ev, anıt, ağaç, kaya, damar, göl, lav, ongun, ışınlanma noktası, sandık yeri ve yürüyen karakterler birbirinin içine giriyor mu diye bakar.
 - Ozan Dede çeşmenin içinden, Arena Ustası Kıtkıt pazar sandıklarının içinden, Kocakarı Gubi kurt taşının içinden, Nöbetçi Kıtır anıtın dibinden çıkarıldı. Kuyu Arena Ustası Bars'ın üstünden, tabela fenerin üstünden alındı. Kule Bekçisi Tamay çitin dibinden güney kapısına geçti. Kara Oba'da doğma noktası fıçıların içinden çıkarıldı.

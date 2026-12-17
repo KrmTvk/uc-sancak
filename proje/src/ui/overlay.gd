@@ -45,6 +45,21 @@ func _draw() -> void:
 		if s.x < -100 or s.y < -50 or s.x > vp.x + 100 or s.y > vp.y + 50:
 			continue
 		var big: bool = l.get("boss", false)
+		if l.get("sign", false):
+			# tezgâh tabelası: ahşap levha
+			var fs3 := 12
+			var tw3: float = font.get_string_size(l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3).x
+			var br3 := Rect2(s.x - tw3 / 2 - 8, s.y - 15, tw3 + 16, 20)
+			draw_line(Vector2(br3.position.x + 6, br3.end.y), Vector2(br3.position.x + 6, br3.end.y + 6), Color("#3a2410"), 2)
+			draw_line(Vector2(br3.end.x - 6, br3.end.y), Vector2(br3.end.x - 6, br3.end.y + 6), Color("#3a2410"), 2)
+			var sb3 := StyleBoxFlat.new()
+			sb3.bg_color = Color("#7a5232") if not l.get("me", false) else Color("#8a6a2a")
+			sb3.set_corner_radius_all(4)
+			sb3.border_color = Color("#3a2410") if not l.get("me", false) else Color("#ffd34d")
+			sb3.set_border_width_all(1)
+			draw_style_box(sb3, br3)
+			draw_string(font, Vector2(s.x - tw3 / 2, s.y), l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3, Color(l.c))
+			continue
 		if l.get("say", false):
 			var fs := 13
 			var tw: float = font.get_string_size(l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

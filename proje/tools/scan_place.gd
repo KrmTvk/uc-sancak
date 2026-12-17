@@ -145,6 +145,12 @@ func _initialize() -> void:
 		var t: Dictionary = w.towns[int(an.race)]
 		if U.hyp(an.x - t.x, an.y - t.y) > float(t.r) - 60:
 			bad("anıt çite çok yakın")
+	for ti in 2:
+		if w.stall_spots[ti].size() < (3 if ti == 0 else 2):
+			bad("köy %d: pazar yerinde az tezgâh yeri (%d)" % [ti, w.stall_spots[ti].size()])
+		for sp in w.stall_spots[ti]:
+			if not w.stall_spot_ok(ti, sp.x, sp.y):
+				bad("tezgâh yeri kapalı (%.0f, %.0f)" % [sp.x - w.towns[ti].x, sp.y - w.towns[ti].y])
 	for r in 2:
 		var hm := w.home(r)
 		if not w.place_ok(hm.x, hm.y, 16):

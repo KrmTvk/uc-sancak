@@ -246,6 +246,14 @@ const SELLM := ["demir", "gumus", "altin", "f_sazan", "f_alabalik", "f_yayin", "
 
 # ---------- pazar ve demirci ----------
 const MULT := [[.9, "Ucuz", .12], [1.3, "Normal", .05], [1.8, "Pahalı", .018]]
+## 7.5 tezgâh fiyatı: köy ortalamasına göre [çarpan, ad]. Satış şansı fiyat/ortalama oranına bağlı.
+const PRICE_K := [[.85, "Ucuz"], [1.0, "Ortalama"], [1.25, "Pahalı"]]
+## Köy tezgâhları: köy başına yapay oyuncu tezgâhı, açık tezgâhta satış hızı, fiyat geçmişi uzunluğu
+const STALL_N := 4
+const STALL_BOOST := 2.5
+const PX_HIST := 80
+const STALL_TITLES := ["Ucuz silahlar", "Yeni gelen mallar", "Pazarlık yok!", "Sağlam zırhlar", "Avcının dükkânı", "Her şey yarı fiyat",
+	"Bozkırdan mallar", "Seviye atlatan eşya", "Parlak kolyeler", "Kalkan ve miğfer", "Az kullanılmış", "Kaçırma bunu!"]
 const RATE := [100, 95, 90, 80, 70, 60, 50, 40, 32, 25, 20, 15]
 
 # ---------- görevler ----------
@@ -332,7 +340,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.4.1"
+const VERSION := "7.5"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
