@@ -2,6 +2,13 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.10 – Çizilmiş kahramanlar
+- Oyunun kendi çizim paketi eklendi: 6 kahraman çizimi (Bozok Savaşçı, Okçu, Büyücü; Goblin Savaşçı, Okçu, Büyücü) ve "ÜÇ SANCAK" logosu.
+- Yükleme ekranı ve açılış ekranı: logo + altı kahraman.
+- Karakter oluşturma: seçilen ırk, sınıf ve cinsiyetin büyük vitrini; köşede oyundaki piksel hali. Çizimi olmayan birleşimde piksel karakter büyük yürür.
+- Karakter seçimi listesinde, sol üst durum kartında ve Karakter (Durum) sayfasında çizilmiş yüz portresi / kahraman kartı.
+- Eksik çizimler (cinsiyetin öbür hali): Bozok kız Savaşçı, Bozok erkek Okçu, Bozok kız Büyücü, Goblin kız Savaşçı, Okçu ve Büyücü. Dosya adı `assets/art/hero_<sınıf>_<ırk><cinsiyet>.png` (ör. `hero_akinci_bf.png`) olarak eklenince oyun kendiliğinden kullanır.
+
 ## Sürüm 7.9.2
 - Her kampın kendi adı var: bölgenin yer adı + canavarın yuva adı (Söğütlü Çakal Tümseği, Kıraç Kurt Oyuğu, Kuzgunlu Gölge Mezarlığı, Yanar Kor Kalesi, Tipili Buz Devleri Yurdu…). 192 kampın hiçbirinin adı aynı değil; yan yana kamplar aynı yuva adını almaz. Adlar dünyayla birlikte sabittir, her açılışta aynıdır.
 - Haritada adlar üst üste binmez: önce seçili kamp, sonra ekran ortasındakiler yazılır, sığmayan o yakınlıkta gizlenir; yakınlaştıkça hepsi görünür. Adlar biraz daha erken (2× yakınlıkta) çıkar.

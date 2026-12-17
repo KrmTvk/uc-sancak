@@ -1,5 +1,6 @@
 class_name Hud
 extends CanvasLayer
+const Art = preload("res://src/ui/art.gd")
 ## Bütün ekran arayüzü: göstergeler, küçük harita, dokunmatik kontroller,
 ## mesajlar, menü pencereleri ve başlangıç ekranı.
 
@@ -97,6 +98,8 @@ var gen_row: HBoxContainer
 var title_lbl: Label
 var pv: Control
 var pv_t := 0.0
+var hero_box: Control
+var pv_big := false
 var sel_cls = 0
 var confirm_new = false
 var sel_screen: Control
@@ -225,6 +228,7 @@ class Status extends Control:
 	var _pw_diff := 0
 	var _pw_t := 0.0
 	var _hp_ghost := 1.0
+	const ArtS = preload("res://src/ui/art.gd")
 	func _process(_d):
 		if _pw_t > 0:
 			_pw_t -= _d
@@ -280,12 +284,16 @@ class Status extends Control:
 		draw_arc(c, 30, 0, TAU, 48, Color(1, 1, 1, .12), 4, true)
 		if xf > 0:
 			draw_arc(c, 30, -PI / 2, -PI / 2 + TAU * xf, 48, Color("#f2c94c"), 4, true)
-		draw_circle(c, 26, accent.darkened(.55))
-		draw_circle(c + Vector2(0, -6), 20, Color(accent.lightened(.2), .18))
-		draw_arc(c, 26, 0, TAU, 48, accent, 2, true)
-		var it = cls_ic.get(DB.CLASSES[P.cls].id)
-		if it != null:
-			draw_texture_rect(it, Rect2(c - Vector2(15, 17), Vector2(30, 30)), false, Color(1, 1, 1, .95))
+		var fc: Texture2D = ArtS.face(P.cls, P.race, P.gen)
+		if fc != null:
+			ArtS.draw_face(self, fc, c, 26, accent, 2.0)
+		else:
+			draw_circle(c, 26, accent.darkened(.55))
+			draw_circle(c + Vector2(0, -6), 20, Color(accent.lightened(.2), .18))
+			draw_arc(c, 26, 0, TAU, 48, accent, 2, true)
+			var it = cls_ic.get(DB.CLASSES[P.cls].id)
+			if it != null:
+				draw_texture_rect(it, Rect2(c - Vector2(15, 17), Vector2(30, 30)), false, Color(1, 1, 1, .95))
 		# seviye rozeti
 		var ls: String = str(P.lv)
 		var lw: float = font.get_string_size(ls, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14
@@ -1450,6 +1458,8 @@ func open_panel(parts: Array, keep_scroll := false) -> void:
 		pscroll.scroll_vertical = 0
 
 func _part(p: Dictionary, w: float) -> Control:
+	if p.has("hero"):
+		return _hero_card(w)
 	if p.has("back"):
 		var h = HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
@@ -1725,24 +1735,22 @@ func _build_start() -> void:
 	start_v = v
 	card.add_child(v)
 	root.get_viewport().size_changed.connect(_fit_start)
-	var t = Label.new()
-	t.text = "Üç Sancak"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 34)
-	t.add_theme_color_override("font_color", Color("#ffd8a8"))
-	v.add_child(t)
-	# üst: karakter önizlemesi + ad + cinsiyet
-	var top = HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
-	v.add_child(top)
+	v.add_child(_logo_rect(120))
+	# üst: seçilen kahramanın vitrini; çizimi varsa çizim + köşede oyundaki hali, yoksa büyük piksel karakter
+	hero_box = Control.new()
+	hero_box.custom_minimum_size = Vector2(0, 262)
+	hero_box.clip_contents = true
+	hero_box.draw.connect(_draw_hero_box)
+	hero_box.resized.connect(_hero_layout)
+	v.add_child(hero_box)
 	pv = Control.new()
-	pv.custom_minimum_size = Vector2(112, 124)
+	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pv.draw.connect(_draw_preview)
-	top.add_child(pv)
+	hero_box.add_child(pv)
 	var tv = VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 4)
-	top.add_child(tv)
+	v.add_child(tv)
 	name_in = LineEdit.new()
 	name_in.max_length = 12
 	name_in.text = DB.NAMES.pick_random()
@@ -1787,12 +1795,83 @@ func _build_start() -> void:
 	v.add_child(go_btn)
 	v.move_child(go_btn, cont_btn.get_index())
 	var f = Label.new()
-	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · LPC çizimleri (CC-BY-SA, OGA-BY)"
+	f.text = "Sürüm " + DB.VERSION + " · Godot Engine · Kahraman çizimleri: Üç Sancak · LPC çizimleri (CC-BY-SA, OGA-BY)"
+	f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	f.add_theme_font_size_override("font_size", 12)
 	f.modulate.a = .7
 	v.add_child(f)
 	_render_opts()
+
+## 7.10 Karakter sayfasının başındaki kart: solda çizim (yoksa piksel karakter), sağda ad, unvan, seviye
+func _hero_card(w: float) -> Control:
+	var P = sim.P
+	var rc := Color(DB.RACES[P.race].col)
+	var pc = PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", _sb(Color(rc.r * .14, rc.g * .1, rc.b * .16 + .04, .9), Color(rc, .55), 14, 1, 8))
+	var hb = HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	pc.add_child(hb)
+	var tex: Texture2D = Art.hero(P.cls, P.race, P.gen)
+	var ph: float = clampf(w * .5, 170, 230)
+	if tex != null:
+		var tr = TextureRect.new()
+		tr.texture = tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(ph * tex.get_width() / tex.get_height(), ph)
+		hb.add_child(tr)
+	else:
+		var pp = Control.new()
+		pp.custom_minimum_size = Vector2(96, ph * .7)
+		pp.material = Sheets.key_mat(Color(DB.BANNERS[P.ban].col))
+		var vis: String = DB.def_wpn(P.cls, P.race)
+		var cl: int = P.cls
+		var ra: int = P.race
+		var ge: int = P.gen
+		pp.draw.connect(func(): draw_char(pp, cl, ra, ge, vis, 0, 2, 2.6))
+		hb.add_child(pp)
+	var tv = VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", 4)
+	hb.add_child(tv)
+	var nl = Label.new()
+	nl.text = String(P.name)
+	nl.add_theme_font_size_override("font_size", 22)
+	nl.add_theme_color_override("font_color", Color("#fff1dc"))
+	nl.clip_text = true
+	tv.add_child(nl)
+	var tl = Label.new()
+	tl.text = DB.title(P.race, P.cls, P.gen)
+	tl.add_theme_font_size_override("font_size", 15)
+	tl.add_theme_color_override("font_color", rc.lightened(.2))
+	tv.add_child(tl)
+	var il = Label.new()
+	il.text = "Lv." + str(P.lv) + " · " + DB.RACES[P.race].name + " " + DB.CLASSES[P.cls].name + "\n" + DB.BANNERS[P.ban].name
+	il.add_theme_font_size_override("font_size", 13)
+	il.add_theme_color_override("font_color", Color(1, 1, 1, .72))
+	il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tv.add_child(il)
+	return pc
+
+## Oyunun logosu (çizim yoksa yazı)
+func _logo_rect(h: float) -> Control:
+	var lg: Texture2D = Art.logo()
+	if lg == null:
+		var t = Label.new()
+		t.text = "Üç Sancak"
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.add_theme_font_size_override("font_size", 34)
+		t.add_theme_color_override("font_color", Color("#ffd8a8"))
+		return t
+	var tr = TextureRect.new()
+	tr.texture = lg
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(0, h)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
 
 func _opt(title: String, sub: String, on: bool, col: Color, icon: String) -> Button:
 	var b = Button.new()
@@ -1877,6 +1956,7 @@ func _render_opts() -> void:
 	title_lbl.text = tt[0] + ": " + tt[1]
 	if lore_lbl != null:
 		lore_lbl.text = String(DB.RACES[sel_race].get("lore", ""))
+	_hero_layout()
 	for c in ban_row.get_children():
 		c.queue_free()
 	for c in cls_row.get_children():
@@ -1902,7 +1982,48 @@ func _render_opts() -> void:
 
 ## Seçilen ırk, cinsiyet ve sınıfın yürüyen önizlemesi (silahıyla birlikte).
 func _draw_preview() -> void:
-	draw_char(pv, sel_cls, sel_race, sel_gen, DB.def_wpn(sel_cls, sel_race), 1 + int(pv_t * 9.0) % 8, [2, 3, 0, 1][int(pv_t / 2.6) % 4], 2.0)
+	draw_char(pv, sel_cls, sel_race, sel_gen, DB.def_wpn(sel_cls, sel_race), 1 + int(pv_t * 9.0) % 8, [2, 3, 0, 1][int(pv_t / 2.6) % 4], 3.4 if pv_big else 1.45)
+
+## 7.10 Vitrin: ırk renginde hale, ortada çizilmiş kahraman; çizim yoksa piksel karakter büyük yürür
+func _hero_layout() -> void:
+	if hero_box == null or pv == null:
+		return
+	var s: Vector2 = hero_box.size
+	pv_big = Art.hero(sel_cls, sel_race, sel_gen) == null
+	if pv_big:
+		pv.position = Vector2.ZERO
+		pv.size = s
+	else:
+		pv.size = Vector2(84, 104)
+		pv.position = Vector2(s.x - pv.size.x - 4, s.y - pv.size.y - 4)
+	hero_box.queue_redraw()
+	pv.queue_redraw()
+
+func _draw_hero_box() -> void:
+	var s: Vector2 = hero_box.size
+	var rc := Color(DB.RACES[sel_race].col)
+	hero_box.draw_style_box(_sb(Color("#120c1a"), Color(rc, .5), 14, 1, 0), Rect2(Vector2.ZERO, s))
+	for i in 22:
+		hero_box.draw_circle(Vector2(s.x * .5, s.y * .5), s.y * (.68 - i * .028), Color(rc, .016))
+	hero_box.draw_set_transform(Vector2(s.x * .5, s.y - 16), 0, Vector2(1, .2))
+	hero_box.draw_circle(Vector2.ZERO, 78, Color(0, 0, 0, .5))
+	hero_box.draw_set_transform(Vector2.ZERO)
+	var font := hero_box.get_theme_default_font()
+	var tex: Texture2D = Art.hero(sel_cls, sel_race, sel_gen)
+	if tex != null:
+		var h: float = s.y - 14
+		var w: float = h * tex.get_width() / tex.get_height()
+		hero_box.draw_texture_rect(tex, Rect2(s.x * .5 - w / 2, s.y - 8 - h, w, h), false)
+		# köşede oyundaki hali
+		var ip := pv.position
+		hero_box.draw_style_box(_sb(Color(.05, .03, .08, .72), Color(1, 1, 1, .14), 10, 1, 0), Rect2(ip - Vector2(0, 16), pv.size + Vector2(0, 16)))
+		var cap := "Oyunda"
+		var cw := font.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		hero_box.draw_string(font, ip + Vector2((pv.size.x - cw) / 2, -3), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 1, 1, .7))
+	# sol üstte ırk ve sınıf
+	var tt: String = DB.RACES[sel_race].name + " · " + DB.CLASSES[sel_cls].name
+	hero_box.draw_string_outline(font, Vector2(12, 24), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, .8))
+	hero_box.draw_string(font, Vector2(12, 24), tt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, rc.lightened(.25))
 
 ## Bir kontrolün içine karakteri (silahıyla) çizer; seçim ve oluşturma ekranında kullanılır.
 static func draw_char(ctl: Control, cls: int, race: int, gen: int, vis: String, fr: int, d: int, sc: float) -> void:
@@ -1951,12 +2072,7 @@ func _build_select() -> void:
 	sel_v.add_theme_constant_override("separation", 10)
 	sel_v.custom_minimum_size.x = 520
 	card.add_child(sel_v)
-	var t = Label.new()
-	t.text = "Üç Sancak"
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 34)
-	t.add_theme_color_override("font_color", Color("#ffd8a8"))
-	sel_v.add_child(t)
+	sel_v.add_child(_logo_rect(150))
 	var st = Label.new()
 	st.text = "Karakterini seç"
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1989,9 +2105,14 @@ func show_select(entries: Array, max_slots: int) -> void:
 		row.add_child(hb)
 		var p = Control.new()
 		p.custom_minimum_size = Vector2(70, 84)
-		p.material = Sheets.key_mat(Color(DB.BANNERS[int(e.ban)].col))
 		var ec: Dictionary = e
-		p.draw.connect(func(): draw_char(p, int(ec.cls), int(ec.race), int(ec.gen), String(ec.vis), 0, 2, 1.4))
+		var fc: Texture2D = Art.face(int(ec.cls), int(ec.race), int(ec.gen))
+		if fc != null:
+			var rcol := Color(DB.RACES[int(ec.race)].col)
+			p.draw.connect(func(): Art.draw_face(p, fc, p.size / 2, 32, rcol, 2.5))
+		else:
+			p.material = Sheets.key_mat(Color(DB.BANNERS[int(ec.ban)].col))
+			p.draw.connect(func(): draw_char(p, int(ec.cls), int(ec.race), int(ec.gen), String(ec.vis), 0, 2, 1.4))
 		hb.add_child(p)
 		var tv = VBoxContainer.new()
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -907,7 +907,7 @@ static func _stats(sim: Sim) -> Array:
 	var st: Dictionary = P.st
 	var cl: Dictionary = DB.CLASSES[P.cls]
 	var bn: Dictionary = DB.BANNERS[P.ban]
-	var out: Array = [{"h3": "Durum puanı: " + str(P.sp)}]
+	var out: Array = [{"hero": true}, {"h3": "Durum puanı: " + str(P.sp)}]
 	for a in DB.ATS:
 		out.append({"row": [b(a[1] + " " + str(P.at[a[0]])) + "\n[font_size=13]Puan başına " + a[2] + "[/font_size]", ""], "btns": [btn("+1", "st:" + a[0] + ":1", P.sp > 0), btn("+5", "st:" + a[0] + ":5", P.sp >= 5)]})
 	out.append({"acts": [btn("Puanları sıfırla (" + U.fmt(150 * P.lv) + " altın)", "st:reset:0", sim.spent() > 0)]})
