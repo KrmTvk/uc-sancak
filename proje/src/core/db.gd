@@ -410,7 +410,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.7"
+const VERSION := "7.8"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -565,3 +565,16 @@ const TUT := [
 
 ## Define: kazınca çıkanlar (kademeye göre)
 const DEF_GOLD := 600
+
+## 7.8 Kamp rengi oyuncunun seviyesine göre: gri kolay, yeşil rahat, sarı denk, turuncu zor, kırmızı çok zor
+static func camp_col(lv: int, plv: int) -> Color:
+	var d := lv - plv
+	if d <= -6:
+		return Color("#9a94a6")
+	if d <= -3:
+		return Color("#7dffb0")
+	if d <= 2:
+		return Color("#ffe07a")
+	if d <= 5:
+		return Color("#ff9a3d")
+	return Color("#ff4a4a")

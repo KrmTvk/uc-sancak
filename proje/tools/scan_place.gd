@@ -216,6 +216,16 @@ func _initialize() -> void:
 			bad("lav yol/köy/ongun/meydan üstünde")
 	for k in cnt:
 		bad("%s: %d" % [k, cnt[k]])
+	# 7.8 yaratık kampları: açık arazide, yoldan, köyden, gölden uzak; birbirine girmez
+	for sl in w.slots:
+		if w.near_town(sl.x, sl.y, 300) or w.in_lake(sl.x, sl.y, 40) or w.in_lava(sl.x, sl.y, 40) or w.near_road(sl.x, sl.y, 60) or w.near_warp(sl.x, sl.y, 300):
+			bad("kamp kötü yerde (%s Lv%d)" % [sl.type, sl.lv])
+	for i in w.slots.size():
+		for j in range(i + 1, w.slots.size()):
+			var a: Dictionary = w.slots[i]
+			var b: Dictionary = w.slots[j]
+			if U.hyp(a.x - b.x, a.y - b.y) < float(a.r) + float(b.r):
+				bad("iki kamp iç içe (%s Lv%d / %s Lv%d)" % [a.type, a.lv, b.type, b.lv])
 	for r in 2:
 		for p in w.wps[r]:
 			if not w.open_ground(p.x, p.y, 30) or w.near_town(p.x, p.y, 200):

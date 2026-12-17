@@ -716,7 +716,8 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 	var alive: bool = started and P != null and P.dead <= 0
 	var d: float = U.dist(m, P) if alive else 1e9
 	var town: bool = alive and in_town()
-	var leash: bool = not m.boss and not m.raid and U.hyp(m.x - m.hx, m.y - m.hy) > 900
+	# kamp canavarı kampından 600 pikselden fazla uzaklaşmaz (Metin2 usulü kısa tasma)
+	var leash: bool = not m.boss and not m.raid and (U.hyp(m.x - m.sx, m.y - m.sy) > 600 if m.has("slot") else U.hyp(m.x - m.hx, m.y - m.hy) > 900)
 	var ag = 950.0 if m.boss or m.raid else (560.0 if m.state == "chase" else 250.0)
 	if alive and not town and not leash and d < ag:
 		m.state = "chase"
@@ -754,8 +755,9 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 		var q = U.hyp(dx, dy)
 		if q < 30 or m.raid:
 			m.state = "idle"
-			m.hx = m.x
-			m.hy = m.y
+			if not m.has("slot"):
+				m.hx = m.x
+				m.hy = m.y
 		else:
 			mx = dx / q
 			my = dy / q
@@ -766,6 +768,9 @@ func upd_mob(m: Dictionary, dt: float) -> void:
 		if m.wt <= 0:
 			m.wt = U.rnd(1.5, 4)
 			m.wa = null if randf() < .5 else U.rnd(0, TAU)
+			# kampın dışına dolaşma: merkeze dön
+			if m.has("slot") and U.hyp(m.x - m.sx, m.y - m.sy) > float(m.sr):
+				m.wa = atan2(m.sy - m.y, m.sx - m.x)
 		if m.wa != null:
 			mx = cos(m.wa) * .35
 			my = sin(m.wa) * .35

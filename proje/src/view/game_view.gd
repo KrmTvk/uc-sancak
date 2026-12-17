@@ -955,6 +955,11 @@ func sync(dt: float) -> void:
 				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
 			if e.n.has("say"):
 				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - (36 if me else 26)), "t": e.n.say, "c": "#2a1e14", "say": true})
+	# 7.8 yaratık kampları: yakındaki kampın adı ve seviyesi yerde yazar
+	if live and not in_dg:
+		for sl in world.slots_near(P.x, P.y, 560):
+			labels.append({"p": Vector2(sl.x, sl.y + float(sl.r) * .8 + 26), "t": String(DB.MOBS[sl.type].name) + " Kampı · Lv." + str(sl.lv),
+				"c": DB.camp_col(int(sl.lv), int(P.lv)), "camp": true})
 	# köy pazarındaki tezgâhlar
 	var seen_st := {}
 	for st in sim.stalls:

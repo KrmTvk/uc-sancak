@@ -79,6 +79,14 @@ func _draw() -> void:
 			_txt(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), Color(DB.TIER_COL[e[1]]), 13)
 		for tw in sim.world.towns:
 			_txt(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, Color(DB.RACES[tw.race].col).lightened(.3), 13)
+		# 7.8 yaratık kampları: rengi zorluğu; yakındakilerin seviyesi yazılı
+		var plv: int = int(P.lv) if P != null else 1
+		var near_k: Array = sim.world.slots_near(P.x, P.y, 1500) if P != null else []
+		for sl in sim.world.slots:
+			var sp: Vector2 = tp.call(sl.x, sl.y)
+			draw_arc(sp, 2.6, 0, TAU, 10, Color(DB.camp_col(int(sl.lv), plv), .85), 1.2, true)
+		for sl in near_k.slice(0, 10):
+			_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 10)
 		for mo in sim.mobs:
 			if mo.dead or mo.hp <= 0 or mo.boss:
 				continue
@@ -123,6 +131,11 @@ func _draw() -> void:
 		uvs.append((src.position + src.size / 2 + d * src.size / 2) / N)
 	draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, tex)
 	var tp = func(x, y): return c + Vector2(x - cx, y - cy) * k
+	# yakındaki kamplar: zorluk renginde ince halka
+	for sl in sim.world.slots_near(cx, cy, view * .75):
+		var cp: Vector2 = tp.call(sl.x, sl.y)
+		if cp.distance_to(c) < R - 6:
+			draw_arc(cp, maxf(4.0, float(sl.r) * k), 0, TAU, 16, Color(DB.camp_col(int(sl.lv), int(P.lv) if P != null else 1), .7), 1.4, true)
 	# yakındaki canavarlar kırmızı nokta
 	for mo in sim.mobs:
 		if mo.dead or mo.hp <= 0 or mo.boss:

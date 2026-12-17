@@ -711,7 +711,7 @@ static func _map(sim: Sim) -> Array:
 	info += "\n" + ("☾ Gece: canavarlar %30 güçlü, %50 fazla ödül" if sim.is_night() else "☀ Gündüz") + " · Kanal " + str(int(P.get("kanal", 1)) + 1) + " " + sim.kanal().n
 	out.append({"p": info, "box": hcol})
 	out.append({"map": true})
-	out.append({"p": "[font_size=12]Beyaz ok ve \"Sen\": konumun · Kırmızı nokta: canavar · Mor: mühür taşı · Kırmızı halka: boss · Taç: dünya boss'u · Sarı: köylü ve sandık · Kare: ongun taşı · Mavi/kırmızı küçük nokta: oyuncular[/font_size]"})
+	out.append({"p": "[font_size=12]Beyaz ok ve \"Sen\": konumun · Kırmızı nokta: canavar · Küçük renkli halka: yaratık kampı (rengi zorluğu) · Mor: mühür taşı · Kırmızı halka: boss · Taç: dünya boss'u · Sarı: köylü ve sandık · Kare: ongun taşı · Mavi/kırmızı küçük nokta: oyuncular[/font_size]"})
 	# bu bölgenin canavarları
 	var want: String = String(sim.quest.m) if sim.quest != null and sim.quest.k == "kill" else ""
 	var kt: Dictionary = P.get("kt", {})
@@ -727,6 +727,20 @@ static func _map(sim: Sim) -> Array:
 			out.append({"row": [t, ""], "btns": [btn("Oto Av", "autoav", not sim.auto.av, true)] if k == DB.TIER_MOBS[tr][0] else []})
 		var bt: String = DB.BOSS_T[tr]
 		out.append({"row": [c("#ff6b5a", b("Bölge boss'u: " + DB.MOBS[bt].name)) + "\n[font_size=12]Lv." + str(DB.BOSS_LV[tr]) + " · bu bölgede 4 mühür taşı kırılınca uyanır (" + str(int(sim.bc[tr])) + "/4)[/font_size]", ""]})
+	# 7.8 yaratık kampları
+	if sim.dg == null:
+		var ks: Array = sim.world.slots_near(P.x, P.y, 2600)
+		out.append({"h3": "Yakındaki kamplar"})
+		out.append({"p": "[font_size=12]Canavarlar kamplarda küme küme durur; öldürülen canavar kampın süresi dolunca aynı yerde yeniden doğar. Köyden uzaklaştıkça kampların seviyesi artar.[/font_size]"})
+		for s in ks.slice(0, 6):
+			out.append(_camp_row(sim, s))
+		# seviyene göre: haritanın her yerinden en yakın 4 uygun kamp
+		var fit: Array = sim.world.slots.filter(func(s): return absi(int(s.lv) - int(P.lv)) <= 2)
+		fit.sort_custom(func(a, bb): return U.hyp(a.x - P.x, a.y - P.y) < U.hyp(bb.x - P.x, bb.y - P.y))
+		if not fit.is_empty():
+			out.append({"h3": "Seviyene uygun kamplar (Lv." + str(maxi(1, P.lv - 2)) + "-" + str(P.lv + 2) + ")"})
+			for s in fit.slice(0, 4):
+				out.append(_camp_row(sim, s))
 	# yakınındakiler
 	var near := {}
 	for m in sim.mobs:
@@ -944,6 +958,22 @@ static func _skills(sim: Sim) -> Array:
 		out.append({"acts": [btn(("Zirve" if l >= 20 else ("Kitapla geliştir" if need else "Geliştir")) + " (yuva " + str(i + 1) + ")", "sk:" + str(i), ok, true)]})
 	out.append({"p": "[font_size=13]Klavye: 1, 2, 3 tuşları. Telefonda sağ alttaki beceri düğmeleri.[/font_size]"})
 	return out
+
+## Kamp satırı: ad, seviye, kaçı ayakta, yeniden doğma, uzaklık ve "Git"
+static func _camp_row(sim: Sim, s: Dictionary) -> Dictionary:
+	var P = sim.P
+	var st: Dictionary = sim.slot_state(s)
+	var mb: Dictionary = DB.MOBS[s.type]
+	var dm: int = int(U.hyp(s.x - P.x, s.y - P.y) / 10)
+	var nxt := ""
+	if not st.resp.is_empty():
+		var soon: float = 1e9
+		for tt in st.resp:
+			soon = minf(soon, float(tt) - sim.t)
+		nxt = " · sıradaki " + str(maxi(1, int(ceil(soon)))) + " sn sonra"
+	var t: String = c(lvcol(int(s.lv), P.lv), b(String(mb.name) + " kampı · Lv." + str(s.lv)))
+	t += "\n[font_size=12]" + str(st.alive) + "/" + str(s.n) + " canavar" + nxt + " · yeniden doğma ~" + str(int(s.resp)) + " sn · " + str(dm) + " m · " + DB.TIER_NAMES[int(s.t)] + "[/font_size]"
+	return {"row": [t, ""], "btns": [btn("Git", "goto:" + String(mb.name) + " kampı:" + str(int(s.x)) + ":" + str(int(s.y)), dm > 25, true)]}
 
 static func _story_page(sim: Sim) -> Array:
 	var P = sim.P

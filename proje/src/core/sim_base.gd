@@ -294,33 +294,68 @@ func nearest(x: float, y: float, max_d: float, list = null):
 			best = e
 	return best
 
+# ---------- yaratık kampları (7.8) ----------
+## Her kampın durumu: kaç canavarı yaşıyor, ölenler ne zaman yeniden doğacak, şu an sahnede mi
+var slot_st := {}
+
+func slot_state(s: Dictionary) -> Dictionary:
+	if not slot_st.has(s.id):
+		slot_st[s.id] = {"alive": int(s.n), "resp": [], "on": false}
+	return slot_st[s.id]
+
+## Kamp oyuncuya yaklaşınca canavarları sahneye çıkar, uzaklaşınca kaldırır (sayısı korunur).
+## Ölen her canavar kampın süresi dolunca aynı kampta yeniden doğar; oyuncu uzaktayken de süre işler.
 func populate() -> void:
 	var f = P if started and P != null else cam
-	var want = 18 if is_night() else 13
-	var near = 0
 	for m in mobs:
-		var d = U.dist(m, f)
-		if d > 1600 and not m.boss and not m.has("og") and not m.has("ograid"):
+		if not m.has("slot") and U.dist(m, f) > 1600 and not m.boss and not m.has("og") and not m.has("ograid"):
 			m.dead = true
-		elif d < 1000:
-			near += 1
+	var live := {}
+	for m in mobs:
+		if m.has("slot") and not m.dead and m.hp > 0:
+			live[m.slot] = int(live.get(m.slot, 0)) + 1
+	for s in world.slots_near(f.x, f.y, 2000):
+		var st: Dictionary = slot_state(s)
+		if st.on:
+			# sahnedeki sayı azaldıysa ölmüşler (kim öldürürse öldürsün): yeniden doğma sırasına yaz
+			var c: int = int(live.get(s.id, 0))
+			while c < int(st.alive):
+				st.alive = int(st.alive) - 1
+				st.resp.append(t + float(s.resp) * U.rnd(.85, 1.15))
+		var i := 0
+		while i < st.resp.size():
+			if t >= float(st.resp[i]):
+				st.resp.remove_at(i)
+				st.alive = mini(int(st.alive) + 1, int(s.n))
+				if st.on:
+					slot_spawn(s, true)
+			else:
+				i += 1
+		var d := U.hyp(s.x - f.x, s.y - f.y)
+		if d < 1350 and not st.on:
+			st.on = true
+			for k in int(st.alive):
+				slot_spawn(s, false)
+		elif d > 1750 and st.on:
+			st.on = false
+			for m in mobs:
+				if int(m.get("slot", -1)) == int(s.id):
+					m.dead = true
 	mobs = mobs.filter(func(m): return not m.dead)
-	if near >= want or mobs.size() > 60:
-		return
+
+## Kampın içinde bir canavar doğur (göl ve lav dışında); görünürse mor bir parıltıyla belirir
+func slot_spawn(s: Dictionary, show: bool) -> void:
 	for k in 8:
-		var a = U.rnd(0, TAU)
-		var d = U.rnd(560, 950)
-		var x: float = f.x + cos(a) * d
-		var y: float = f.y + sin(a) * d
-		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or world.near_town(x, y, 160) or world.in_lake(x, y, 30) or world.in_lava(x, y, 20) or world.near_warp(x, y, 220):
+		var a := U.rnd(0, TAU)
+		var rr := sqrt(randf()) * float(s.r)
+		var x: float = s.x + cos(a) * rr
+		var y: float = s.y + sin(a) * rr * .8
+		if world.in_lake(x, y, 20) or world.in_lava(x, y, 10):
 			continue
-		var tr = world.tier_at(x, y)
-		var type: String = U.pick(DB.TIER_MOBS[tr])
-		var L: Array = DB.TIER_LV[tr]
-		var n = U.ri(2, 3) if type == "kurt" else U.ri(1, 2)
-		for i in n:
-			mk_mob(type, x + U.rnd(-40, 40), y + U.rnd(-40, 40), U.ri(L[0], L[1]) + (1 if is_night() else 0))
-		break
+		mk_mob(String(s.type), x, y, int(s.lv) + (1 if is_night() else 0), {"slot": int(s.id), "sx": float(s.x), "sy": float(s.y), "sr": float(s.r)})
+		if show:
+			burst(x, y, "#c9b8ff", 12, 120, 3)
+		return
 
 func spawn_stone(ann: bool):
 	for k in 30:

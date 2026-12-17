@@ -80,6 +80,11 @@ func _init() -> void:
 	run(3)
 	# eşya, çanta
 	var it := sim.roll_item(10, 3)
+	# başka sınıfın silahı gelirse yeniden çek (rastlantı testi bozmasın)
+	for k_try in 20:
+		if it.slot != "sil" or int(it.get("cls", P.cls)) == int(P.cls):
+			break
+		it = sim.roll_item(10, 3)
 	P.inv.append(it)
 	P.lv = 20
 	var r := sim.act("eq:" + it.id)
@@ -772,12 +777,66 @@ func _init() -> void:
 	sim.ev("bag_new", {})
 	check("daha guclu kart", sim.events.any(func(e): return e[0] == "better" and String(e[1].id) == String(b_it.id)))
 	P["autoeq"] = true
-	P.eq.erase("tak")
-	var b_it2: Dictionary = sim.mk_item("tak", P.lv, 1, int(P.cls))
+	P.eq.erase("zir")
+	var b_it2: Dictionary = sim.mk_item("zir", P.lv, 1, int(P.cls))
 	P.inv.append(b_it2)
 	sim.ev("bag_new", {})
-	check("oto giy", P.eq.get("tak") == b_it2 and not P.inv.has(b_it2))
+	check("oto giy", P.eq.get("zir") == b_it2 and not P.inv.has(b_it2), [sim.power_with(b_it2) - sim.power(), P.lv, sim.ireq(b_it2), P.inv.size(), sim.dg != null])
 	P["autoeq"] = false
+	# 7.8: yaratık kampları (slot)
+	sim.to_start()
+	sim.start_game(sim.new_player("Kamp", 0, 0, 0, 0))
+	P = sim.P
+	var kw: World = sim.world
+	check("kamp sayisi", kw.slots.size() >= 150, kw.slots.size())
+	var k_t := {}
+	var k_bad := 0
+	for ks in kw.slots:
+		k_t[ks.t] = true
+		if kw.near_town(ks.x, ks.y, 300) or kw.in_lake(ks.x, ks.y, 40) or kw.in_lava(ks.x, ks.y, 40):
+			k_bad += 1
+		var L: Array = DB.TIER_LV[ks.t]
+		if int(ks.lv) < int(L[0]) or int(ks.lv) > int(L[1]):
+			k_bad += 1
+	check("kamplar her bolgede ve dogru yerde", k_t.size() == 5 and k_bad == 0, [k_t.keys(), k_bad])
+	# köye en yakın kamplar en düşük seviyeli
+	var k_near: Array = kw.slots_near(DB.CX, DB.CY, 1400)
+	check("koy yaninda dusuk seviye", not k_near.is_empty() and int(k_near[0].lv) <= 4, k_near[0].lv if not k_near.is_empty() else -1)
+	var ks0: Dictionary = k_near[0]
+	P.x = ks0.x + 400
+	P.y = ks0.y
+	sim.mobs.clear()
+	sim.populate()
+	var k_m: Array = sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id))
+	check("kamp canlandi", k_m.size() == int(ks0.n) and k_m.all(func(m): return m.type == ks0.type and int(m.lv) >= int(ks0.lv)), [k_m.size(), ks0.n])
+	for m in k_m:
+		m.hp = 0
+		m.dead = true
+	sim.mobs = sim.mobs.filter(func(m): return not m.dead)
+	sim.populate()
+	var k_st: Dictionary = sim.slot_state(ks0)
+	check("olenler sirada", int(k_st.alive) == 0 and k_st.resp.size() == int(ks0.n), k_st)
+	sim.populate()
+	check("hemen dogmaz", sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id)).is_empty())
+	sim.t += float(ks0.resp) * 1.2
+	sim.populate()
+	check("sure dolunca yeniden dogar", sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id)).size() == int(ks0.n) and int(k_st.alive) == int(ks0.n))
+	# uzaklaşınca kamp sahneden kalkar, sayısı korunur
+	sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id))[0].dead = true
+	sim.mobs = sim.mobs.filter(func(m): return not m.dead)
+	sim.populate()
+	P.x = ks0.x + 1900
+	sim.populate()
+	check("uzakta kamp kalkar", sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id)).is_empty() and int(k_st.alive) == int(ks0.n) - 1 and not k_st.on)
+	# tasma: kamp canavarı kamptan 600 px'ten fazla kovalamaz
+	P.x = ks0.x + 400
+	sim.populate()
+	var k_one = sim.mobs.filter(func(m): return int(m.get("slot", -1)) == int(ks0.id))[0]
+	k_one.x = ks0.x + 650
+	k_one.state = "chase"
+	P.x = ks0.x + 700
+	sim.upd_mob(k_one, .05)
+	check("kamp tasmasi", k_one.state == "return", k_one.state)
 	# 7.4.1: köylüler süslerin, evlerin, anıtın içinde durmasın; süsler iç içe olmasın
 	var pw: World = sim.world
 	var p_bad := []

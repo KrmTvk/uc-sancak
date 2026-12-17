@@ -612,7 +612,8 @@ func define_dig() -> Dictionary:
 
 func cur_action():
 	var ca = super()
-	if ca == null and P != null and started and dg == null and define_near():
+	# define yerinde durunca kazmak önce gelir (yakındaki cevher, balık ya da sandık yerine)
+	if P != null and started and dg == null and P.dead <= 0 and fish == null and mine == null and define_near() and (ca == null or not String(ca.a).begins_with("talk:")):
 		return {"l": "Defineyi kaz", "a": "dig", "hot": true}
 	if P != null and started and P.dead <= 0 and near_anit() != null and fish == null and mine == null:
 		if ca == null or String(ca.a).begins_with("talk:"):

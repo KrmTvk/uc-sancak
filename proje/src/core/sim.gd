@@ -525,6 +525,7 @@ func start_game(p: Dictionary, saved = null) -> void:
 	bots = []
 	bmk = []
 	stalls = []
+	slot_st = {}
 	# ilk açılışta köyde fiyat geçmişi olsun: ortalama hemen anlamlı
 	if px_hist.is_empty():
 		for i in 30:

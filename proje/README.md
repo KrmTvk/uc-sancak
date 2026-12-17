@@ -2,6 +2,15 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.8 — Yaratık Kampları
+- Canavarlar artık oyuncunun çevresinde rastgele belirmiyor; haritada 200'ü aşkın sabit **kamp** (slot) var. Her kampta aynı türden 2-6 canavar küme küme durur.
+- Öldürülen canavar kampın süresi (bölgeye göre ~16-45 sn) dolunca aynı kampta mor bir parıltıyla yeniden doğar. Süre oyuncu uzaktayken de işler; kim öldürürse öldürsün (oyuncu, pet, yapay oyuncu) sayılır.
+- Seviye seviye: kampın seviyesi bölgesinin aralığında köyden uzaklaştıkça adım adım artar (Lv1'den Lv56'ya). Köyün dibinde küçük, kolay kamplar; uçlarda kalabalık, zor kamplar.
+- Kamp canavarı kampından 600 pikselden fazla kovalamaz, kampına döner ve iyileşir.
+- Yaklaşınca kampın adı ve seviyesi yerde yazar; renk zorluğu gösterir (gri kolay, yeşil rahat, sarı denk, turuncu zor, kırmızı çok zor). Küçük haritada ve dünya haritasında kamplar aynı renklerle görünür.
+- Harita sayfasında "Yakındaki kamplar" ve "Seviyene uygun kamplar": kaç canavarın ayakta olduğu, sıradakinin kaç saniyede doğacağı, uzaklık ve "Git" düğmesi.
+- Define yerinde durunca "Defineyi kaz" yakındaki cevher ya da balığın önüne geçer.
+
 ## Sürüm 7.7 — Canlı Dünya
 - **Hava ve ortam**: her bölgenin kendi havası, 7 dakikalık döngülerle değişir. Yeşil Ovalar'da yağmur ve şimşek, Kurak Bozkır'da toz fırtınası, Kül Toprakları'nda kül, Kor Vadisi'nde yükselen kıvılcımlar, Ayaz Ufku'nda kar ve tipi. Yeşil yerlerde gündüz kelebekler, gece ateş böcekleri. Bölge şeridinde havanın adı yazar. Ayarlar > Görüntü > Hava ve ortam ile kapanır; Düşük grafikte daha az tanecik.
 - **Hikâye**: ana göreve iki ırk için ayrı anlatı. Ak Yurt'ta Ağa Bora, Yeşil Oba'da Gob Beyi Hırlak yüzleriyle konuşur: çatlak mühürler, gölgeye düşen Ak Börü, Karabaş'ın çaldığı taş, Gölge Kam'ın açmak istediği üçüncü sancak, Kül Ejderi, Yelbegen ve Tepegöz; sonunda destanın kapanışı. 8 bölüm; Menü > Hikâye'den yeniden okunur.

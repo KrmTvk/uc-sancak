@@ -45,6 +45,13 @@ func _draw() -> void:
 		if s.x < -100 or s.y < -50 or s.x > vp.x + 100 or s.y > vp.y + 50:
 			continue
 		var big: bool = l.get("boss", false)
+		if l.get("camp", false):
+			# yaratık kampının adı: yerde, ince ve yarı saydam; renk zorluğu gösterir
+			var fs4 := 11
+			var tw4: float = font.get_string_size(l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs4).x
+			draw_string_outline(font, Vector2(s.x - tw4 / 2, s.y), l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs4, 3, Color(0, 0, 0, .55))
+			draw_string(font, Vector2(s.x - tw4 / 2, s.y), l.t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs4, Color(l.c, .85))
+			continue
 		if l.get("sign", false):
 			# tezgâh tabelası: ahşap levha
 			var fs3 := 12

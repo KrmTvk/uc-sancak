@@ -26,6 +26,11 @@ var hgt := PackedFloat32Array()
 var props: Array = []
 ## Köy pazar yerleri: her köyde tezgâh kurulabilecek noktalar (masa ortası; satıcı 22 px arkasında durur)
 var stall_spots := [[], []]
+## 7.8 Yaratık kampları ("slot"): haritanın belli yerlerinde küme küme canavar. Öldürülen canavar
+## bir süre sonra aynı kampta yeniden doğar. Köylerden uzaklaştıkça kampların seviyesi adım adım artar.
+## {id, x, y, t (bölge), type, lv, n (canavar sayısı), r (yayılma), resp (yeniden doğma sn)}
+var slots: Array = []
+var sgrid := {}
 ## Sonradan kurulan katı şeyler (açık tezgâhlar): [{x, y, r}]
 var dyn: Array = []
 const PROP_R := {"fountain": [32, -14], "well": [30, -14], "sign": [6, -2], "anvil": [13, -4], "barrel": [12, -6], "barrels": [22, -10],
@@ -120,6 +125,7 @@ func _init() -> void:
 	anit = [{"x": CX - 150, "y": CY - 100, "race": 0}, {"x": ox, "y": oy - 215, "race": 1}]
 	_gen_props()
 	_gen_stall_spots()
+	_gen_slots()
 	for r in 2:
 		wps[r] = _gen_wps(towns[r].x, towns[r].y)
 
@@ -345,6 +351,69 @@ func _gen_stall_spots() -> void:
 		# soldan sağa, yukarıdan aşağı sırala: tezgâh sırası okunaklı olsun
 		out.sort_custom(func(p, q): return p.y < q.y - 30 or (absf(p.y - q.y) <= 30 and p.x < q.x))
 		stall_spots[ti] = out
+
+## Kamplar: üçgen ızgarada yaklaşık 380 px arayla; yol, köy, göl, lav, ongun ve meydan dışında.
+## Seviye bölgenin kendi aralığında köyden uzaklığa göre artar (tier_at ile aynı ölçü).
+func _gen_slots() -> void:
+	slots = []
+	sgrid = {}
+	var B := [float(DB.TOWN_R) + 300.0, 1275.0, 2025.0, 2925.0, 3600.0, 4800.0]
+	var step := 380.0
+	var row := 0
+	var gy := 260.0
+	while gy < W - 260:
+		var gx := 260.0 + (step / 2.0 if row % 2 == 1 else 0.0)
+		while gx < W - 260:
+			var x := gx + (_sr() - .5) * 190.0
+			var y := gy + (_sr() - .5) * 190.0
+			var pick := _sr()
+			var cnt := _sr()
+			var rs := _sr()
+			gx += step
+			# ucuz denetimler önce: dünya kurulumu telefonda da çabuk bitsin
+			if near_town(x, y, 330) or near_ongun(x, y, 260) or near_warp(x, y, 330) or in_lake(x, y, 70) or in_lava(x, y, 70):
+				continue
+			if near_road(x, y, 80) or not open_ground(x, y, 70):
+				continue
+			var t := tier_at(x, y)
+			var d := town_dist(x, y) + U.nz(x, y) * 165.0
+			var f := clampf((d - B[t]) / (B[t + 1] - B[t]), 0.0, 1.0)
+			var L: Array = DB.TIER_LV[t]
+			var lv := int(round(lerpf(float(L[0]), float(L[1]), f)))
+			var ms: Array = DB.TIER_MOBS[t]
+			var type: String = ms[int(pick * ms.size()) % ms.size()]
+			# başlangıç kampları küçük (2-4), sonrakiler 3-5; kurtlar sürüyle bir fazla
+			var n := (2 + int(cnt * 2.0) if t == 0 else 3 + int(cnt * 3.0)) + (1 if type == "kurt" else 0)
+			var s := {"id": slots.size(), "x": x, "y": y, "t": t, "type": type, "lv": lv, "n": n, "r": 60.0 + n * 12.0, "resp": snappedf(16.0 + t * 5.0 + rs * 10.0, .1)}
+			# komşu kamplarla iç içe olmasın: aralarında en az 40 px boşluk
+			var crowded := false
+			for o in slots_near(x, y, 420):
+				if U.hyp(o.x - x, o.y - y) < float(o.r) + float(s.r) + 40.0:
+					crowded = true
+					break
+			if crowded:
+				continue
+			slots.append(s)
+			var key := Vector2i(int(x / 800), int(y / 800))
+			if not sgrid.has(key):
+				sgrid[key] = []
+			sgrid[key].append(s)
+		gy += step * .87
+		row += 1
+
+## Yakındaki kamplar (yakından uzağa)
+func slots_near(x: float, y: float, rad: float) -> Array:
+	var out := []
+	var c := int(ceil(rad / 800.0))
+	var gx := int(x / 800)
+	var gy := int(y / 800)
+	for i in range(gx - c, gx + c + 1):
+		for j in range(gy - c, gy + c + 1):
+			for s in sgrid.get(Vector2i(i, j), []):
+				if U.hyp(s.x - x, s.y - y) < rad:
+					out.append(s)
+	out.sort_custom(func(a, b): return U.hyp(a.x - x, a.y - y) < U.hyp(b.x - x, b.y - y))
+	return out
 
 ## Bir tezgâh buraya sığar mı (tools/scan_place.gd de bunu denetler)
 func stall_spot_ok(ti: int, x: float, y: float) -> bool:
