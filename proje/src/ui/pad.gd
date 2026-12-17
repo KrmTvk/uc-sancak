@@ -7,6 +7,7 @@ signal look(d: Vector2)
 signal zoom(f: float)
 
 var sim: Sim
+var view: GameView               # köylünün adının yerine çıkan "… ile konuş" için
 var font: Font
 var buttons: Array = []
 var joy_id = -1
@@ -62,10 +63,19 @@ func _layout() -> void:
 	if ca != null:
 		var w = clampf(font.get_string_size(ca.l, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 30, 96, 200)
 		var cy: float = ay - (290 if portrait else 164)
-		buttons.append({"id": "act", "c": Vector2(s.x - w / 2 - (70 if portrait else 16), cy), "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot})
+		var c := Vector2(s.x - w / 2 - (70 if portrait else 16), cy)
+		var a := String(ca.a)
+		var fl := false
+		if view != null and view.act_p != null and (a.begins_with("talk:") or a == "anit"):
+			var sp: Vector2 = view.screen(view.act_p) + Vector2(0, -5)
+			if sp.x > w / 2 and sp.x < s.x - w / 2 and sp.y > 20 and sp.y < s.y - 20:
+				c = sp
+				fl = true
+		buttons.append({"id": "act", "c": c, "r": 24.0, "w": w, "l": ca.l, "hot": ca.hot, "fl": fl})
 	if lefty:
 		for b in buttons:
-			b.c = Vector2(s.x - b.c.x, b.c.y)
+			if not b.get("fl", false):
+				b.c = Vector2(s.x - b.c.x, b.c.y)
 
 func joy_home() -> Vector2:
 	var s = get_viewport_rect().size

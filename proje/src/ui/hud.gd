@@ -114,6 +114,7 @@ func build(s: Sim, v: GameView) -> void:
 	_build_hud()
 	pad = PadScript.new()
 	pad.sim = s
+	pad.view = v
 	root.add_child(pad)
 	pad.cmd.connect(func(c): cmd.emit(c))
 	_build_panel()

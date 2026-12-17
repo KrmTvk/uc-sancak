@@ -97,6 +97,8 @@ var dying := []
 var npc_nodes := []
 var vein_nodes := {}
 var labels: Array = []
+## Yaklaşılan köylü ya da anıtın ad yazısının yeri: etkileşim düğmesi adın yerine burada çıkar
+var act_p = null
 var player_node: Actor
 var player_cls := -1
 var og_nodes := []
@@ -643,10 +645,16 @@ func sync(dt: float) -> void:
 	_cull_update()
 	t += dt
 	labels.clear()
+	act_p = null
 	for k in nodes:
 		nodes[k].seen = false
 	var P = sim.P
 	var live: bool = sim.started and P != null
+	var act_a := ""
+	if live and P.dead <= 0:
+		var ca = sim.cur_action()
+		if ca != null:
+			act_a = String(ca.a)
 	var in_dg: bool = sim.dg != null
 	if in_dg != _last_dg:
 		_last_dg = in_dg
@@ -935,13 +943,19 @@ func sync(dt: float) -> void:
 		var nd: float = U.dist(e.n, P) if live else 9999.0
 		if nd < 460:
 			var shop: bool = not e.n.get("amb", false)
-			labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
+			var me: bool = act_a == "talk:" + String(e.n.id)
+			if me:
+				act_p = Vector2(e.n.x, e.n.y - n.height - 6)
+			else:
+				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 6), "t": e.n.name, "c": "#ffe9a8" if shop else "#d8e6c8", "npc": true, "tag": shop})
 			if e.n.has("say"):
-				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - 26), "t": e.n.say, "c": "#2a1e14", "say": true})
+				labels.append({"p": Vector2(e.n.x, e.n.y - n.height - (36 if me else 26)), "t": e.n.say, "c": "#2a1e14", "say": true})
 	# ışınlanma anıtları
 	if live:
 		for an in world.anit:
-			if U.dist(an, P) < 460:
+			if act_a == "anit" and int(an.race) == int(P.race) and U.hyp(an.x - P.x, an.y - P.y) < 90:
+				act_p = Vector2(an.x, an.y - 150)
+			elif U.dist(an, P) < 460:
 				labels.append({"p": Vector2(an.x, an.y - 150), "t": "Işınlanma Anıtı", "c": "#9fe0ff", "npc": true, "tag": int(an.race) == int(P.race)})
 	# cevher damarları
 	for v in world.veins:
