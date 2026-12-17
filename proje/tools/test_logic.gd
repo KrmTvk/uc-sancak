@@ -379,7 +379,8 @@ func _init() -> void:
 	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
 	sim.apply_cmd({"c": "auto", "k": "av", "on": true})
 	sim.apply_cmd({"c": "auto", "k": "sk", "on": true})
-	for i in 1800:
+	# 7.8.1'den beri karakter daha yavaş: kampa yürümek de sürüyor, 90 sn bekle
+	for i in 2700:
 		sim.update(1.0 / 30.0)
 		sim.events.clear()
 		if P.dead > 0:

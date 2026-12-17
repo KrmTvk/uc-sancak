@@ -7,6 +7,17 @@ var net: Net
 var big := false
 var font: Font
 const N := 780
+# 7.9 tam ekran harita: yakınlaştır (iki parmak, tekerlek, +/-), kaydır (sürükle), dokununca seç
+signal tapped(info: Dictionary)
+var interactive := false
+var zoom := 1.0                  # 1 = bütün harita ekrana sığar
+var cen := Vector2(DB.W / 2, DB.W / 2)   # ekranın ortasındaki dünya noktası
+var sel = null                   # seçili kamp ya da nokta
+var _touch := {}
+var _moved := 0.0
+var _down_t := 0.0
+var _pinch_d := 0.0
+const ZMAX := 7.0
 
 func _ready() -> void:
 	font = get_theme_default_font()
@@ -59,6 +70,122 @@ func _process(dt: float) -> void:
 		_rt = .15
 		queue_redraw()
 
+# ---------- tam ekran harita ----------
+func fit_k() -> float:
+	return minf(size.x, size.y) / DB.W
+
+func cur_k() -> float:
+	return fit_k() * zoom
+
+func w2s(p: Vector2) -> Vector2:
+	return size / 2 + (p - cen) * cur_k()
+
+func s2w(p: Vector2) -> Vector2:
+	return cen + (p - size / 2) / cur_k()
+
+## Görünen alan haritanın dışına taşmasın; harita ekrandan küçükse ortada dursun
+func clamp_view() -> void:
+	zoom = clampf(zoom, 1.0, ZMAX)
+	var half: Vector2 = size / 2 / cur_k()
+	for i in 2:
+		if half[i] * 2 >= DB.W:
+			cen[i] = DB.W / 2
+		else:
+			cen[i] = clampf(cen[i], half[i], DB.W - half[i])
+
+func zoom_at(p: Vector2, f: float) -> void:
+	var wp := s2w(p)
+	zoom = clampf(zoom * f, 1.0, ZMAX)
+	cen = wp - (p - size / 2) / cur_k()
+	clamp_view()
+	queue_redraw()
+
+func show_all() -> void:
+	zoom = 1.0
+	cen = Vector2(DB.W / 2, DB.W / 2)
+	clamp_view()
+	queue_redraw()
+
+func center_me(z := 3.0) -> void:
+	if sim != null and sim.P != null:
+		zoom = maxf(zoom, z)
+		cen = Vector2(sim.P.x, sim.P.y)
+		clamp_view()
+		queue_redraw()
+
+func _gui_input(e: InputEvent) -> void:
+	if not interactive:
+		return
+	# dokunmadan türetilen fare olaylarını atla (iki kez işlenmesin)
+	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			_touch[e.index] = e.position
+			if _touch.size() == 1:
+				_moved = 0.0
+				_down_t = Time.get_ticks_msec() / 1000.0
+			elif _touch.size() == 2:
+				var ps: Array = _touch.values()
+				_pinch_d = (ps[0] as Vector2).distance_to(ps[1])
+				_moved = 99.0
+		else:
+			_touch.erase(e.index)
+			if _touch.is_empty() and _moved < 10.0 and Time.get_ticks_msec() / 1000.0 - _down_t < .45:
+				_tap(e.position)
+		accept_event()
+	elif e is InputEventScreenDrag:
+		_touch[e.index] = e.position
+		if _touch.size() >= 2:
+			var ps: Array = _touch.values()
+			var d: float = (ps[0] as Vector2).distance_to(ps[1])
+			if _pinch_d > 10 and d > 10:
+				zoom_at(((ps[0] as Vector2) + ps[1]) / 2, d / _pinch_d)
+			_pinch_d = d
+		else:
+			_moved += e.relative.length()
+			cen -= e.relative / cur_k()
+			clamp_view()
+			queue_redraw()
+		accept_event()
+	elif e is InputEventMouseButton:
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed:
+			zoom_at(e.position, 1.2)
+		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed:
+			zoom_at(e.position, 1 / 1.2)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_moved = 0.0
+				_down_t = Time.get_ticks_msec() / 1000.0
+			elif _moved < 10.0:
+				_tap(e.position)
+		accept_event()
+	elif e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_moved += e.relative.length()
+		cen -= e.relative / cur_k()
+		clamp_view()
+		queue_redraw()
+		accept_event()
+
+## Dokunulan yer: yakında kamp varsa kamp, yoksa haritadaki nokta
+func _tap(p: Vector2) -> void:
+	var wp := s2w(p)
+	if wp.x < 0 or wp.y < 0 or wp.x > DB.W or wp.y > DB.W:
+		return
+	var best = null
+	var bd := 18.0
+	for sl in sim.world.slots_near(wp.x, wp.y, 18.0 / cur_k() + 140):
+		var d: float = w2s(Vector2(sl.x, sl.y)).distance_to(p)
+		if d < bd:
+			bd = d
+			best = sl
+	if best != null:
+		sel = {"k": "camp", "s": best, "x": best.x, "y": best.y}
+	else:
+		sel = {"k": "pt", "x": wp.x, "y": wp.y}
+	queue_redraw()
+	tapped.emit(sel)
+
 func _draw() -> void:
 	if sim == null or tex == null:
 		return
@@ -67,9 +194,18 @@ func _draw() -> void:
 	if big:
 		var s = minf(sz.x, sz.y)
 		var o = Vector2((sz.x - s) / 2, 0)
-		draw_texture_rect(tex, Rect2(o, Vector2(s, s)), false)
 		var k = s / DB.W
 		var tp = func(x, y): return o + Vector2(x, y) * k
+		if interactive:
+			# tam ekran: koyu zemin, haritanın kendisi yakınlaştırılıp kaydırılabilir
+			draw_rect(Rect2(Vector2.ZERO, sz), Color("#0d0a12"))
+			k = cur_k()
+			o = w2s(Vector2.ZERO)
+			tp = func(x, y): return o + Vector2(x, y) * k
+			draw_texture_rect(tex, Rect2(o, Vector2(DB.W, DB.W) * k), false)
+			draw_rect(Rect2(o, Vector2(DB.W, DB.W) * k), Color("#d9b45a"), false, 2.0)
+		else:
+			draw_texture_rect(tex, Rect2(o, Vector2(s, s)), false)
 		for tw in sim.world.towns:
 			draw_arc(tp.call(tw.x, tw.y), tw.r * k, 0, TAU, 32, Color(DB.RACES[tw.race].col), 2)
 		var labs = [[900, 0], [1650, 1], [2475, 2], [3225, 3], [3800, 4]]
@@ -85,8 +221,23 @@ func _draw() -> void:
 		for sl in sim.world.slots:
 			var sp: Vector2 = tp.call(sl.x, sl.y)
 			draw_arc(sp, 2.6, 0, TAU, 10, Color(DB.camp_col(int(sl.lv), plv), .85), 1.2, true)
-		for sl in near_k.slice(0, 10):
-			_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 10)
+		if interactive and zoom >= 2.2:
+			# yakınlaşınca ekrandaki bütün kampların seviyesi ve yakından adı yazar
+			for sl in sim.world.slots:
+				var lp: Vector2 = tp.call(sl.x, sl.y)
+				if lp.x < -20 or lp.y < -20 or lp.x > sz.x + 20 or lp.y > sz.y + 20:
+					continue
+				draw_arc(lp, maxf(4.0, float(sl.r) * k), 0, TAU, 18, Color(DB.camp_col(int(sl.lv), plv), .8), 1.6, true)
+				_txt(lp + Vector2(0, -7), ("" if zoom < 4.0 else String(DB.MOBS[sl.type].name) + " ") + "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 11 if zoom < 4.0 else 12)
+		else:
+			for sl in near_k.slice(0, 10):
+				_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), "Lv" + str(sl.lv), DB.camp_col(int(sl.lv), plv), 10)
+		# seçili yer
+		if interactive and sel != null:
+			var spp: Vector2 = tp.call(sel.x, sel.y)
+			var pul2: float = .5 + .5 * sin(sim.t * 5.0)
+			draw_arc(spp, 10 + 4 * pul2, 0, TAU, 24, Color("#7dffb0"), 2.5, true)
+			draw_line(spp + Vector2(0, -22), spp + Vector2(0, -8), Color("#7dffb0"), 2.5)
 		for mo in sim.mobs:
 			if mo.dead or mo.hp <= 0 or mo.boss:
 				continue

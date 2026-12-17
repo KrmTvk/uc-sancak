@@ -643,7 +643,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_P:
 			_on_cmd({"c": "auto", "k": "sk"})
 		KEY_M:
-			_on_ui("open:harita")
+			hud.open_map()
 		KEY_C:
 			_on_ui("open:durum")
 

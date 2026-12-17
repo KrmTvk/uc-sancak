@@ -54,6 +54,13 @@ var story_q: Array = []
 var story_lines: Array = []
 var story_i := 0
 var story_on := false
+# 7.9 tam ekran harita
+var map_scr: Control
+var map_v
+var map_info: PanelContainer
+var map_lbl: RichTextLabel
+var map_go: Button
+var map_tgt := ""
 # 7.7 daha güçlü eşya kartı
 var better_box: PanelContainer
 var better_lbl: RichTextLabel
@@ -149,6 +156,7 @@ func build(s: Sim, v: GameView) -> void:
 	pad.cmd.connect(func(c): cmd.emit(c))
 	_build_story()
 	_build_better()
+	_build_map_screen()
 	_build_panel()
 	_build_start()
 	_build_select()
@@ -353,6 +361,169 @@ func _bar_btn(icon: String, text: String) -> Button:
 	b.add_theme_stylebox_override("focus", n)
 	b.add_theme_stylebox_override("pressed", pr)
 	return b
+
+# ---------- 7.9: tam ekran harita ----------
+func _map_btn(t: String, w := 44.0) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(w, 44)
+	b.add_theme_font_size_override("font_size", 18 if t.length() <= 2 else 13)
+	var sbn := _sb(Color(.08, .06, .11, .86), Color("#d9b45a"), 12, 2, 4)
+	b.add_theme_stylebox_override("normal", sbn)
+	b.add_theme_stylebox_override("hover", sbn)
+	b.add_theme_stylebox_override("focus", sbn)
+	b.add_theme_stylebox_override("pressed", _sb(Color(.25, .2, .1, .9), Color("#ffd34d"), 12, 2, 4))
+	return b
+
+func _build_map_screen() -> void:
+	map_scr = Control.new()
+	map_scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_scr.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_scr.visible = false
+	map_v = MiniScript.new()
+	map_v.sim = sim
+	map_v.big = true
+	map_v.interactive = true
+	map_v.clip_contents = true
+	map_v.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_v.tapped.connect(_map_tapped)
+	map_scr.add_child(map_v)
+	# üst şerit: başlık, liste ve kapat
+	var top := HBoxContainer.new()
+	top.name = "ust"
+	top.add_theme_constant_override("separation", 8)
+	map_scr.add_child(top)
+	var tl := Label.new()
+	tl.text = "Dünya Haritası"
+	tl.add_theme_font_size_override("font_size", 18)
+	tl.add_theme_color_override("font_color", Color("#ffd34d"))
+	tl.add_theme_constant_override("outline_size", 5)
+	tl.add_theme_color_override("font_outline_color", Color(0, 0, 0, .85))
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(tl)
+	var bl := _map_btn("Liste", 64)
+	bl.pressed.connect(func():
+		close_map()
+		ui_act.emit("open:harita"))
+	top.add_child(bl)
+	var bx := _map_btn("✕")
+	bx.pressed.connect(close_map)
+	top.add_child(bx)
+	# sağ sütun: yakınlaştır, uzaklaştır, beni bul, bütün harita
+	var side := VBoxContainer.new()
+	side.name = "yan"
+	side.add_theme_constant_override("separation", 8)
+	map_scr.add_child(side)
+	var bp := _map_btn("+")
+	bp.pressed.connect(func(): map_v.zoom_at(map_v.size / 2, 1.6))
+	side.add_child(bp)
+	var bm := _map_btn("−")
+	bm.pressed.connect(func(): map_v.zoom_at(map_v.size / 2, 1 / 1.6))
+	side.add_child(bm)
+	var bme := _map_btn("Ben", 52)
+	bme.pressed.connect(func(): map_v.center_me())
+	side.add_child(bme)
+	var ball := _map_btn("Tümü", 52)
+	ball.pressed.connect(func():
+		map_v.show_all()
+		map_v.sel = null
+		map_info.visible = false)
+	side.add_child(ball)
+	# alt: seçilen kamp ya da yer, "Git"
+	map_info = PanelContainer.new()
+	map_info.add_theme_stylebox_override("panel", _sb(Color(.08, .06, .11, .92), Color("#7dffb0"), 12, 2, 10))
+	map_info.visible = false
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	map_info.add_child(h)
+	map_lbl = RichTextLabel.new()
+	map_lbl.bbcode_enabled = true
+	map_lbl.fit_content = true
+	map_lbl.scroll_active = false
+	map_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_lbl.add_theme_font_size_override("normal_font_size", 13)
+	map_lbl.add_theme_font_size_override("bold_font_size", 14)
+	h.add_child(map_lbl)
+	map_go = Button.new()
+	map_go.text = "Git"
+	map_go.theme_type_variation = "BtnP"
+	map_go.focus_mode = Control.FOCUS_NONE
+	map_go.custom_minimum_size = Vector2(64, 40)
+	map_go.pressed.connect(func():
+		if map_tgt != "":
+			ui_act.emit(map_tgt)
+		close_map())
+	h.add_child(map_go)
+	map_scr.add_child(map_info)
+	var hint := Label.new()
+	hint.name = "ipucu"
+	hint.text = "Sürükle: kaydır · İki parmak ya da +/−: yakınlaştır · Dokun: seç"
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color(1, 1, 1, .7))
+	hint.add_theme_constant_override("outline_size", 4)
+	hint.add_theme_color_override("font_outline_color", Color(0, 0, 0, .8))
+	map_scr.add_child(hint)
+	root.add_child(map_scr)
+
+func _map_layout() -> void:
+	var s: Vector2 = root.get_viewport_rect().size
+	map_scr.size = s
+	map_v.size = s
+	var top: Control = map_scr.get_node("ust")
+	top.position = Vector2(10, 8)
+	top.size = Vector2(s.x - 20, 44)
+	var side: Control = map_scr.get_node("yan")
+	side.reset_size()
+	side.position = Vector2(s.x - side.size.x - 10, 64)
+	var hint: Control = map_scr.get_node("ipucu")
+	hint.reset_size()
+	hint.position = Vector2(10, s.y - hint.size.y - 8)
+	var iw: float = minf(s.x - 20, 460)
+	map_info.custom_minimum_size.x = iw
+	map_info.size = Vector2(iw, 0)
+	map_info.reset_size()
+	map_info.position = Vector2((s.x - iw) / 2, s.y - map_info.size.y - 30)
+
+## Küçük haritaya dokununca: bütün harita ekrana sığar; yakınlaştırılıp kaydırılabilir
+func open_map() -> void:
+	if map_scr.visible:
+		close_map()
+		return
+	map_v.net = mini.net
+	map_v.sel = null
+	map_info.visible = false
+	map_scr.visible = true
+	_map_layout()
+	map_v.show_all()
+	pad.reset()
+	pad.visible = false
+
+func close_map() -> void:
+	map_scr.visible = false
+	map_v.sel = null
+	pad.visible = bar.visible
+
+func _map_tapped(sel: Dictionary) -> void:
+	var P = sim.P
+	var dm: int = int(U.hyp(sel.x - P.x, sel.y - P.y) / 10)
+	var w: World = sim.world
+	var bad: bool = w.in_lake(sel.x, sel.y, 10) or w.in_lava(sel.x, sel.y, 5) or sim.dg != null
+	if sel.k == "camp":
+		var sl: Dictionary = sel.s
+		var st: Dictionary = sim.slot_state(sl)
+		var nm: String = String(DB.MOBS[sl.type].name) + " Kampı"
+		map_lbl.text = "[b][color=" + DB.camp_col(int(sl.lv), int(P.lv)).to_html(false) + "]" + nm + " · Lv." + str(sl.lv) + "[/color][/b]\n" + str(st.alive) + "/" + str(sl.n) + " canavar · yeniden doğma ~" + str(int(sl.resp)) + " sn · " + str(dm) + " m · " + DB.TIER_NAMES[int(sl.t)]
+		map_tgt = "goto:" + nm + ":" + str(int(sl.x)) + ":" + str(int(sl.y))
+	else:
+		var ti: int = w.town_at(sel.x, sel.y)
+		var place: String = w.towns[ti].name if ti >= 0 else DB.TIER_NAMES[w.tier_at(sel.x, sel.y)]
+		map_lbl.text = "[b]" + place + "[/b]\n" + ("Göl ya da lav: oraya yürünmez" if bad else str(dm) + " m uzakta")
+		map_tgt = "" if bad else "goto:" + place + ":" + str(int(sel.x)) + ":" + str(int(sel.y))
+	map_go.disabled = map_tgt == "" or dm < 3
+	map_info.visible = true
+	_map_layout()
 
 # ---------- 7.7: hikâye kutusu ----------
 func _build_story() -> void:
@@ -594,7 +765,7 @@ func _build_hud() -> void:
 	mini.mouse_filter = Control.MOUSE_FILTER_STOP
 	mini.gui_input.connect(func(e):
 		if e is InputEventMouseButton and e.pressed:
-			ui_act.emit("open:harita"))
+			open_map())
 	root.add_child(mini)
 	b_gear = Button.new()
 	b_gear.icon = icons["ui_gear"]
@@ -939,6 +1110,8 @@ func _layout() -> void:
 	tip_lbl.custom_minimum_size.x = tw - 60
 	tip_box.custom_minimum_size.x = tw
 	tip_box.size = Vector2(tw, 0)
+	if map_scr != null and map_scr.visible:
+		_map_layout()
 
 func set_playing(on: bool) -> void:
 	log_box.visible = false

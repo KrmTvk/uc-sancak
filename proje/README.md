@@ -2,6 +2,10 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.9
+- **Tam ekran harita**: küçük haritaya dokununca bütün harita ekrana sığarak açılır. İki parmakla ya da +/− ile yakınlaştır, sürükleyerek kaydır, "Ben" ile kendini bul, "Tümü" ile bütün haritayı gör. Yakınlaşınca kampların seviyesi ve adı yazar. Bir kampa ya da yere dokununca bilgisi çıkar; "Git" ile oraya yürürsün. "Liste" eski harita sayfasını (kamp ve bölge listeleri) açar. Bilgisayarda M tuşu ve fare tekerleği.
+- **Açılış ekranı**: Godot logosu yerine Üç Sancak'ın kendi yükleme ekranı: üç sancak, oyunun adı, altı kahraman, kısa hikâye, iki ırkın tanıtımı, yüzdeli altın çubuk ("Yükleniyor… %42") ve dönen ipuçları. Oyun içi açılış resmi ve Windows sürümü de aynı görselle açılır (assets/ui/splash.png, web/shell.html).
+
 ## Sürüm 7.8.1
 - Karakterler %20 yavaş: Savaşçı 165, Okçu 172, Büyücü 160 (eskiden 205/215/200). Binek aynı oranda (1,5 kat ve üstü), artık daha değerli.
 - Canavarların çoğu oyuncudan yavaş; Kara Kurt, Kül Uşağı, Ak Börü ve Asker oyuncuyla aynı hızda (eskiden oyuncu her canavardan kaçabiliyordu). Boz Kurt 140.
