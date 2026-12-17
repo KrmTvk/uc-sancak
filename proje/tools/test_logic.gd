@@ -344,6 +344,14 @@ func _init() -> void:
 	P.y = DB.CY - 300
 	P.hp = P.st.maxHp
 	var k0: int = P.kills
+	# yapay oyuncular canavarları kapmasın: bu deneyde uzakta beklesinler
+	for ab in sim.bots:
+		ab.st = "stall"
+		ab.x = 300.0
+		ab.y = 300.0
+		ab.tx = ab.x
+		ab.ty = ab.y
+		ab.q = []
 	sim.apply_cmd({"c": "move", "x": 0.0, "y": 0.0})
 	sim.apply_cmd({"c": "auto", "k": "av", "on": true})
 	sim.apply_cmd({"c": "auto", "k": "sk", "on": true})
