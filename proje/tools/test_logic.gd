@@ -815,6 +815,12 @@ func _init() -> void:
 	P = sim.P
 	var kw: World = sim.world
 	check("kamp sayisi", kw.slots.size() >= 150, kw.slots.size())
+	var k_nm := {}
+	for ks in kw.slots:
+		k_nm[DB.camp_name(ks)] = true
+	check("kamp adlari ayri", k_nm.size() == kw.slots.size(), [k_nm.size(), kw.slots.size()])
+	var k_w2: World = World.new()
+	check("kamp adlari sabit", DB.camp_name(k_w2.slots[0]) == DB.camp_name(kw.slots[0]) and DB.camp_name(k_w2.slots[-1]) == DB.camp_name(kw.slots[-1]))
 	var k_t := {}
 	var k_bad := 0
 	for ks in kw.slots:

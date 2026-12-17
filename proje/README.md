@@ -2,6 +2,10 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.9.2
+- Her kampın kendi adı var: bölgenin yer adı + canavarın yuva adı (Söğütlü Çakal Tümseği, Kıraç Kurt Oyuğu, Kuzgunlu Gölge Mezarlığı, Yanar Kor Kalesi, Tipili Buz Devleri Yurdu…). 192 kampın hiçbirinin adı aynı değil; yan yana kamplar aynı yuva adını almaz. Adlar dünyayla birlikte sabittir, her açılışta aynıdır.
+- Haritada adlar üst üste binmez: önce seçili kamp, sonra ekran ortasındakiler yazılır, sığmayan o yakınlıkta gizlenir; yakınlaştıkça hepsi görünür. Adlar biraz daha erken (2× yakınlıkta) çıkar.
+
 ## Sürüm 7.9.1
 - Kampların adı var: Kurt İni, Çakal Yatağı, Haydut Çadırları, Kemik Tepesi, Gölge Mezarlığı, Dev Çukuru, Kül Ocağı, Kor Kalesi, Cadı Kazanı, Kara Kurt Yatağı, Buz Devleri Yurdu, Kam Ateşi, Buz Kapısı. Haritada yakınlaşınca kampın adı yazar; seviyesi kampa dokununca alttaki kartta (ad · Lv, canavarı, kaçı ayakta, uzaklık, bölge).
 - "Yeniden doğma ~25 sn" yazısı harita kartından, kamp listelerinden ve her yerden kaldırıldı.

@@ -410,7 +410,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "7.9.1"
+const VERSION := "7.9.2"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -579,10 +579,34 @@ static func camp_col(lv: int, plv: int) -> Color:
 		return Color("#ff9a3d")
 	return Color("#ff4a4a")
 
-## 7.9.1 Kamp adları (canavar türüne göre); haritada bu ad görünür, seviye dokununca yazar
-const CAMP_N := {"kurt": "Kurt İni", "domuz": "Çakal Yatağı", "haydut": "Haydut Çadırları", "golem": "Kemik Tepesi",
-	"golge": "Gölge Mezarlığı", "ayi": "Dev Çukuru", "kertenkele": "Kül Ocağı", "kordev": "Kor Kalesi", "cadi": "Cadı Kazanı",
-	"karakurt": "Kara Kurt Yatağı", "ayazdev": "Buz Devleri Yurdu", "ayazkam": "Kam Ateşi", "buzgolem": "Buz Kapısı"}
+## 7.9.2 Kamp adları: her kampın kendi adı var = bölgenin yer adı + canavarın yuva adı ("Söğütlü Kurt İni").
+## Dünya kurulurken bir kez verilir, dünyada aynı ad iki kez geçmez. Seviye dokununca kartta yazar.
+const CAMP_BASE := {
+	"kurt": ["Kurt İni", "Kurt Yatağı", "Kurt Oyuğu", "Kurt Kayası", "Kurt Korusu", "Kurt Sırtı"],
+	"domuz": ["Çakal Yatağı", "Çakal Çalılığı", "Çakal Deresi", "Çakal İni", "Çakal Tümseği"],
+	"haydut": ["Haydut Çadırları", "Haydut Pususu", "Haydut Geçidi", "Haydut Obası", "Haydut Sığınağı"],
+	"golem": ["Kemik Tepesi", "İskelet Höyüğü", "Kemik Yığını", "Kurgan", "Savaşçı Mezarı"],
+	"golge": ["Gölge Mezarlığı", "Gölge Türbesi", "Gölge Çukuru", "Gölge Höyüğü", "Gölge Kuyusu"],
+	"ayi": ["Dev Çukuru", "Dev Mezarı", "Dev Kemikliği", "Dev Yatağı", "Dev Kayası"],
+	"kertenkele": ["Kül Ocağı", "Kül Yığını", "Kül Çukuru", "Kül Tepesi", "Uşak Kampı"],
+	"kordev": ["Kor Kalesi", "Kor Burcu", "Kor Kapısı", "Muhafız Kulesi", "Kor Karakolu"],
+	"cadi": ["Cadı Kazanı", "Cadı Kulübesi", "Cadı Ocağı", "Cadı Çemberi", "Cadı Bahçesi"],
+	"karakurt": ["Kara Kurt Yatağı", "Kara Kurt İni", "Kara Kurt Sırtı", "Kara Kurt Oyuğu", "Kara Kurt Kayası"],
+	"ayazdev": ["Buz Devleri Yurdu", "Devler Buzulu", "Devler Sırtı", "Dev Mağarası", "Devler Kapısı"],
+	"ayazkam": ["Kam Ateşi", "Kam Çadırı", "Kam Taşları", "Kam Çemberi", "Kam Otağı"],
+	"buzgolem": ["Buz Kapısı", "Buz Burcu", "Buz Kalesi", "Buz Mağarası", "Buz Sütunları"],
+}
+## Bölgeye göre yer adları (Yeşil Ovalar, Kurak Bozkır, Kül Toprakları, Kor Vadisi, Ayaz Ufku)
+const CAMP_PRE := [
+	["Söğütlü", "Çamlı", "Kavaklı", "Pınarlı", "Yoncalı", "Meşeli", "Akdere", "Gökçayır", "Elmalı", "Ardıçlı", "Çiçekli", "Kuzulu", "Dereboyu", "Sazlı", "Fındıklı", "Ilıca"],
+	["Tozlu", "Kıraç", "Sarıtaş", "Çorak", "Kızılkum", "Dikenli", "Çakıllı", "Bozdağ", "Susuz", "Kayalı", "Taşlı", "Yalçın", "Kartal", "Kuruçay", "Rüzgârlı", "Akbayır", "Sarp", "Yamaç"],
+	["Küllü", "Kararmış", "Sisli", "Ölü", "Kurumuş", "Yıkık", "İsli", "Solgun", "Sessiz", "Çürük", "Uğursuz", "Kuzgunlu", "Unutulmuş", "Kasvetli", "Paslı", "Yalnız", "Karanlık"],
+	["Kızgın", "Alevli", "Közlü", "Yanar", "Kızıl", "Kükürtlü", "Dumanlı", "Kavurucu", "Erimiş", "Ateşli", "Yalazlı", "Kömürlü", "Lavlı", "Kavruk", "Kızıltaş", "Yakıcı"],
+	["Karlı", "Buzlu", "Ayazlı", "Donmuş", "Tipili", "Kırağılı", "Soğuk", "Akkar", "Yelli", "Ulu", "Beyaz", "Sessiz", "Dondurucu", "Sarp", "Fırtınalı", "Kurşuni"],
+]
 
-static func camp_name(type: String) -> String:
-	return String(CAMP_N.get(type, String(MOBS[type].name) + " Kampı"))
+## Kampın adı (yoksa canavarın adı + Kampı)
+static func camp_name(sl: Dictionary) -> String:
+	if sl.has("nm"):
+		return String(sl.nm)
+	return String(MOBS[sl.type].name) + " Kampı"

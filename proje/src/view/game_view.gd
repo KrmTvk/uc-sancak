@@ -958,7 +958,7 @@ func sync(dt: float) -> void:
 	# 7.8 yaratık kampları: yakındaki kampın adı ve seviyesi yerde yazar
 	if live and not in_dg:
 		for sl in world.slots_near(P.x, P.y, 560):
-			labels.append({"p": Vector2(sl.x, sl.y + float(sl.r) * .8 + 26), "t": DB.camp_name(String(sl.type)) + " · Lv." + str(sl.lv),
+			labels.append({"p": Vector2(sl.x, sl.y + float(sl.r) * .8 + 26), "t": DB.camp_name(sl) + " · Lv." + str(sl.lv),
 				"c": DB.camp_col(int(sl.lv), int(P.lv)), "camp": true})
 	# köy pazarındaki tezgâhlar
 	var seen_st := {}

@@ -965,7 +965,7 @@ static func _camp_row(sim: Sim, s: Dictionary) -> Dictionary:
 	var st: Dictionary = sim.slot_state(s)
 	var mb: Dictionary = DB.MOBS[s.type]
 	var dm: int = int(U.hyp(s.x - P.x, s.y - P.y) / 10)
-	var nm: String = DB.camp_name(String(s.type))
+	var nm: String = DB.camp_name(s)
 	var t: String = c(lvcol(int(s.lv), P.lv), b(nm + " · Lv." + str(s.lv)))
 	t += "\n[font_size=12]" + String(mb.name) + " · " + str(st.alive) + "/" + str(s.n) + " canavar · " + str(dm) + " m · " + DB.TIER_NAMES[int(s.t)] + "[/font_size]"
 	return {"row": [t, ""], "btns": [btn("Git", "goto:" + nm + ":" + str(int(s.x)) + ":" + str(int(s.y)), dm > 25, true)]}

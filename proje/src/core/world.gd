@@ -126,6 +126,7 @@ func _init() -> void:
 	_gen_props()
 	_gen_stall_spots()
 	_gen_slots()
+	_name_slots()
 	for r in 2:
 		wps[r] = _gen_wps(towns[r].x, towns[r].y)
 
@@ -400,6 +401,50 @@ func _gen_slots() -> void:
 			sgrid[key].append(s)
 		gy += step * .87
 		row += 1
+
+## 7.9.2 Her kampa kendi adı: bölgenin yer adı + canavarın yuva adı. Dünyada aynı ad iki kez yok;
+## yuva ve yer adları eşit dağılır, yan yana iki kamp aynı yuva adını almamaya çalışır.
+func _name_slots() -> void:
+	var sd := 4242
+	var used := {}
+	var cnt := {}
+	for s in slots:
+		var ty := String(s.type)
+		var t := int(s.t)
+		var bases: Array = DB.CAMP_BASE.get(ty, [String(DB.MOBS[ty].name) + " Kampı"])
+		var pres: Array = DB.CAMP_PRE[t]
+		var near_b := {}
+		for o in slots_near(s.x, s.y, 950):
+			if o.has("nb"):
+				near_b[String(o.nb)] = true
+		var best := ""
+		var best_b := ""
+		var bsc := 1e9
+		for b in bases:
+			for p in pres:
+				# "Kayalı Kurt Kayası" gibi tekrarlar olmasın
+				if String(b).to_lower().contains(String(p).to_lower().left(3)):
+					continue
+				var nm := String(p) + " " + String(b)
+				if used.has(nm):
+					continue
+				sd = (sd * 16807) % 2147483647
+				var sc := float(cnt.get("b" + ty + b, 0)) * 3.0 + float(cnt.get("p" + str(t) + p, 0)) * 2.0 + float(sd) / 2147483647.0
+				if near_b.has(b):
+					sc += 4.0
+				if sc < bsc:
+					bsc = sc
+					best = nm
+					best_b = b
+		if best == "":
+			best = String(bases[0]) + " " + str(int(s.id) + 1)
+			best_b = String(bases[0])
+		used[best] = true
+		s["nm"] = best
+		s["nb"] = best_b
+		var pp := best.substr(0, best.length() - best_b.length() - 1)
+		cnt["b" + ty + best_b] = int(cnt.get("b" + ty + best_b, 0)) + 1
+		cnt["p" + str(t) + pp] = int(cnt.get("p" + str(t) + pp, 0)) + 1
 
 ## Yakındaki kamplar (yakından uzağa)
 func slots_near(x: float, y: float, rad: float) -> Array:

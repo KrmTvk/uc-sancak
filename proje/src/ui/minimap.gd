@@ -221,17 +221,39 @@ func _draw() -> void:
 		for sl in sim.world.slots:
 			var sp: Vector2 = tp.call(sl.x, sl.y)
 			draw_arc(sp, 2.6, 0, TAU, 10, Color(DB.camp_col(int(sl.lv), plv), .85), 1.2, true)
-		if interactive and zoom >= 2.4:
-			# yakınlaşınca ekrandaki kampların adı yazar (seviyesi dokununca alttaki kartta)
+		if interactive and zoom >= 2.0:
+			# yakınlaşınca ekrandaki kampların adı yazar (seviyesi dokununca alttaki kartta).
+			# Adlar üst üste binmesin: önce seçili kamp, sonra ekran ortasına yakın olanlar; sığmayan o yakınlıkta gizlenir.
+			var fs: int = 10 if zoom < 3.5 else 12
+			var vis := []
 			for sl in sim.world.slots:
 				var lp: Vector2 = tp.call(sl.x, sl.y)
-				if lp.x < -60 or lp.y < -20 or lp.x > sz.x + 60 or lp.y > sz.y + 20:
+				if lp.x < -80 or lp.y < -20 or lp.x > sz.x + 80 or lp.y > sz.y + 20:
 					continue
 				draw_arc(lp, maxf(4.0, float(sl.r) * k), 0, TAU, 18, Color(DB.camp_col(int(sl.lv), plv), .8), 1.6, true)
-				_txt(lp + Vector2(0, -7), DB.camp_name(String(sl.type)), DB.camp_col(int(sl.lv), plv), 10 if zoom < 3.5 else 12)
+				var pri: float = lp.distance_to(sz / 2)
+				if sel != null and sel.get("k") == "camp" and is_same(sel.s, sl):
+					pri = -1.0
+				vis.append([pri, sl, lp])
+			vis.sort_custom(func(a, b): return a[0] < b[0])
+			var taken: Array = _fixed_rects(tp, labs)
+			for v in vis:
+				var nm: String = DB.camp_name(v[1])
+				var r := _lab_rect(v[2] + Vector2(0, -7), nm, fs)
+				if _hits(taken, r):
+					continue
+				taken.append(r)
+				_txt(v[2] + Vector2(0, -7), nm, DB.camp_col(int(v[1].lv), plv), fs)
 		elif not interactive:
+			var taken2: Array = []
 			for sl in near_k.slice(0, 5):
-				_txt(tp.call(sl.x, sl.y) + Vector2(0, -6), DB.camp_name(String(sl.type)), DB.camp_col(int(sl.lv), plv), 9)
+				var nm2: String = DB.camp_name(sl)
+				var p2: Vector2 = tp.call(sl.x, sl.y) + Vector2(0, -6)
+				var r2 := _lab_rect(p2, nm2, 9)
+				if _hits(taken2, r2):
+					continue
+				taken2.append(r2)
+				_txt(p2, nm2, DB.camp_col(int(sl.lv), plv), 9)
 		# seçili yer
 		if interactive and sel != null:
 			var spp: Vector2 = tp.call(sel.x, sel.y)
@@ -400,6 +422,28 @@ func _arrow(p: Vector2, a: float, s: float) -> void:
 	var pts = PackedVector2Array([p + Vector2(s, 0).rotated(a), p + Vector2(-s * .7, -s * .7).rotated(a), p + Vector2(-s * .7, s * .7).rotated(a)])
 	draw_colored_polygon(pts, Color.WHITE)
 	draw_polyline(pts + PackedVector2Array([pts[0]]), Color.BLACK, 1.5)
+
+## Yazının kapladığı alan (biraz paylı): adlar çakışmasın diye
+func _lab_rect(p: Vector2, s: String, size: int) -> Rect2:
+	var w = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return Rect2(p.x - w / 2 - 3, p.y - size - 2, w + 6, size + 6)
+
+func _hits(rs: Array, r: Rect2) -> bool:
+	for o in rs:
+		if o.intersects(r):
+			return true
+	return false
+
+## Bölge ve köy adlarının yeri: kamp adları bunların üstüne yazılmaz
+func _fixed_rects(tp: Callable, labs: Array) -> Array:
+	var out := []
+	for e in labs:
+		var a = -PI / 2 - .5
+		var p: Vector2 = tp.call(DB.CX + cos(a) * e[0], DB.CY + sin(a) * e[0])
+		out.append(_lab_rect(p, DB.TIER_NAMES[e[1]] + " " + str(DB.TIER_LV[e[1]][0]) + "-" + str(DB.TIER_LV[e[1]][1]), 13))
+	for tw in sim.world.towns:
+		out.append(_lab_rect(tp.call(tw.x, tw.y) + Vector2(0, 5), tw.name, 13))
+	return out
 
 func _txt(p: Vector2, s: String, col: Color, size: int) -> void:
 	var w = font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
