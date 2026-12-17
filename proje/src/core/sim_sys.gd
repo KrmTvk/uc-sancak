@@ -319,7 +319,7 @@ func spawn_chest() -> void:
 		var d = U.rnd(500, 900)
 		var x: float = P.x + cos(a) * d
 		var y: float = P.y + sin(a) * d
-		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 200) or world.in_lava(x, y, 40) or world.in_lake(x, y, 40):
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 200) or not world.open_ground(x, y, 40):
 			continue
 		var tr = world.tier_at(x, y)
 		var L: Array = DB.TIER_LV[tr]

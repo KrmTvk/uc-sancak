@@ -555,7 +555,7 @@ func define_start() -> Dictionary:
 		var d := U.rnd(700, 1400)
 		var tx: float = px + cos(a) * d
 		var ty: float = py + sin(a) * d
-		if tx < 200 or ty < 200 or tx > W - 200 or ty > W - 200 or world.near_town(tx, ty, 300) or world.in_lake(tx, ty, 60) or world.in_lava(tx, ty, 60):
+		if tx < 200 or ty < 200 or tx > W - 200 or ty > W - 200 or world.near_town(tx, ty, 300) or not world.open_ground(tx, ty, 60):
 			continue
 		P.mat.harita -= 1
 		if P.mat.harita <= 0:

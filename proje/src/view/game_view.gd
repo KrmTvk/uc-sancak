@@ -413,16 +413,23 @@ func _build_town() -> void:
 				var gt := Sheets.prop("gatetower")
 				gt.material = mat
 				_add(gt, p.x, p.y + 6)
-	for tp in world.torches:
-		_add(Sheets.prop("lamp"), tp.x, tp.y)
-		static_lights.append({"p": Vector2(tp.x, tp.y - 70), "r": 170.0, "c": Color(1, .72, .35), "k": "lamp"})
-	# bayrak direği
-	var pole := Sheets.prop("flagpole")
-	_add(pole, world.pole.x, world.pole.y)
-	flag = Polygon2D.new()
-	flag.color = Color("#ff7a3d")
-	pole.add_child(flag)
-	flags.append(flag)
+	# köy ve meydan süsleri (yerleri World.props'ta; çarpışma da oradan)
+	for pr in world.props:
+		var sp := Sheets.prop(pr.k, float(pr.get("sc", 1.0)))
+		if pr.get("mat", "") == "oba":
+			sp.material = oba_mat
+		_add(sp, pr.x, pr.y)
+		if pr.has("light"):
+			static_lights.append({"p": Vector2(pr.x, pr.y - float(pr.ly)), "r": float(pr.light), "c": pr.lc, "k": "lamp"})
+		if pr.get("fire", false):
+			fires.append(sp)
+		if pr.has("flag"):
+			var fp := Polygon2D.new()
+			fp.color = Color("#ff7a3d") if pr.flag == "main" else Color(DB.RACES[1].col)
+			sp.add_child(fp)
+			flags.append(fp)
+			if pr.flag == "main":
+				flag = fp
 	# köylüler
 	for n in world.npcs:
 		var amb: bool = n.get("amb", false)
@@ -431,66 +438,10 @@ func _build_town() -> void:
 			ac.mat.set_shader_parameter("key_col", Color(DB.RACES[int(n.get("r", 0))].col).darkened(.3))
 		_add(ac, n.x, n.y)
 		npc_nodes.append({"node": ac, "n": n})
-	# köy süsleri
-	var dm: Dictionary = world.npcs[0]
-	_add(Sheets.prop("anvil"), dm.x + 30, dm.y + 8)
-	_add(Sheets.prop("barrel"), dm.x - 34, dm.y - 10)
-	var ak: Dictionary = world.npcs[1]
-	for i in 3:
-		_add(Sheets.prop("rose%d" % (i * 2)), ak.x - 40 + i * 30, ak.y + 30)
-	_add(Sheets.prop("bush1"), ak.x + 42, ak.y - 6)
-	var pz: Dictionary = world.npcs[2]
-	_add(Sheets.prop("crates"), pz.x - 46, pz.y + 4)
-	_add(Sheets.prop("barrels"), pz.x + 48, pz.y + 2)
-	_add(Sheets.prop("crate"), pz.x + 30, pz.y + 26)
-	_add(Sheets.prop("fountain"), DB.CX + 80, DB.CY + 120)
 	for an in world.anit:
 		var anode := Anit.new()
 		_add(anode, an.x, an.y)
 		static_lights.append({"p": Vector2(an.x, an.y - 110), "r": 170.0, "c": Color(.5, .85, 1), "k": "lamp"})
-	_add(Sheets.prop("well"), DB.CX + 150, DB.CY - 140)
-	_add(Sheets.prop("sign"), DB.CX + 70, DB.CY - 40)
-	for i in 4:
-		var b: float = i * PI / 2 + PI / 4
-		_add(Sheets.prop("bush%d" % (i % 6)), DB.CX + cos(b) * 330, DB.CY + sin(b) * 295)
-		var lp := Vector2(DB.CX + cos(b) * 410, DB.CY + sin(b) * 380)
-		_add(Sheets.prop("lamp"), lp.x, lp.y)
-		static_lights.append({"p": lp - Vector2(0, 60), "r": 150.0, "c": Color(1, .8, .45), "k": "lamp"})
-	# genişleyen köyün yeni köşeleri: çiçek tarhları
-	for i in 8:
-		var b2: float = i * PI / 4 + PI / 8
-		for k in 3:
-			_add(Sheets.prop("rose%d" % ((i + k) % 6)), DB.CX + cos(b2) * 600 + (k - 1) * 22, DB.CY + sin(b2) * 560 + 10)
-	# Kara Oba süsleri: ateş, kurt taşları, çadırlar
-	var ob: Dictionary = world.towns[1]
-	var fire := Sheets.prop("fire0", 1.6)
-	_add(fire, ob.x, ob.y + 10)
-	fires.append(fire)
-	static_lights.append({"p": Vector2(ob.x, ob.y - 10), "r": 260.0, "c": Color(1, .6, .25), "k": "lamp"})
-	for i in 6:
-		var b: float = i * TAU / 6 + .3
-		_add(Sheets.prop("rock_g_small"), ob.x + cos(b) * 48, ob.y + 10 + sin(b) * 34)
-	_add(Sheets.prop("seal1"), ob.x - 120, ob.y - 40)
-	_add(Sheets.prop("seal3"), ob.x + 120, ob.y - 40)
-	var bp := Sheets.prop("flagpole")
-	bp.material = oba_mat
-	_add(bp, ob.x + 30, ob.y - 60)
-	var of := Polygon2D.new()
-	of.color = Color(DB.RACES[1].col)
-	bp.add_child(of)
-	flags.append(of)
-	for n in world.npcs:
-		if int(n.get("r", 0)) != 1:
-			continue
-		match n.id:
-			"demirci":
-				_add(Sheets.prop("anvil"), n.x + 30, n.y + 8)
-			"pazar":
-				_add(Sheets.prop("crates"), n.x - 46, n.y + 4)
-				_add(Sheets.prop("barrels"), n.x + 48, n.y + 2)
-			"aktar":
-				_add(Sheets.prop("mush4"), n.x - 30, n.y + 26)
-				_add(Sheets.prop("fern0"), n.x + 40, n.y + 4)
 
 func _build_extras() -> void:
 	for o in world.onguns:
@@ -515,9 +466,6 @@ func _build_extras() -> void:
 			var p := wp + Vector2(cos(a), sin(a)) * 165
 			_add(Sheets.prop("palisade"), p.x, p.y + 4)
 		a += 12.0 / 165.0
-	_add(Sheets.prop("flagpole"), wp.x, wp.y)
-	for p in [[-120, -60, "tent"], [130, 40, "tent"], [-80, 110, "swords"], [90, -110, "crates"], [60, 120, "barrels"]]:
-		_add(Sheets.prop(p[2]), wp.x + p[0], wp.y + p[1])
 	static_lights.append({"p": wp, "r": 220.0, "c": Color(1, .6, .3), "k": "lamp"})
 
 func _build_dungeon() -> void:

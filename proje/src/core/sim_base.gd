@@ -312,7 +312,7 @@ func populate() -> void:
 		var d = U.rnd(560, 950)
 		var x: float = f.x + cos(a) * d
 		var y: float = f.y + sin(a) * d
-		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or world.near_town(x, y, 160) or world.in_lake(x, y, 30):
+		if x < 80 or y < 80 or x > W - 80 or y > W - 80 or world.near_town(x, y, 160) or world.in_lake(x, y, 30) or world.in_lava(x, y, 20) or world.near_warp(x, y, 220):
 			continue
 		var tr = world.tier_at(x, y)
 		var type: String = U.pick(DB.TIER_MOBS[tr])
@@ -336,7 +336,7 @@ func spawn_stone(ann: bool):
 			var d = U.rnd(TOWN_R + 260, 2400 * DB.WS)
 			x = CX + cos(a) * d
 			y = CY + sin(a) * d
-		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 220) or world.in_lake(x, y, 50):
+		if x < 150 or y < 150 or x > W - 150 or y > W - 150 or world.near_town(x, y, 220) or not world.open_ground(x, y, 50) or world.in_lava(x, y, 60):
 			continue
 		var tr = world.tier_at(x, y)
 		var L: Array = DB.TIER_LV[tr]

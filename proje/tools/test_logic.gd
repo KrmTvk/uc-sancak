@@ -672,5 +672,21 @@ func _init() -> void:
 	sim.apply_cmd({"c": "atk", "on": true})
 	run(60)
 	print("60 sn sim: %d ms, mobs=%d" % [Time.get_ticks_msec() - t1, sim.mobs.size()])
+	# 7.4.1: köylüler süslerin, evlerin, anıtın içinde durmasın; süsler iç içe olmasın
+	var pw: World = sim.world
+	var p_bad := []
+	for n in pw.npcs:
+		if not pw.place_ok(n.hx, n.hy, 16):
+			p_bad.append(n.name)
+	for i in pw.props.size():
+		var pa: Dictionary = pw.props[i]
+		for j in range(i + 1, pw.props.size()):
+			var pb: Dictionary = pw.props[j]
+			if pa.r > 0 and pb.r > 0 and U.hyp(pa.x - pb.x, pa.y + pa.oy - pb.y - pb.oy) < pa.r + pb.r:
+				p_bad.append(pa.k + "/" + pb.k)
+	check("yerlesim temiz", p_bad.is_empty(), p_bad)
+	check("eski Ozan yeri dolu", not pw.place_ok(DB.CX + 60, DB.CY + 120, 16))
+	check("dogma noktalari bos", pw.place_ok(pw.home(0).x, pw.home(0).y, 16) and pw.place_ok(pw.home(1).x, pw.home(1).y, 16))
+	check("cit kapidan gecilir", not pw.fence_cross(DB.CX, DB.CY + 700, DB.CX, DB.CY + 740) and pw.fence_cross(DB.CX + 500, DB.CY + 500, DB.CX + 530, DB.CY + 530))
 	print("FAILS: ", fails)
 	quit(1 if fails > 0 else 0)

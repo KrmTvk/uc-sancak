@@ -2,6 +2,13 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 7.4.1
+- Yerleşim taraması (tools/scan_place.gd): köylü, süs, ev, anıt, ağaç, kaya, damar, göl, lav, ongun, ışınlanma noktası, sandık yeri ve yürüyen karakterler birbirinin içine giriyor mu diye bakar.
+- Ozan Dede çeşmenin içinden, Arena Ustası Kıtkıt pazar sandıklarının içinden, Kocakarı Gubi kurt taşının içinden, Nöbetçi Kıtır anıtın dibinden çıkarıldı. Kuyu Arena Ustası Bars'ın üstünden, tabela fenerin üstünden alındı. Kule Bekçisi Tamay çitin dibinden güney kapısına geçti. Kara Oba'da doğma noktası fıçıların içinden çıkarıldı.
+- Köy süsleri tek listede (World.props): çizim ve çarpışma aynı yerden. Oyuncu artık çeşme, kuyu, fıçı ve fenerlerin içinden geçemez; köylüler dolaşırken süslerin içine girmez.
+- Yapay oyuncular ilk açılışta meydana yığılmıyor: bir kısmı avda başlıyor, kalanlar köyün dört bir yanına dağılıyor. Köye girip çıkarken çitten değil kapıdan geçiyorlar.
+- Gölde, lavda, cevher damarında ve Savaş Meydanı'nda ağaç/kaya kalmadı; sandık, mühür taşı, define ve dünya boss'u ağaç ya da damar üstüne düşmüyor.
+
 ## Sürüm 7.4
 - Dünya 1,5 kat büyüdü (5200 → 7800). Bölgeler, ongun taşları, savaş meydanı, göller, lav ve maden damarları aynı oranda genişledi; ağaç, kaya ve süs sayısı da arttı.
 - Ak Yurt ve Kara Oba genişledi: daha büyük çit halkası, Ak Yurt'ta 4 yeni ev ve daha geniş taş meydan, Kara Oba'da 12 otağ. Köy içine fener ve çiçek tarhları eklendi.

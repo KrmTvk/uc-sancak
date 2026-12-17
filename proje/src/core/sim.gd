@@ -877,7 +877,7 @@ func upd_wb(dt: float) -> void:
 					var d := U.rnd(700, 1100)
 					var tx: float = P.x + cos(a) * d
 					var ty: float = P.y + sin(a) * d
-					if tx > 250 and ty > 250 and tx < W - 250 and ty < W - 250 and not world.near_town(tx, ty, 380) and not world.in_lake(tx, ty):
+					if tx > 250 and ty > 250 and tx < W - 250 and ty < W - 250 and not world.near_town(tx, ty, 380) and world.open_ground(tx, ty, 60):
 						wb.x = tx
 						wb.y = ty
 						break
@@ -1180,25 +1180,61 @@ func init_bots() -> void:
 		var hm: Dictionary = world.home(race)
 		var clan: String = U.pick(DB.BOT_CLANS[race]) if randf() < .6 else ""
 		var tit: String = U.pick(DB.UNVAN)[0] if randf() < .35 else ""
-		bots.append({"id": i, "name": names[i % names.size()], "race": race, "cls": cls, "gen": randi() % 2, "ban": randi() % 3, "lv": lv,
-			"x": hm.x + U.rnd(-200, 200), "y": hm.y + U.rnd(-150, 150), "hx": hm.x, "hy": hm.y, "face": U.rnd(0, TAU), "moving": 0,
-			"st": "town", "st_t": U.rnd(5, 40), "tx": hm.x, "ty": hm.y, "atkT": 0.0, "faT": -9.0, "clan": clan, "title": tit,
-			"vis": w[0], "tgt": -1, "look_t": 0.0, "lvT": U.rnd(300, 600)})
+		var b := {"id": i, "name": names[i % names.size()], "race": race, "cls": cls, "gen": randi() % 2, "ban": randi() % 3, "lv": lv,
+			"x": hm.x, "y": hm.y, "hx": hm.x, "hy": hm.y, "face": U.rnd(0, TAU), "moving": 0,
+			"st": "town", "st_t": U.rnd(8, 70), "tx": hm.x, "ty": hm.y, "atkT": 0.0, "faT": -9.0, "clan": clan, "title": tit,
+			"vis": w[0], "tgt": -1, "look_t": 0.0, "lvT": U.rnd(300, 600), "q": []}
+		# ilk açılışta herkes meydana yığılmasın: bir kısmı zaten avda, kalanlar köyün dört bir yanında
+		if i % 5 < 3:
+			var sp := _bot_spot(b)
+			b.x = sp.x
+			b.y = sp.y
+			b.st = "hunt"
+			b.st_t = U.rnd(20, 160)
+			b["sx"] = sp.x
+			b["sy"] = sp.y
+		else:
+			var fs := world.free_spot(race)
+			b.x = fs.x
+			b.y = fs.y
+		b.tx = b.x
+		b.ty = b.y
+		bots.append(b)
 
 func _bot_spot(b: Dictionary) -> Vector2:
-	var want: int = 0 if b.lv < 6 else (1 if b.lv < 13 else (2 if b.lv < 22 else 3))
+	var want: int = 0 if b.lv < 6 else (1 if b.lv < 13 else (2 if b.lv < 22 else (3 if b.lv < 34 else 4)))
 	for k in 40:
 		var x := U.rnd(300, W - 300)
 		var y := U.rnd(300, W - 300)
-		if world.near_town(x, y, 300) or world.in_lake(x, y):
+		if world.near_town(x, y, 300) or not world.open_ground(x, y, 30):
 			continue
 		if world.tier_at(x, y) == want:
 			return Vector2(x, y)
 	return Vector2(DB.CX + U.rnd(-1200, 1200), DB.CY + U.rnd(-1200, 1200))
 
 func _bot_go(b: Dictionary, x: float, y: float) -> void:
+	b.q = []
 	b.tx = x
 	b.ty = y
+
+## Köyden çık ya da köye dön: palisadın içinden değil, kapıdan geç
+func _bot_route(b: Dictionary, x: float, y: float, leaving: bool) -> void:
+	var ti: int = int(b.race)
+	var gp: Array = world.gate_path(ti, Vector2(x, y) if leaving else Vector2(b.x, b.y))
+	var q: Array
+	if leaving:
+		q = [gp[0], gp[1]]
+		var arc: Array = world.around_to_gate(ti, Vector2(x, y), gp[1])
+		arc.reverse()
+		q.append_array(arc)
+		q.append(Vector2(x, y))
+	else:
+		q = world.around_to_gate(ti, Vector2(b.x, b.y), gp[1])
+		q.append_array([gp[1], gp[0], Vector2(x, y)])
+	var first: Vector2 = q.pop_front()
+	b.q = q
+	b.tx = first.x
+	b.ty = first.y
 
 func upd_bots(dt: float) -> void:
 	if P == null:
@@ -1222,28 +1258,30 @@ func upd_bots(dt: float) -> void:
 		var near_p: bool = U.hyp(b.x - P.x, b.y - P.y) < 900
 		match String(b.st):
 			"town":
-				if b.moving == 0 and randf() < dt * .3:
-					_bot_go(b, b.hx + U.rnd(-260, 260), b.hy + U.rnd(-200, 200))
+				if b.moving == 0 and b.q.is_empty() and randf() < dt * .3:
+					var fs := world.free_spot(int(b.race))
+					_bot_go(b, fs.x, fs.y)
 				if b.st_t <= 0:
 					var sp := _bot_spot(b)
-					_bot_go(b, sp.x, sp.y)
+					_bot_route(b, sp.x, sp.y, true)
 					b.st = "travel"
 			"travel":
-				if U.hyp(b.tx - b.x, b.ty - b.y) < 20:
+				if b.q.is_empty() and U.hyp(b.tx - b.x, b.ty - b.y) < 20:
 					b.st = "hunt"
 					b.st_t = U.rnd(60, 160)
 					b["sx"] = b.x
 					b["sy"] = b.y
 			"hunt":
 				if b.st_t <= 0:
-					_bot_go(b, b.hx + U.rnd(-200, 200), b.hy + U.rnd(-150, 150))
+					var fs := world.free_spot(int(b.race))
+					_bot_route(b, fs.x, fs.y, false)
 					b.st = "home"
 				elif near_p:
 					_bot_fight(b, dt, null)
 				elif randf() < dt * .2:
 					_bot_go(b, b.sx + U.rnd(-150, 150), b.sy + U.rnd(-150, 150))
 			"home":
-				if U.hyp(b.tx - b.x, b.ty - b.y) < 20:
+				if b.q.is_empty() and U.hyp(b.tx - b.x, b.ty - b.y) < 20:
 					b.st = "town"
 					b.st_t = U.rnd(20, 70)
 			"boss":
@@ -1255,18 +1293,34 @@ func upd_bots(dt: float) -> void:
 				else:
 					_bot_fight(b, dt, wbm)
 		# dünya boss'u: yakındakiler koşar
-		if wbm != null and String(b.st) != "boss" and U.hyp(b.x - wbm.x, b.y - wbm.y) < 2200 and randf() < dt * .25:
+		if wbm != null and String(b.st) != "boss" and String(b.st) != "town" and b.q.is_empty() and not world.near_town(b.x, b.y, 120) and U.hyp(b.x - wbm.x, b.y - wbm.y) < 2200 and randf() < dt * .25:
 			b.st = "boss"
+			b.q = []
 		# yürü
 		var dx: float = b.tx - b.x
 		var dy: float = b.ty - b.y
 		var dd: float = U.hyp(dx, dy)
+		if dd <= 6 and not b.q.is_empty():
+			var nx: Vector2 = b.q.pop_front()
+			b.tx = nx.x
+			b.ty = nx.y
+			dx = b.tx - b.x
+			dy = b.ty - b.y
+			dd = U.hyp(dx, dy)
 		if dd > 6:
 			var sp: float = 125.0 if String(b.st) != "town" else 70.0
-			b.x += dx / dd * minf(sp * dt, dd)
-			b.y += dy / dd * minf(sp * dt, dd)
-			b.face = atan2(dy, dx)
-			b.moving = 1
+			var mv := steer(b.x, b.y, dx / dd, dy / dd, minf(sp * dt, dd), 12.0)
+			if mv == Vector2.ZERO:
+				# yolu tıkalı: bu hedeften vazgeç
+				if b.q.is_empty():
+					b.tx = b.x
+					b.ty = b.y
+				b.moving = 0
+			else:
+				b.x += mv.x
+				b.y += mv.y
+				b.face = atan2(mv.y, mv.x)
+				b.moving = 1
 		else:
 			b.moving = 0
 	# sohbet
@@ -1301,7 +1355,7 @@ func _bot_fight(b: Dictionary, dt: float, force) -> void:
 			b.look_t = .6
 			var bd := 420.0
 			for m in mobs:
-				if m.dead or m.hp <= 0 or m.boss or m.dg or m.get("og") != null or m.raid:
+				if m.dead or m.hp <= 0 or m.boss or m.dg or m.get("og") != null or m.raid or world.near_town(m.x, m.y, 90):
 					continue
 				# oyuncunun yakınındaki ve vurduğu canavarlara dokunma
 				if U.hyp(m.x - P.x, m.y - P.y) < 260 or m.hp < m.maxHp:

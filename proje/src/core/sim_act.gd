@@ -299,21 +299,33 @@ func upd_npcs(dt: float) -> void:
 			n["greet"] = false
 		n["wt"] = n.get("wt", U.rnd(1, 4)) - dt
 		if n.wt <= 0:
-			var a := U.rnd(0, TAU)
-			var r := U.rnd(0, 55.0 if not n.get("amb", false) else 120.0)
-			n["tx"] = n.hx + cos(a) * r
-			n["ty"] = n.hy + sin(a) * r * .7
 			n.wt = U.rnd(3, 7)
+			for k in 8:
+				var a := U.rnd(0, TAU)
+				var r := U.rnd(0, 55.0 if not n.get("amb", false) else 120.0)
+				var tx: float = n.hx + cos(a) * r
+				var ty: float = n.hy + sin(a) * r * .7
+				if k == 7:
+					tx = n.hx
+					ty = n.hy
+				if world.place_ok(tx, ty, 14) and seg_free(n.x, n.y, tx, ty, 10):
+					n["tx"] = tx
+					n["ty"] = ty
+					break
 		if n.has("tx"):
 			var dx: float = n.tx - n.x
 			var dy: float = n.ty - n.y
 			var q: float = U.hyp(dx, dy)
 			if q > 3:
 				var sp := minf(32.0, q * 3)
-				n.x += dx / q * sp * dt
-				n.y += dy / q * sp * dt
-				n["face"] = atan2(dy, dx)
-				n.moving = 1
+				var mv := steer(n.x, n.y, dx / q, dy / q, sp * dt, 10.0)
+				if mv == Vector2.ZERO:
+					n.erase("tx")
+				else:
+					n.x += mv.x
+					n.y += mv.y
+					n["face"] = atan2(mv.y, mv.x)
+					n.moving = 1
 	if _talk_t <= 0 and P != null:
 		_talk_t = U.rnd(6, 11)
 		var c := []
@@ -359,7 +371,51 @@ func respawn() -> void:
 		pet.x = P.x - 30
 		pet.y = P.y
 
+## İki nokta arasındaki düz yol katı bir şeye çarpıyor mu (köy içi)
+func seg_free(x0: float, y0: float, x1: float, y1: float, m: float) -> bool:
+	var L := U.hyp(x1 - x0, y1 - y0)
+	var n := maxi(1, int(L / 14.0))
+	for i in range(1, n + 1):
+		var f := float(i) / n
+		if world.blocked(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, m):
+			return false
+	return true
+
+## Köy içinde yürürken önündeki süsün ya da evin çevresinden dolan; yol yoksa (0, 0)
+func steer(x: float, y: float, ux: float, uy: float, step: float, m: float) -> Vector2:
+	if world.town_at(x, y, 80) < 0 and not world.near_warp(x, y, 320):
+		return Vector2(ux, uy) * step
+	var dir := Vector2(ux, uy)
+	var look := maxf(step, 12.0)
+	for a in [0.0, .55, -.55, 1.1, -1.1, 1.6, -1.6]:
+		var d2 := dir.rotated(a)
+		var nx: float = x + d2.x * look
+		var ny: float = y + d2.y * look
+		if not world.blocked(nx, ny, m) and not world.fence_cross(x, y, nx, ny):
+			return d2 * step
+	# zaten bir şeyin dibindeyse: içine girmeden sıyrıl
+	if world.blocked(x, y, m):
+		for a in [0.0, .55, -.55, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, PI]:
+			var d3 := dir.rotated(a)
+			if not world.blocked(x + d3.x * step, y + d3.y * step, 0.0) and not world.fence_cross(x, y, x + d3.x * step, y + d3.y * step):
+				return d3 * step
+	return Vector2.ZERO
+
 func collide_p() -> void:
+	# köy süsleri: çeşme, kuyu, fıçılar, fenerler...
+	if world.town_at(P.x, P.y, 80) >= 0 or world.near_warp(P.x, P.y, 320):
+		for pr in world.props:
+			if pr.r <= 0:
+				continue
+			var qx: float = P.x - pr.x
+			var qy: float = P.y - (pr.y + pr.oy)
+			if absf(qx) > 70 or absf(qy) > 70:
+				continue
+			var qd := U.hyp(qx, qy)
+			var qr: float = pr.r + 8
+			if qd < qr and qd > 0:
+				P.x = pr.x + qx / qd * qr
+				P.y = pr.y + pr.oy + qy / qd * qr
 	for an in world.anit:
 		var ax: float = P.x - an.x
 		var ay: float = P.y - an.y
