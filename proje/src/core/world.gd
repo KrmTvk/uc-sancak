@@ -43,13 +43,13 @@ const PROP_SOFT := {"bush": 14, "rose": 13, "mush": 8, "fern": 20, "swords": 16}
 
 ## Köy evleri: [açı (derece), ev çizimi (0 büyük taş ev, 1 tuğla ev, 2 ahşap ev)]
 const HOUSE_SPEC := [[27, 1], [63, 2], [117, 0], [153, 2], [207, 1], [243, 0], [297, 2], [333, 1]]
-## Yeşil Oba otağlarının açıları
+## Kızıl Oyuk otağlarının açıları
 const YURT_SPEC := [22, 46, 70, 110, 134, 158, 202, 226, 250, 290, 314, 338]
 ## Ak Yurt'un dış halkasındaki ek evler (köy 7.4'te genişledi)
 const HOUSE_SPEC2 := [[45, 2], [135, 1], [225, 2], [315, 1]]
 ## Ev çizimlerinin yerdeki izi (yarım genişlik, yarım derinlik) piksel; 3 = otağ
 const HOUSE_FOOT := [[98, 34], [70, 30], [58, 28], [44, 22]]
-## Ongun taşları (8.0): [köy, x farkı, y farkı, başlangıç sahibi ırk]; köy 0 Ak Yurt, 1 Yeşil Oba, 2 Tarafsız Han
+## Ongun taşları (8.0): [köy, x farkı, y farkı, başlangıç sahibi ırk]; köy 0 Ak Yurt, 1 Kızıl Oyuk, 2 Tarafsız Han
 ## İkişer ongun her ırkın kendi yarısında, ikisi ortadaki Kanlı Geçit cephesinde (Han'ın doğusunda)
 const ONGUN_SPEC := [[0, 1250, 650, 0], [0, -1250, 650, 0], [1, 1250, -650, 1], [1, -1250, -650, 1], [2, 1250, -420, 0], [2, 1250, 420, 1]]
 const ONGUN_NAMES := ["Kurt Sırtı", "Kuzey Kaya", "Kara Orman", "Eski Kervansaray", "Kızıl Yamaç", "Kara Pınar"]
@@ -57,6 +57,8 @@ const ONGUN_NAMES := ["Kurt Sırtı", "Kuzey Kaya", "Kara Orman", "Eski Kervansa
 var roads := []
 ## Haritada adı yazan yerler: [{n, x, y}]
 var marks := []
+## 8.1 Görev Panoları: Ak Yurt, Kızıl Oyuk ve Tarafsız Han'daki tabelalar [{x, y, t}]
+var boards := []
 var towns := []
 var onguns := []
 var houses := []
@@ -139,6 +141,11 @@ func _init() -> void:
 	houses.append({"x": hn.x - 160, "y": hn.y - 150, "fa": PI / 2, "hw": 58.0, "hd": 28.0, "v": 2})
 	houses.append({"x": hn.x - 150, "y": hn.y + 150, "fa": PI / 2, "hw": 70.0, "hd": 30.0, "v": 1})
 	npcs.append({"id": "han", "name": "Hancı Yolgeçen", "sheet": "simya_bm", "x": hn.x + 120, "y": hn.y - 72, "r": -1, "hx": hn.x + 120, "hy": hn.y - 72})
+	# 8.1 depocular: eşya saklama (Han'daki iki ırka da açık)
+	var tw1: Dictionary = towns[1]
+	for dp in [[AX + 165, AY - 80, 0, "Depocu Saklı", "depocu"], [tw1.x + 150, tw1.y + 60, 1, "Depocu Gizgiz", "depocu_g"], [hn.x - 160, hn.y - 90, -1, "Han Depocusu Emin", "depocu"]]:
+		npcs.append({"id": "depo", "name": dp[3], "sheet": dp[4], "x": dp[0], "y": dp[1], "r": dp[2], "hx": dp[0], "hy": dp[1]})
+	boards = [{"x": AX + 110, "y": AY - 34, "t": 0}, {"x": tw1.x + 80, "y": tw1.y + 150, "t": 1}, {"x": hn.x - 78, "y": hn.y + 78, "t": 2}]
 	for s in HOUSE_SPEC2:
 		var a2 := deg_to_rad(s[0])
 		var f2: Array = HOUSE_FOOT[s[1]]
@@ -209,13 +216,13 @@ func near_ongun(x: float, y: float, m: float) -> bool:
 
 func home(race: int) -> Dictionary:
 	var t: Dictionary = towns[clampi(race, 0, towns.size() - 1)]
-	# Yeşil Oba'da ateşle pazar tezgâhının arası
+	# Kızıl Oyuk'ta ateşle pazar tezgâhının arası
 	return {"x": t.x, "y": t.y + (90.0 if race == 0 else 72.0)}
 
 static func road_off(t: float) -> float:
 	return sin(t * .004) * 70.0 + sin(t * .011) * 22.0
 
-## 8.0 Yol ağı: Ak Yurt - Han - Yeşil Oba ana yolu, köylerin öbür kapılarından harita kenarına giden yollar
+## 8.0 Yol ağı: Ak Yurt - Han - Kızıl Oyuk ana yolu, köylerin öbür kapılarından harita kenarına giden yollar
 ## ve Han'dan doğuya, batıya giden cephe yolu. Her yol başlangıç köyünün merkezinden çıkar.
 func _gen_roads() -> void:
 	var A := Vector2(towns[0].x, towns[0].y)
@@ -365,7 +372,7 @@ func _gen_props() -> void:
 			continue
 		for k in 3:
 			_prop("rose%d" % ((i + k) % 6), c.x + (k - 1) * 22, c.y + 10, 0)
-	# --- Yeşil Oba ---
+	# --- Kızıl Oyuk ---
 	var ob: Dictionary = towns[1]
 	_prop("fire0", ob.x, ob.y + 10, 1, {"sc": 1.6, "fire": true, "light": 260.0, "ly": 20.0, "lc": Color(1, .6, .25)})
 	for i in 6:
@@ -374,6 +381,7 @@ func _gen_props() -> void:
 	_prop("seal1", ob.x - 120, ob.y - 40, 1)
 	_prop("seal3", ob.x + 120, ob.y - 40, 1)
 	_prop("flagpole", ob.x + 30, ob.y - 60, 1, {"flag": "oba", "mat": "oba"})
+	_prop("sign", ob.x + 80, ob.y + 150, 1)
 	_prop("anvil", by["demirci1"].x + 30, by["demirci1"].y + 8, 1)
 	_prop("crates", by["pazar1"].x - 46, by["pazar1"].y + 4, 1)
 	_prop("barrels", by["pazar1"].x + 48, by["pazar1"].y + 2, 1)
@@ -459,6 +467,9 @@ func _gen_slots() -> void:
 			var lv := int(round(lerpf(float(L[0]), float(L[1]), f)))
 			var ms: Array = DB.TIER_MOBS[t]
 			var type: String = ms[int(pick * ms.size()) % ms.size()]
+			# 8.1 Kanlı Geçit cephesinde kampların çoğu Savaş Orku
+			if t >= 2 and absf(y - CY) < 720 and fmod(rs * 13.7, 1.0) < .7:
+				type = "ork"
 			# başlangıç kampları küçük (2-4), sonrakiler 3-5; kurtlar sürüyle bir fazla
 			var n := (2 + int(cnt * 2.0) if t == 0 else 3 + int(cnt * 3.0)) + (1 if type == "kurt" else 0)
 			var s := {"id": slots.size(), "x": x, "y": y, "t": t, "type": type, "lv": lv, "n": n, "r": 60.0 + n * 12.0, "resp": snappedf(16.0 + t * 5.0 + rs * 10.0, .1)}

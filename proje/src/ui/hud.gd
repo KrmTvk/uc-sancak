@@ -1218,6 +1218,12 @@ func update_hud() -> void:
 		txt += "[color=#f2c94c]★ " + Panels.esc(sim.mq_text()) + "[/color]"
 	if q != null:
 		txt += ("\n" if txt != "" else "") + "[b]" + sim.quest_text(q) + " " + str(q.p) + "/" + str(q.n) + "[/b]"
+	# 8.1 Görev Panosu işleri
+	var pa = sim.P.get("pano")
+	if pa is Array:
+		for pq in pa:
+			var pd: bool = sim.pano_done(pq)
+			txt += ("\n" if txt != "" else "") + "[color=" + ("#ffe27a" if pd else "#e8d39a") + "][font_size=12]" + Panels.esc(sim.pano_line(pq)) + (" · teslim et" if pd else "") + "[/font_size][/color]"
 	var ws: String = String(sim.wb.st)
 	if ws == "warn" or ws == "live":
 		var tt: int = int(ceil(sim.wb.t if ws == "warn" else sim.wb.life))

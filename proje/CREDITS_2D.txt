@@ -1513,3 +1513,34 @@ Arayüz simgeleri (assets/ui/ui_bag, ui_char, ui_skill, ui_quest, ui_pet, ui_men
 assets/art/ (7.10)
   hero_*.png, face_*.png, logo.png: Üç Sancak'ın kendi çizim paketi (uc_sancak_godot_2d_tam_gorsel_paketi),
   oyunun sahibi tarafından sağlandı. Yüz portreleri ve yükleme/açılış ekranı dizilimi bu çizimlerden kesildi.
+
+8.1 – Savaş Orku, depocular (LPC parçalarından birleştirildi: tools2d/chars.json 'ork', 'depocu', 'depocu_g')
+  body/body – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: bluecarrot16, JaidynReiman, Benjamin K. Smith (BenCreating), Evert, Eliza Wyatt (ElizaWy), TheraHedwig, MuffinElZangano, Durrani, Johannes Sjölund (wulax), Stephen Challener (Redshrike), Pierre Vigier (pvigier), ElizaWy, Matthew Krohn (makrohn), Sander Frenken (castelonia), dalonedrau, Nila122, kheftel
+  feet/boots/feet_boots_basic – Lisans: CC-BY-SA 3.0, GPL 2.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: JaidynReiman, bluecarrot16, Nila122
+  hair/beards/beards_beard – Lisans: CC-BY-SA 3.0, GPL 3.0
+     Yazarlar: JaidynReiman, Carlo Enrico Victoria (Nemisys)
+  hair/short/hair_plain – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: JaidynReiman, Manuel Riecke (MrBeast), Joe White
+  head/heads/fantasy/heads_goblin – Lisans: CC-BY 4.0, GPL 2.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: bluecarrot16, Stephen Challener (Redshrike), William.Thomsponj
+  head/heads/fantasy/heads_orc_male – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: bluecarrot16, Matthew Krohn (makrohn), Stephen Challener (Redshrike), Zi Ye
+  head/heads/human/heads_human_male – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: bluecarrot16, Benjamin K. Smith (BenCreating), Stephen Challener (Redshrike)
+  legs/pants/legs_pants – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: bluecarrot16, JaidynReiman, ElizaWy, Matthew Krohn (makrohn), Johannes Sjölund (wulax), Stephen Challener (Redshrike), Joe White
+  torso/armour/torso_armour_leather – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: Johannes Sjölund (wulax), bluecarrot16, JaidynReiman, Michael Whitlock (bigbeargames), Matthew Krohn (makrohn)
+  torso/shirts/longsleeve/torso_clothes_longsleeve – Lisans: CC-BY-SA 3.0, GPL 3.0, OGA-BY 3.0
+     Yazarlar: JaidynReiman, Johannes Sjölund (wulax), bluecarrot16, ElizaWy, Stephen Challener (Redshrike)
+  torso/vest/torso_clothes_vest – Lisans: CC-BY-SA 3.0, GPL 3.0
+     Yazarlar: bluecarrot16, Thane Brimhall (pennomi), laetissima, Stephen Challener (Redshrike), Johannes Sjölund (wulax), Michael Whitlock (bigbeargames)
+  weapons/blunt/weapon_blunt_waraxe – Lisans: CC-BY-SA 3.0, GPL 3.0
+     Yazarlar: Benjamin K. Smith (BenCreating), bluecarrot16, Sander Frenken (castelonia)
+
+8.1 – Bozkır Örümceği ve Kor Dulu (assets/2d/chars/orumcek.png, kordul.png)
+  "LPC Spiders" – Stephen "Redshrike" Challener (çizim), William.Thompsonj (katkı)
+  Lisans: CC-BY 3.0 / CC-BY 4.0, GPL 2.0, GPL 3.0, OGA-BY 3.0 · https://opengameart.org/content/lpc-spider
+  spider09.png ve spider03.png oyunun atlas düzenine çevrildi (tools2d/make_spiders.py), çizim değiştirilmedi.

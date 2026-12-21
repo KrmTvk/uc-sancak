@@ -747,6 +747,10 @@ func check_control() -> void:
 		log_("Bölge senin sancağının oldu")
 		beep(523, .5, "triangle", .06, 520)
 
+## 8.1 Panoda bu malzeme isteniyor mu (Sim'de gerçek hali)
+func pano_wants(_m: String) -> bool:
+	return false
+
 func kill_mob(m: Dictionary) -> void:
 	m.dead = true
 	var b: Dictionary = DB.MOBS[m.type]
@@ -775,6 +779,10 @@ func kill_mob(m: Dictionary) -> void:
 		drop(m.x, m.y, "pet", roll_pet(0))
 	if randf() < .035:
 		drop(m.x, m.y, "mat", "yem")
+	# 8.1 canavar malzemesi (panoda isteniyorsa daha sık düşer)
+	var mm: String = String(DB.MOB_MAT.get(m.type, ""))
+	if mm != "" and not m.boss and randf() < (DB.MAT_DROP_Q if pano_wants(mm) else DB.MAT_DROP) * minf(dk, 1.5):
+		drop(m.x, m.y, "mat", mm)
 	if m.raid:
 		control = minf(100, control + 5)
 		P.raids += 1

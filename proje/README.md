@@ -2,6 +2,14 @@
 
 Üç sancaklı, açık dünyalı bir aksiyon RPG: yukarıdan, 3/4 açıyla bakılan 2D bir dünya. Telefonda dikey oynanacak biçimde tasarlandı ve tarayıcıdan "Ana Ekrana Ekle" ile uygulama gibi açılır.
 
+## Sürüm 8.1 – Pano, depo, ork ve örümcekler
+Prototip paketindeki fikirler oyunun kendi tarzında eklendi.
+- Goblin başkentinin adı artık Kızıl Oyuk (eski adı Yeşil Oba).
+- Depo: Ak Yurt'ta Depocu Saklı, Kızıl Oyuk'ta Depocu Gizgiz, Tarafsız Han'da Han Depocusu Emin. Üçü aynı depoyu açar (karaktere özel, 40 yer). Eşyaya dokununca çantadan depoya, depodan çantaya geçer.
+- Canavar malzemeleri: her canavar türü kendi malzemesini düşürür (Kurt Postu, Çakal Kuyruğu, Haydut Mührü, Örümcek İpeği, Eski Kemik, Gölge Tozu, Dev Kemiği, Ork Dişi, Kül Pulu, Zehir Kesesi, Cadı Otu, Kor Boynuzu, Kara Post, Kam Tüyü, Buz Devi Dişi, Buz Kristali). Pazarda satılır.
+- Görev Panosu: Ak Yurt, Kızıl Oyuk ve Tarafsız Han'daki tabelalar. Aynı anda üç iş: iki "getir" (seviyene uygun canavarın malzemesinden 3-6 tane) ve bir "devriye" (ongun, maden, Savaş Meydanı, Han ya da kendi tarafındaki bir kamp). Teslim edilen işin yerine yenisi asılır; beğenmediğin işi küçük bir ücretle değiştirebilirsin. Panoda istenen malzeme avda daha sık düşer ve toplu satışta satılmaz. İşler Görevler kutusunda görünür.
+- Yeni canavarlar: Bozkır Örümceği (Kurak Bozkır), Kor Dulu (Kor Vadisi) ve Savaş Orku (yalnızca Kanlı Geçit cephesinde; oradaki kampların çoğu ork). Örümcekler LPC Spiders (Redshrike), ork ve depocular LPC parçalarından.
+
 ## Sürüm 8.0 – Yeni dünya düzeni
 Dikey harita paketinin düzeni kare dünyaya uyarlandı; iki ırk artık birbirinden uzak.
 - Bozok başkenti Ak Yurt haritanın kuzeyinde, Goblin başkenti Yeşil Oba güneyinde; aralarında yaklaşık 520 m.

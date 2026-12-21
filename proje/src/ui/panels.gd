@@ -924,7 +924,7 @@ static func _stats(sim: Sim) -> Array:
 	for r in rows:
 		out.append({"row": [r[0], b(esc(r[1]))]})
 	out.append({"bar": sim.control / 100.0, "c": bn.col})
-	out.append({"p": "Dünya: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Yeşil Oba güneyde; ortada Kanlı Geçit cephesi, tam merkezinde iki ırka açık Tarafsız Han. Bölgeler her başkentten dışarı doğru zorlaşır: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 (Kanlı Geçit) · Kor Vadisi Lv.22-34 · Ayaz Ufku Lv.34-56 (haritanın doğu ve batı uçları). Batıdaki nehri yolların kestiği sığ geçitlerden geçebilirsin. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36 · Yelbegen Lv.50. Lv.45'ten sonra dünya boss'u Tepegöz olur. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
+	out.append({"p": "Dünya: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Kızıl Oyuk güneyde; ortada Kanlı Geçit cephesi, tam merkezinde iki ırka açık Tarafsız Han. Bölgeler her başkentten dışarı doğru zorlaşır: Yeşil Ovalar Lv.1-4 · Kurak Bozkır Lv.5-11 · Kül Toprakları Lv.12-22 (Kanlı Geçit) · Kor Vadisi Lv.22-34 · Ayaz Ufku Lv.34-56 (haritanın doğu ve batı uçları). Batıdaki nehri yolların kestiği sığ geçitlerden geçebilirsin. Boss'lar: Ak Börü Lv.6 · Karabaş Lv.13 · Gölge Kam Lv.23 · Kül Ejderi Lv.36 · Yelbegen Lv.50. Lv.45'ten sonra dünya boss'u Tepegöz olur. Bir bölgede 4 mühür taşı kırınca o bölgenin boss'u uyanır."})
 	out.append({"p": "Canavar adının rengi seviye farkını gösterir: gri kolay, beyaz denk, turuncu zor, kırmızı tehlikeli. Gece canavarlar %30 güçlü ama %50 fazla XP ve altın verir. Kor Vadisi lav gölleriyle dolu; lavın üstünde durma."})
 	out.append({"p": "[font_size=13]Klavye: WASD yürü · fareyle bak (oyuna tıkla), sol tık ya da Boşluk saldırı · ← → dön · 1-2-3 beceri · Q kırmızı, E mavi iksir · F etkileşim · I çanta · R binek · M harita · C bu ekran · Esc fareyi bırak / kapat. Arkadan görünümde sağ tıkla sürükleyerek kamerayı çevir, tekerlekle yakınlaştır. Telefonda sol yarıda yürü, sağ yarıda kaydırarak kamerayı çevir, iki parmakla yakınlaştır. Saldırıya art arda basınca 3'lü kombo yaparsın.[/font_size]"})
 	return out
@@ -1182,4 +1182,57 @@ static func anit(sim: Sim, m := {}) -> Array:
 			out.append({"row": [c(e[4], b(e[1])) + "\n[font_size=12]" + e[5] + "[/font_size]", ""], "btns": [btn("Işınlan", "tp:" + id, true)]})
 	out.append({"p": "[font_size=13]Kanal değiştirmek anıtla olmaz: oyuna her girişte kanal sorulur, oyun içinde de Menü > Kanal'dan değişir.[/font_size]"})
 	out.append({"acts": [btn("Kapat", "close")]})
+	return out
+
+
+## 8.1 Depo: dokunulan eşya çantadan depoya, depodan çantaya geçer
+static func depo(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	var d: Array = sim.depo_list()
+	var n = sim.near_npc()
+	var out: Array = [{"h": String(n.name) if n != null and String(n.id) == "depo" else "Depo"},
+		{"p": "Eşyaya dokun: çantadan depoya, depodan çantaya geçer. Ak Yurt'taki, " + DB.RACES[1].town + "'taki ve Tarafsız Han'daki depocular aynı depoyu açar."}]
+	out.append({"h3": "Depo · %d/%d" % [d.size(), DB.DEPO_N]})
+	var g := []
+	for i in DB.DEPO_N:
+		var it = d[i] if i < d.size() else null
+		g.append({"it": it, "a": "dget:" + String(it.id) if it != null else "", "sel": false})
+	out.append({"grid": g})
+	out.append({"h3": "Çanta · %d/%d" % [P.inv.size(), DB.BAG]})
+	var g2 := []
+	for i in DB.BAG:
+		var it = P.inv[i] if i < P.inv.size() else null
+		g2.append({"it": it, "a": "dput:" + String(it.id) if it != null else "", "sel": false})
+	out.append({"grid": g2})
+	out.append_array(msg_part(m))
+	return out
+
+## 8.1 Görev Panosu: 2 getir işi + 1 devriye; teslim edilen iş yenisiyle değişir
+static func pano(sim: Sim, m := {}) -> Array:
+	var P = sim.P
+	var a: Array = sim.pano_list()
+	var out: Array = [{"h": "Görev Panosu"}, {"p": "Köyün işleri: istenen malzemeyi getir ya da adı geçen yere devriyeye çık. Teslim edince yerine yenisi asılır. Ak Yurt, " + DB.RACES[1].town + " ve Tarafsız Han'daki panolar aynı işleri gösterir."}]
+	for i in a.size():
+		var q: Dictionary = a[i]
+		var done: bool = sim.pano_done(q)
+		var rw: String = U.fmt(int(q.g)) + " altın · " + U.fmt(int(q.xp)) + " TP"
+		var t := ""
+		var bt: Array = []
+		if String(q.k) == "getir":
+			var have: int = int(P.mat.get(q.m, 0))
+			t = c(DB.MATS[q.m][1], b("Getir: " + str(q.n) + " " + DB.MATS[q.m][0]))
+			t += "\n[font_size=12]" + String(DB.MOBS[q.mob].name) + " avlarken düşer · elinde " + str(mini(have, int(q.n))) + "/" + str(q.n) + " · Ödül: " + rw + "[/font_size]"
+			bt.append(btn("Teslim et", "pteslim:" + str(i), done, true))
+		else:
+			var dm: int = int(U.hyp(float(q.x) - P.x, float(q.y) - P.y) / 10)
+			t = c("#e8d39a", b("Devriye: " + String(q.nm)))
+			t += "\n[font_size=12]" + ("Gidildi, teslim edebilirsin" if done else "Oraya git ve bir dolaş · " + str(dm) + " m") + " · Ödül: " + rw + "[/font_size]"
+			if done:
+				bt.append(btn("Teslim et", "pteslim:" + str(i), true, true))
+			else:
+				bt.append(btn("Git", "goto:" + String(q.nm) + ":" + str(int(q.x)) + ":" + str(int(q.y)), dm > 25, true))
+		bt.append(btn("Değiştir · " + str(sim.pano_cost()), "pdegis:" + str(i), P.gold >= sim.pano_cost()))
+		out.append({"row": [t, ""], "btns": bt})
+	out.append({"p": "Teslim edilen pano işi: " + str(int(P.get("pano_n", 0))) + " · İstenen malzemeler pazarda satılmaz, avda daha sık düşer."})
+	out.append_array(msg_part(m))
 	return out

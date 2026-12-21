@@ -67,7 +67,7 @@ func _layout() -> void:
 		var c := Vector2(s.x - w / 2 - (70 if portrait else 16), cy)
 		var a := String(ca.a)
 		var fl := false
-		if view != null and view.act_p != null and (a.begins_with("talk:") or a.begins_with("stall:") or a == "anit"):
+		if view != null and view.act_p != null and (a.begins_with("talk:") or a.begins_with("stall:") or a == "anit" or a == "pano"):
 			var sp: Vector2 = view.screen(view.act_p) + Vector2(0, -5)
 			if sp.x > w / 2 and sp.x < s.x - w / 2 and sp.y > 20 and sp.y < s.y - 20:
 				c = sp

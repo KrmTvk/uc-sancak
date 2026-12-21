@@ -22,11 +22,11 @@ const RACES := [
 	{"id": "bozok", "name": "Bozok", "town": "Ak Yurt", "col": "#f0c850", "desc": "Kurt soylu bozkır boyu", "pl": "Bozoklar",
 		"lore": "Atalarını bir boz dişi kurdun yolu dağ geçitlerinden çıkarmış. Bozoklar obalarını Ak Yurt'ta kurdu; at, yay ve töre onlar için kutsaldır. Mühür taşları çatladığından beri bozkıra gölge düştü; Bozok alpleri ongun taşlarını korumak için yeniden sancak açtı.",
 		"sk": "b"},
-	{"id": "goblin", "name": "Goblin", "town": "Yeşil Oba", "col": "#6fd36a", "desc": "Kurnaz bataklık halkı", "pl": "Goblinler",
-		"lore": "Bataklığın sisinde doğdular; küçük ama inatçı, kurnaz ve hiç durmayan bir halk. Yeşil Oba'yı sazdan ve taştan kendi elleriyle ördüler. Bozoklar onlara bataklık cini der, onlar da bozkırlılara kibirli uzun bacaklılar. Ongun taşları kimin elindeyse bataklığın bereketi de onundur.",
+	{"id": "goblin", "name": "Goblin", "town": "Kızıl Oyuk", "col": "#6fd36a", "desc": "Kurnaz bataklık halkı", "pl": "Goblinler",
+		"lore": "Bataklığın sisinde doğdular; küçük ama inatçı, kurnaz ve hiç durmayan bir halk. Kızıl Oyuk'u kızıl kayaların oyuğunda sazdan ve taştan kendi elleriyle ördüler. Bozoklar onlara bataklık cini der, onlar da bozkırlılara kibirli uzun bacaklılar. Ongun taşları kimin elindeyse bataklığın bereketi de onundur.",
 		"sk": "g"},
 ]
-## 8.0 Dünya düzeni: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Yeşil Oba güneyde; iki ırk birbirinden
+## 8.0 Dünya düzeni: Bozok başkenti Ak Yurt kuzeyde, Goblin başkenti Kızıl Oyuk güneyde; iki ırk birbirinden
 ## uzak. Ortada Kanlı Geçit cephesi: tam merkezde Tarafsız Han, batısında Savaş Meydanı, doğusunda cephe ongunları.
 const AX := W / 2.0
 const AY := 1300.0
@@ -76,9 +76,13 @@ const MOBS := {
 	"buzgolem": {"name": "Buz Muhafızı", "hp": 520, "atk": 36, "spd": 80, "xp": 140, "gold": [32, 60], "r": 24, "range": 46, "acd": 1.8, "body": "#bfe6ff"},
 	"yelbegen": {"name": "Yelbegen", "hp": 4200, "atk": 40, "spd": 125, "xp": 800, "gold": [900, 1400], "r": 40, "range": 70, "acd": 1.4, "body": "#7da0c8"},
 	"tepegoz": {"name": "Tepegöz", "hp": 5200, "atk": 46, "spd": 115, "xp": 1000, "gold": [1200, 1800], "r": 44, "range": 80, "acd": 1.5, "body": "#8a4a3a"},
+	# 8.1: bozkır ve Kor Vadisi örümcekleri, Kanlı Geçit'in Savaş Orkları
+	"orumcek": {"name": "Bozkır Örümceği", "hp": 78, "atk": 10, "spd": 150, "xp": 22, "gold": [5, 12], "r": 18, "range": 34, "acd": 1.0, "body": "#c9a23a"},
+	"kordul": {"name": "Kor Dulu", "hp": 240, "atk": 25, "spd": 158, "xp": 82, "gold": [20, 38], "r": 20, "range": 36, "acd": .9, "body": "#b8301f"},
+	"ork": {"name": "Savaş Orku", "hp": 300, "atk": 24, "spd": 140, "xp": 78, "gold": [22, 42], "r": 20, "range": 48, "acd": 1.4, "body": "#4a6a2a"},
 }
 
-const TIER_MOBS := [["kurt", "domuz"], ["haydut", "golem", "kurt"], ["golge", "ayi", "golem"], ["kertenkele", "kordev", "cadi"], ["karakurt", "ayazdev", "ayazkam", "buzgolem"]]
+const TIER_MOBS := [["kurt", "domuz"], ["haydut", "golem", "kurt", "orumcek"], ["golge", "ayi", "golem"], ["kertenkele", "kordev", "cadi", "kordul"], ["karakurt", "ayazdev", "ayazkam", "buzgolem"]]
 const TIER_LV := [[1, 4], [5, 11], [12, 22], [22, 34], [34, 56]]
 const TIER_NAMES := ["Yeşil Ovalar", "Kurak Bozkır", "Kül Toprakları", "Kor Vadisi", "Ayaz Ufku"]
 const TIER_COL := ["#a8e88a", "#ecd488", "#cdb0ff", "#ff8a4a", "#9fd8ff"]
@@ -248,9 +252,27 @@ const MATS := {
 	"kr_k": ["Kızıl Kristal", "#ff6b6b", 120], "kr_m": ["Mavi Kristal", "#58a6ff", 120], "kr_y": ["Yeşil Kristal", "#7dffb0", 120], "kr_p": ["Mor Kristal", "#c07bff", 120],
 	"demir": ["Demir Cevheri", "#9aa3ad", 20], "gumus": ["Gümüş Cevheri", "#d0d6de", 50], "altin": ["Altın Cevheri", "#f2c94c", 120],
 	"f_sazan": ["Sazan", "#c9b48a", 15], "f_alabalik": ["Alabalık", "#e08a8a", 35], "f_yayin": ["Yayın Balığı", "#8a9a7a", 80], "f_altin": ["Altın Sazan", "#ffd34d", 350],
+	# 8.1 canavar malzemeleri: avda düşer, Görev Panosu'na getirilir ya da pazarda satılır
+	"m_kurt": ["Kurt Postu", "#c8b597", 8], "m_cakal": ["Çakal Kuyruğu", "#c08a58", 10], "m_haydut": ["Haydut Mührü", "#d07a5a", 16],
+	"m_ipek": ["Örümcek İpeği", "#f0ece0", 18], "m_kemik": ["Eski Kemik", "#e6dfcf", 20], "m_golge": ["Gölge Tozu", "#a58ae0", 26],
+	"m_dev": ["Dev Kemiği", "#dccfb0", 34], "m_ork": ["Ork Dişi", "#e8e0b0", 45], "m_kul": ["Kül Pulu", "#ff8a5a", 40],
+	"m_zehir": ["Zehir Kesesi", "#9ae05a", 46], "m_cadi": ["Cadı Otu", "#8fd07a", 48], "m_boynuz": ["Kor Boynuzu", "#ffa04d", 55],
+	"m_karapost": ["Kara Post", "#7a8ab0", 52], "m_kamtuy": ["Kam Tüyü", "#9ac4ff", 58], "m_buzdis": ["Buz Devi Dişi", "#d8efff", 64], "m_buz": ["Buz Kristali", "#bfe6ff", 70],
 }
+## Hangi canavar hangi malzemeyi düşürür
+const MOB_MAT := {"kurt": "m_kurt", "domuz": "m_cakal", "haydut": "m_haydut", "orumcek": "m_ipek", "golem": "m_kemik", "golge": "m_golge",
+	"ayi": "m_dev", "ork": "m_ork", "kertenkele": "m_kul", "kordul": "m_zehir", "cadi": "m_cadi", "kordev": "m_boynuz",
+	"karakurt": "m_karapost", "ayazkam": "m_kamtuy", "ayazdev": "m_buzdis", "buzgolem": "m_buz"}
+## Malzeme düşme şansı (panoda o malzeme isteniyorsa daha sık)
+const MAT_DROP := .28
+const MAT_DROP_Q := .55
+## 8.1 Depo: köylerde ve Tarafsız Han'da eşya saklama (karaktere özel)
+const DEPO_N := 40
+## 8.1 Görev Panosu: aynı anda 3 iş (2 getir, 1 devriye); teslim edilen iş yenisiyle değişir
+const PANO_N := 3
 const CRY := {"kr_k": ["atkP", 6, "saldırı"], "kr_m": ["hpP", 8, "can"], "kr_y": ["crit", 2, "kritik"], "kr_p": ["skp", 6, "beceri gücü"]}
-const SELLM := ["demir", "gumus", "altin", "f_sazan", "f_alabalik", "f_yayin", "f_altin"]
+const SELLM := ["demir", "gumus", "altin", "f_sazan", "f_alabalik", "f_yayin", "f_altin",
+	"m_kurt", "m_cakal", "m_haydut", "m_ipek", "m_kemik", "m_golge", "m_dev", "m_ork", "m_kul", "m_zehir", "m_cadi", "m_boynuz", "m_karapost", "m_kamtuy", "m_buzdis", "m_buz"]
 
 # ---------- pazar ve demirci ----------
 const MULT := [[.9, "Ucuz", .12], [1.3, "Normal", .05], [1.8, "Pahalı", .018]]
@@ -282,14 +304,14 @@ const MQ := [
 	{"t": "Seviye 32 ol", "k": "lv", "n": 32},
 	{"t": "Kül Ejderi'ni (Lv.36) uyandır ve yen", "k": "boss", "b": "ejder"},
 	{"t": "Seviye 40 ol", "k": "lv", "n": 40},
-	{"t": "Haritanın uç köşelerindeki Ayaz Ufku'na ayak bas", "k": "zone", "n": 4},
+	{"t": "Haritanın doğu ve batı uçlarındaki Ayaz Ufku'na ayak bas", "k": "zone", "n": 4},
 	{"t": "Seviye 46 ol", "k": "lv", "n": 46},
 	{"t": "Ayaz Ufku'nda Yelbegen'i (Lv.50) uyandır ve yen", "k": "boss", "b": "yelbegen"},
 	{"t": "Seviye 54 ol", "k": "lv", "n": 54},
 	{"t": "Dünya boss'u Tepegöz'ü yen (Lv.45+ doğar)", "k": "boss", "b": "tepegoz"},
 ]
 ## 7.7 Hikâye: ana görevin belli adımları başlarken anlatıcı konuşur. [görev sırası, [[konuşan, söz], ...]]
-## Konuşan "n" = köyün beyi (Ak Yurt: Ağa Bora, Yeşil Oba: Gob Beyi Hırlak), "p" = oyuncu. {ad} oyuncunun adıdır.
+## Konuşan "n" = köyün beyi (Ak Yurt: Ağa Bora, Kızıl Oyuk: Gob Beyi Hırlak), "p" = oyuncu. {ad} oyuncunun adıdır.
 ## 18 = destanın sonu (bütün ana görevler bitince).
 const STORY := [
 	[
@@ -308,7 +330,7 @@ const STORY := [
 			["p", "Üçüncü sancak mı? Kimin adına?"],
 			["n", "Küllerin altında uyuyan ejderin adına. Git, Kam'ı bul."]]],
 		[11, [["n", "Kam düştü ama son nefesinde güldü: 'Ejder çoktan uyandı.'"],
-			["n", "Kor Vadisi'nin lavları kabarıyor. Kül Ejderi uyanırsa ne Ak Yurt kalır ne Yeşil Oba."],
+			["n", "Kor Vadisi'nin lavları kabarıyor. Kül Ejderi uyanırsa ne Ak Yurt kalır ne Kızıl Oyuk."],
 			["n", "Goblinlerle aramız iyi değil, biliyorum. Ama bu ateşte onlar da bizim gibi yanar."],
 			["p", "Ejderi ben durduracağım."]]],
 		[15, [["n", "Ejder öldü, kara sancak yere düştü. Ama gölgenin kalanı dünyanın uç köşelerine, Ayaz Ufku'na kaçtı."],
@@ -322,7 +344,7 @@ const STORY := [
 			["n", "Ongun taşları için kavga sürer, o bizim töremiz. Ama bugün bütün obalar senin adını anıyor, {ad}."]]],
 	],
 	[
-		[0, [["n", "Hah! Yeni bir yüz. Ben Gob Beyi Hırlak, Yeşil Oba'nın en akıllısı. Sen de {ad} olmalısın."],
+		[0, [["n", "Hah! Yeni bir yüz. Ben Gob Beyi Hırlak, Kızıl Oyuk'un en akıllısı. Sen de {ad} olmalısın."],
 			["n", "Mühür taşları çatladı, bataklığın sisi karardı. Kurbağalar bile kaçıyor, düşün artık."],
 			["p", "Bana iş mi var, Bey?"],
 			["n", "İş var, altın var, bir de gölge var. Önce köyün dışındaki yaratıkları biraz incelt bakalım."]]],
@@ -345,7 +367,7 @@ const STORY := [
 			["n", "Ortaya çıktığında Bozok, Goblin, kim varsa oraya koşacak. Sen en önde ol, {ad}."]]],
 		[18, [["n", "Tepegöz'ün gözü söndü, gölge sisle beraber dağıldı. Bataklık yine yemyeşil!"],
 			["n", "Mühürler kapanıyor. Üçüncü sancak yok artık; Bozoklarla ongun kavgamız kaldı, o da eğlencemiz."],
-			["n", "Bugün Yeşil Oba'da herkes senin şarkını söylüyor, {ad}. Yanlış söylüyorlar ama olsun."]]],
+			["n", "Bugün Kızıl Oyuk'ta herkes senin şarkını söylüyor, {ad}. Yanlış söylüyorlar ama olsun."]]],
 	],
 ]
 const STORY_T := {0: "Çatlak Mühürler", 3: "Ak Börü", 5: "Karabaş'ın Taşı", 8: "Üçüncü Sancak", 11: "Kül Ejderi", 15: "Yedi Baş", 17: "Tepegöz", 18: "Destanın Sonu"}
@@ -418,7 +440,7 @@ const QN := {"stone": "Mühür taşı kır", "up": "Demircide eşya basmayı den
 const MT := [["durum", "Durum"], ["beceri", "Beceri"], ["gunluk", "Günlük"], ["basarim", "Başarım"], ["harita", "Harita"], ["klan", "Klan"], ["ayar", "Ayar"]]
 const CLAN_COST := 5000
 
-const VERSION := "8.0"
+const VERSION := "8.1"
 
 ## Karakter unvanları: [ırk][sınıf][cinsiyet] = [ad, anlamı]. Bozok adları eski Türkçe
 ## ve Türk inanç geleneğinden; Goblin adları Türk halk inançlarındaki yaratıklardan.
@@ -603,6 +625,9 @@ const CAMP_BASE := {
 	"ayazdev": ["Buz Devleri Yurdu", "Devler Buzulu", "Devler Sırtı", "Dev Mağarası", "Devler Kapısı"],
 	"ayazkam": ["Kam Ateşi", "Kam Çadırı", "Kam Taşları", "Kam Çemberi", "Kam Otağı"],
 	"buzgolem": ["Buz Kapısı", "Buz Burcu", "Buz Kalesi", "Buz Mağarası", "Buz Sütunları"],
+	"orumcek": ["Örümcek Yuvası", "Ağlı Çukur", "Örümcek Mağarası", "Ağ Tepesi", "İpek Oyuğu"],
+	"kordul": ["Dul Yuvası", "Kızıl Ağ", "Zehir Çukuru", "Dul Mağarası", "Kor Ağı"],
+	"ork": ["Ork Ordugâhı", "Ork Çadırları", "Ork Karakolu", "Ork Siperi", "Savaş Yurdu"],
 }
 ## Bölgeye göre yer adları (Yeşil Ovalar, Kurak Bozkır, Kül Toprakları, Kor Vadisi, Ayaz Ufku)
 const CAMP_PRE := [

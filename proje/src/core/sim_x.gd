@@ -618,6 +618,11 @@ func cur_action():
 	if P != null and started and P.dead <= 0 and near_anit() != null and fish == null and mine == null:
 		if ca == null or String(ca.a).begins_with("talk:"):
 			return {"l": "Anıt: Işınlan", "a": "anit", "hot": false}
+	# 8.1 Görev Panosu
+	if P != null and started and P.dead <= 0 and fish == null and mine == null and call("near_board") != null:
+		if ca == null or String(ca.a).begins_with("talk:"):
+			var rd: int = int(call("pano_ready"))
+			return {"l": "Görev Panosu" + (" (" + str(rd) + " hazır)" if rd > 0 else ""), "a": "pano", "hot": rd > 0}
 	return ca
 
 # ---------- binek ----------

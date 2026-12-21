@@ -14,6 +14,10 @@ const MOB := {
 	"ayi": ["ayi", 1.4, {}],
 	"kertenkele": ["kertenkele", 1.05, {"tint": Color(1.25, .82, .7)}],
 	"kordev": ["kordev", 1.5, {"glow": Color(1, .45, .15, .55)}],
+	# 8.1 LPC örümcekleri (Redshrike) ve Savaş Orku
+	"orumcek": ["orumcek", 1.0, {}],
+	"kordul": ["kordul", 1.25, {"glow": Color(1, .35, .15, .45)}],
+	"ork": ["ork", 1.2, {}],
 	"cadi": ["cadi", 1.0, {}],
 	"akboru": ["wolf", 1.9, {"sat": 0.0, "tint": Color(2.3, 2.3, 2.45)}],
 	"karabas": ["karabas", 1.6, {}],
@@ -989,6 +993,14 @@ func sync(dt: float) -> void:
 				act_p = Vector2(an.x, an.y - 150)
 			elif U.dist(an, P) < 460:
 				labels.append({"p": Vector2(an.x, an.y - 150), "t": "Işınlanma Anıtı", "c": "#9fe0ff", "npc": true, "tag": int(an.race) == int(P.race)})
+	# 8.1 Görev Panoları
+	if live and not in_dg:
+		for bd in world.boards:
+			var bp := Vector2(bd.x, bd.y - 70)
+			if act_a == "pano" and U.hyp(bd.x - P.x, bd.y - P.y) < 80:
+				act_p = bp
+			elif U.hyp(bd.x - P.x, bd.y - P.y) < 460:
+				labels.append({"p": bp, "t": "Görev Panosu", "c": "#e8d39a", "npc": true, "tag": true})
 	# cevher damarları
 	for v in world.veins:
 		vein_nodes[v.id].visible = v.cd <= 0

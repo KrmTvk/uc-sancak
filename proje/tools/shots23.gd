@@ -1,5 +1,5 @@
 extends SceneTree
-## 8.0 yeni dünya: tam harita, Tarafsız Han, nehir geçidi, Savaş Meydanı, Yeşil Oba
+## 8.0 yeni dünya: tam harita, Tarafsız Han, nehir geçidi, Savaş Meydanı, Kızıl Oyuk
 var main
 var f := 0
 var stage := 0

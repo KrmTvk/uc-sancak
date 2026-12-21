@@ -110,6 +110,9 @@ func do_action(a := "") -> Dictionary:
 				log_("Çıkış kapısı açıldı")
 		"dig":
 			define_dig()
+		"pano":
+			if near_board() != null:
+				return {"open": "pano"}
 		"anit":
 			if near_anit() != null:
 				return {"open": "anit"}
@@ -247,9 +250,20 @@ func act(a: String) -> Dictionary:
 			P.mat[y] -= 1
 			beep(900, .2, "triangle", .05, 300)
 			r = _ok(DB.MATS[y][0] + " yuvaya oturdu")
+		"dput":
+			r = depo_put(x)
+		"dget":
+			r = depo_get(x)
+		"pteslim":
+			r = pano_turn_in(int(x))
+		"pdegis":
+			r = pano_reroll(int(x))
 		"sellmat":
 			var g = 0
 			for k in DB.SELLM:
+				# panoda istenen malzeme satılmaz
+				if pano_wants(k):
+					continue
 				g += P.mat.get(k, 0) * DB.MATS[k][2]
 				P.mat[k] = 0
 			P.gold += g
@@ -568,7 +582,7 @@ func to_start() -> void:
 	ev("dungeon", {"on": false})
 
 const SAVEK := ["name", "race", "gen", "ogc", "seen", "login_d", "login_s", "login_c", "login_m", "login_n", "kanal", "kanal_set", "book", "book_t", "kt", "aset", "sk_set", "sk_pick", "mount_lv", "tut", "tutf", "ebuf", "dfn", "dfk", "crafted", "titles", "wbk", "arena", "ban", "cls", "lv", "xp", "gold", "hpPot", "mpPot", "shards", "w", "a", "stones", "bosses", "raids", "pet", "pets", "pet_on", "clan", "stall", "inv", "eq", "horse", "title", "tezgah_t", "story", "autoeq",
-	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin"]
+	"at", "sp", "kp", "sl", "kills", "nk", "msold", "bk", "ach", "tips", "time", "mat", "daily", "fishN", "mineN", "dgWin", "warWin", "depo", "pano", "pano_n"]
 
 func save_dict() -> Dictionary:
 	if P == null:
@@ -601,6 +615,7 @@ func update(dt: float) -> void:
 		upd_x(dt)
 		upd_go()
 		upd_tezgah()
+		upd_pano(dt)
 		upd_auto(dt)
 		upd_player(dt)
 		upd_npcs(dt)
@@ -1881,3 +1896,197 @@ func buy_bmk(i: int) -> Dictionary:
 	beep(1000, .1, "triangle", .04, 200)
 	_stall_empty_check(int(l.get("st", -1)))
 	return _ok(iname(l.it) + " alındı (" + String(l.seller) + ")")
+
+
+# ---------- 8.1 Depo: köylerdeki ve Han'daki depocularda ortak, karaktere özel saklama ----------
+func depo_list() -> Array:
+	if not (P.get("depo") is Array):
+		P["depo"] = []
+	return P.depo
+
+func depo_put(id: String) -> Dictionary:
+	var i: int = _inv_idx(id)
+	if i < 0:
+		return _bad("Eşya bulunamadı")
+	var d: Array = depo_list()
+	if d.size() >= DB.DEPO_N:
+		return _bad("Depo dolu (" + str(DB.DEPO_N) + ")")
+	var it: Dictionary = P.inv[i]
+	P.inv.remove_at(i)
+	d.append(it)
+	beep(520, .08, "triangle", .04)
+	return _ok(iname(it) + " depoya kondu")
+
+func depo_get(id: String) -> Dictionary:
+	var d: Array = depo_list()
+	for i in d.size():
+		if String(d[i].id) == id:
+			if P.inv.size() >= DB.BAG:
+				return _bad("Çanta dolu")
+			var it: Dictionary = d[i]
+			d.remove_at(i)
+			P.inv.append(it)
+			beep(660, .08, "triangle", .04)
+			return _ok(iname(it) + " çantaya alındı")
+	return _bad("Eşya bulunamadı")
+
+# ---------- 8.1 Görev Panosu: getir ve devriye işleri ----------
+func near_board():
+	if P == null or dg != null:
+		return null
+	for bd in world.boards:
+		if U.hyp(bd.x - P.x, bd.y - P.y) < 80:
+			return bd
+	return null
+
+## Oyuncunun seviyesine göre bölge
+func pano_tier() -> int:
+	for t in DB.TIER_LV.size():
+		if int(P.lv) <= int(DB.TIER_LV[t][1]):
+			return t
+	return DB.TIER_LV.size() - 1
+
+func pano_list() -> Array:
+	if not (P.get("pano") is Array):
+		P["pano"] = []
+	var a: Array = P.pano
+	while a.size() < DB.PANO_N:
+		a.append(pano_new(a, "getir" if _pano_count(a, "getir") < DB.PANO_N - 1 else "devriye"))
+	return a
+
+func _pano_count(a: Array, k: String) -> int:
+	var n := 0
+	for q in a:
+		if String(q.k) == k:
+			n += 1
+	return n
+
+## Devriye yerleri: ongunlar, yer adları, Savaş Meydanı, Han ve kendi tarafındaki kamplar (seviyeye uygun olanlar)
+func pano_places(t: int) -> Array:
+	var out := []
+	var home_tw: Dictionary = world.towns[int(P.race)]
+	var foe_tw: Dictionary = world.towns[1 - int(P.race)]
+	if t >= 1:
+		var fixed := []
+		for o in world.onguns:
+			fixed.append([String(o.name) + " Ongunu", o.x, o.y + 90.0])
+		for mk in world.marks:
+			fixed.append([String(mk.n), mk.x, mk.y + 120.0])
+		fixed.append(["Savaş Meydanı", world.warp.x, world.warp.y + 120.0])
+		fixed.append(["Tarafsız Han", world.towns[2].x, world.towns[2].y + 200.0])
+		for f in fixed:
+			var ft: int = world.tier_at(f[1], f[2])
+			if ft <= t + 1 and ft >= t - 1:
+				out.append(f)
+	for sl in world.slots:
+		if int(sl.t) != t:
+			continue
+		if t <= 2 and U.hyp(sl.x - home_tw.x, sl.y - home_tw.y) > U.hyp(sl.x - foe_tw.x, sl.y - foe_tw.y):
+			continue
+		out.append([DB.camp_name(sl), sl.x, sl.y])
+	return out
+
+func pano_new(cur: Array, kind: String) -> Dictionary:
+	var t: int = pano_tier()
+	var lvf: float = 1.0 + .2 * (int(P.lv) - 1)
+	var xpn: float = float(U.xp_need(int(P.lv)))
+	if kind == "getir":
+		var used := {}
+		for q in cur:
+			if String(q.k) == "getir":
+				used[String(q.m)] = true
+		var pool: Array = DB.TIER_MOBS[t].duplicate()
+		if t >= 2:
+			pool.append("ork")
+		var free: Array = pool.filter(func(mb): return not used.has(String(DB.MOB_MAT.get(mb, ""))))
+		if free.is_empty():
+			free = pool
+		var mob: String = U.pick(free)
+		var m: String = DB.MOB_MAT[mob]
+		var n: int = U.ri(3, 6)
+		return {"k": "getir", "m": m, "mob": mob, "n": n, "g": int(round((n * float(DB.MATS[m][2]) * 1.6 + 20.0) * lvf)), "xp": int(round(xpn * (.05 + n * .01)))}
+	var pl: Array = pano_places(t)
+	if pl.is_empty():
+		return pano_new(cur, "getir")
+	var p: Array = U.pick(pl)
+	var dm: float = U.hyp(float(p[1]) - P.x, float(p[2]) - P.y)
+	return {"k": "devriye", "nm": String(p[0]), "x": float(p[1]), "y": float(p[2]), "ok": false,
+		"g": int(round((40.0 + dm / 40.0) * lvf)), "xp": int(round(xpn * .09))}
+
+func pano_wants(m: String) -> bool:
+	var a = P.get("pano") if P != null else null
+	if a is Array:
+		for q in a:
+			if String(q.k) == "getir" and String(q.m) == m:
+				return true
+	return false
+
+func pano_done(q: Dictionary) -> bool:
+	if String(q.k) == "getir":
+		return int(P.mat.get(q.m, 0)) >= int(q.n)
+	return bool(q.get("ok", false))
+
+func pano_ready() -> int:
+	var n := 0
+	for q in pano_list():
+		if pano_done(q):
+			n += 1
+	return n
+
+func pano_turn_in(i: int) -> Dictionary:
+	var a: Array = pano_list()
+	if i < 0 or i >= a.size() or near_board() == null:
+		return _bad("Panonun başında olmalısın")
+	var q: Dictionary = a[i]
+	if not pano_done(q):
+		return _bad("İş daha bitmedi")
+	if String(q.k) == "getir":
+		P.mat[q.m] = int(P.mat.get(q.m, 0)) - int(q.n)
+		if P.mat[q.m] <= 0:
+			P.mat.erase(q.m)
+	P.gold += int(q.g)
+	gain_xp(float(q.xp))
+	P["pano_n"] = int(P.get("pano_n", 0)) + 1
+	a[i] = pano_new(a, String(q.k))
+	beep(784, .25, "triangle", .06, 500)
+	ev("save", {})
+	return _ok("Pano işi teslim: +" + U.fmt(int(q.g)) + " altın, +" + U.fmt(int(q.xp)) + " TP")
+
+func pano_cost() -> int:
+	return 20 + int(P.lv) * 3
+
+func pano_reroll(i: int) -> Dictionary:
+	var a: Array = pano_list()
+	if i < 0 or i >= a.size():
+		return _bad("İş bulunamadı")
+	if P.gold < pano_cost():
+		return _bad("Altın yetmiyor")
+	P.gold -= pano_cost()
+	var k: String = String(a[i].k)
+	var rest: Array = a.duplicate()
+	rest.remove_at(i)
+	a[i] = pano_new(rest, k)
+	return _ok("Yeni iş asıldı")
+
+## Tamamlanmamış devriyeler: hedefe varınca işaretlenir
+var _pano_t := 0.0
+func upd_pano(dt: float) -> void:
+	_pano_t -= dt
+	if _pano_t > 0 or dg != null or P.dead > 0:
+		return
+	_pano_t = .5
+	var a = P.get("pano")
+	if not (a is Array):
+		return
+	for q in a:
+		if String(q.k) == "devriye" and not bool(q.get("ok", false)) and U.hyp(float(q.x) - P.x, float(q.y) - P.y) < 190:
+			q["ok"] = true
+			toast("Devriye tamam: " + String(q.nm) + " · panoya dön", "#e8d39a")
+			beep(700, .2, "triangle", .05, 400)
+
+## Görevler kutusundaki satır
+func pano_line(q: Dictionary) -> String:
+	if String(q.k) == "getir":
+		var have: int = mini(int(P.mat.get(q.m, 0)), int(q.n))
+		return "Pano: " + DB.MATS[q.m][0] + " " + str(have) + "/" + str(q.n)
+	return "Pano: " + String(q.nm) + (" ✓" if bool(q.get("ok", false)) else " devriyesi")

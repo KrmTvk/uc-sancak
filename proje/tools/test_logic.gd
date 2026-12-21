@@ -908,5 +908,67 @@ func _init() -> void:
 		ong_t.append(int(o.own0))
 	ong_t.sort()
 	check("ongunlar dengeli", ong_t == [0, 0, 0, 1, 1, 1], ong_t)
+	# 8.1 Kızıl Oyuk, depo, Görev Panosu, canavar malzemeleri, ork ve örümcekler
+	check("kizil oyuk", String(DB.RACES[1].town) == "Kızıl Oyuk" and String(pw.towns[1].name) == "Kızıl Oyuk")
+	var ty_n := {}
+	var ork_front := true
+	for sl in pw.slots:
+		ty_n[sl.type] = int(ty_n.get(sl.type, 0)) + 1
+		if sl.type == "ork" and absf(sl.y - DB.CY) > 720:
+			ork_front = false
+	check("ork kamplari cephede", int(ty_n.get("ork", 0)) >= 4 and ork_front, ty_n.get("ork", 0))
+	check("orumcek kamplari", int(ty_n.get("orumcek", 0)) >= 3 and int(ty_n.get("kordul", 0)) >= 2, [ty_n.get("orumcek", 0), ty_n.get("kordul", 0)])
+	var mm_ok := true
+	for mt in DB.MOBS:
+		if not DB.BOSS_T.has(mt) and DB.TIER_MOBS.any(func(a): return a.has(mt)) and not DB.MOB_MAT.has(mt):
+			mm_ok = false
+	check("her canavarin malzemesi", mm_ok and DB.MOB_MAT.has("ork"))
+	var dpc := 0
+	for n in pw.npcs:
+		if String(n.id) == "depo":
+			dpc += 1
+	check("uc depocu, uc pano", dpc == 3 and pw.boards.size() == 3)
+	sim.to_start()
+	sim.events.clear()
+	sim.start_game(sim.new_player("Depo", 0, 0, 0, 0))
+	P = sim.P
+	var d_it: Dictionary = sim.roll_item(5, 1)
+	P.inv.append(d_it)
+	var d_r: Dictionary = sim.act("dput:" + String(d_it.id))
+	check("depoya koy", sim.depo_list().size() == 1 and sim._inv_idx(String(d_it.id)) < 0, d_r)
+	sim.act("dget:" + String(d_it.id))
+	check("depodan al", sim.depo_list().is_empty() and sim._inv_idx(String(d_it.id)) >= 0)
+	var d_sv: Dictionary = sim.save_dict()
+	check("depo kaydi", d_sv.p.has("depo") and d_sv.p.has("pano"))
+	var p_pl: Array = sim.pano_list()
+	check("pano 2 getir 1 devriye", p_pl.size() == 3 and sim._pano_count(p_pl, "getir") == 2 and sim._pano_count(p_pl, "devriye") == 1, p_pl.map(func(q): return q.k))
+	var p_gq: Dictionary = p_pl[0] if String(p_pl[0].k) == "getir" else p_pl[1]
+	P.x = pw.boards[0].x
+	P.y = pw.boards[0].y + 30
+	check("pano eylemi", sim.cur_action() != null and String(sim.cur_action().a) == "pano")
+	var pg0: int = int(P.gold)
+	check("eksikken teslim yok", not sim.pano_turn_in(p_pl.find(p_gq)).get("ok", true) or int(P.mat.get(p_gq.m, 0)) >= int(p_gq.n))
+	P.mat[p_gq.m] = int(p_gq.n) + 1
+	var p_gi: int = p_pl.find(p_gq)
+	var p_tr: Dictionary = sim.pano_turn_in(p_gi)
+	check("getir teslim", int(P.gold) > pg0 and int(P.mat.get(p_gq.m, 0)) == 1 and int(P.pano_n) == 1 and sim.pano_list().size() == 3, [p_tr, int(P.gold), pg0, P.mat.get(p_gq.m, 0), P.get("pano_n")])
+	check("istenen malzeme satilmaz", sim.pano_wants(String(sim.pano_list()[p_gi].get("m", "_"))) or String(sim.pano_list()[p_gi].k) == "devriye")
+	var p_dq: Dictionary = {}
+	for q in sim.pano_list():
+		if String(q.k) == "devriye":
+			p_dq = q
+	P.x = float(p_dq.x)
+	P.y = float(p_dq.y)
+	run(1.2)
+	check("devriye tamam", bool(p_dq.get("ok", false)), p_dq.get("nm", ""))
+	# malzeme düşer
+	var p_mk := 0
+	for i in 60:
+		var mb: Dictionary = sim.mk_mob("kurt", P.x + 600, P.y, 3)
+		sim.kill_mob(mb)
+	for dr in sim.drops:
+		if String(dr.get("type", "")) == "mat" and String(dr.get("v", "")) == "m_kurt":
+			p_mk += 1
+	check("kurt postu duser", p_mk >= 6, p_mk)
 	print("FAILS: ", fails)
 	quit(1 if fails > 0 else 0)
