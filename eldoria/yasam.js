@@ -14,6 +14,19 @@ const P = E.Panels.prototype;
 const EFSUN = "efsun_tasi";
 export const YUMURTA = "yoldas_yumurtasi";
 export const GUVEC = "sicak_guvec";
+/* Her yoldaş belli yaratıklardan tılsım olarak düşer; tılsım Yoldaşlar'dan ya da çantadan çağrılır. */
+export const TILSIM = [null, "tilki_tilsimi", "baykus_tilsimi", "kurt_tilsimi", "ejder_tilsimi"];
+const TILSIM_TUR = { boar: 1, goblin: 1, spider: 2, skeleton: 2, wolf: 3, guardian: 4, dragon: 4 };
+const TILSIM_YER = [null, "Domuz ve goblinlerden", "Örümcek ve iskeletlerden", "Kurtlardan", "Golem ve ejderlerden"];
+const NASIP = 250; // bu kadar avda hâlâ düşmediyse kesin düşer
+/** Bir canavarın ganimetine türünün tılsımını ekler (m: monsters.json kaydı). */
+export const tilsimEkle = (m) => {
+  const no = TILSIM_TUR[m.model];
+  if (!no) return m;
+  const chance = m.boss ? (m.model === "dragon" ? 0.35 : 0.2) : m.level < 5 ? 0.008 : 0.012;
+  return { ...m, drops: [...(m.drops ?? []), { item: TILSIM[no], chance, min: 1, max: 1 }] };
+};
+const tilsimHayvan = (d) => (d.Faction < 0 && DEFTER.includes(d.Id) ? TILSIM_TUR[d.Model] ?? 0 : 0);
 export const BALIKLAR = ["gumus_sazan", "kizil_alabalik", "ay_baligi"];
 export const simdi = () => Math.floor(Date.now() / 1000);
 const xpGerek = (c) => (c.Level < 20 ? E.GameData.XpForNext(c.Level) : 6000);
@@ -25,7 +38,11 @@ window.eldoria.hazirla = (metin) => {
   onceki(metin);
   const ekle = (ad, l) => (metin["Data/" + ad] = JSON.stringify([...JSON.parse(metin["Data/" + ad]), ...l]));
   ekle("items", [
-    { id: YUMURTA, name: "Yoldaş Yumurtası", type: "material", level: 3, rarity: "epic", price: 1600, icon: "yumurta", desc: "Yoldaşlar penceresinden kır; içinden yeni bir yol arkadaşı çıkar.", stack: 9 },
+    { id: YUMURTA, name: "Yoldaş Yumurtası", type: "material", level: 3, rarity: "epic", price: 1600, icon: "yumurta", desc: "Kırınca içinden, sende olmayan bir yol arkadaşı çıkar.", stack: 9 },
+    { id: TILSIM[1], name: "Tilki Tılsımı", type: "material", level: 1, rarity: "epic", price: 1200, icon: "tilki", desc: "Kor Tilkisi'ni yanına çağırır. Domuz ve goblinlerden düşer.", stack: 9 },
+    { id: TILSIM[2], name: "Baykuş Tılsımı", type: "material", level: 4, rarity: "epic", price: 1400, icon: "baykus", desc: "Bilge Baykuş'u yanına çağırır. Örümcek ve iskeletlerden düşer.", stack: 9 },
+    { id: TILSIM[3], name: "Kurt Tılsımı", type: "material", level: 4, rarity: "epic", price: 1400, icon: "kurt_yavru", desc: "Kurt Yavrusu'nu yanına çağırır. Kurtlardan düşer.", stack: 9 },
+    { id: TILSIM[4], name: "Ejder Tılsımı", type: "material", level: 10, rarity: "legendary", price: 2400, icon: "ejder_yavru", desc: "Ejder Yavrusu'nu yanına çağırır. Golem ve ejderlerden düşer.", stack: 9 },
     { id: BALIKLAR[0], name: "Gümüş Sazan", type: "material", level: 1, rarity: "common", price: 14, icon: "balik", desc: "Göllerin en kalabalık balığı. Sat ya da güveç yap.", stack: 99 },
     { id: BALIKLAR[1], name: "Kızıl Alabalık", type: "material", level: 4, rarity: "rare", price: 40, icon: "balik", desc: "Hızlı ve inatçı. Pazarda iyi para eder.", stack: 99 },
     { id: BALIKLAR[2], name: "Ay Balığı", type: "material", level: 8, rarity: "epic", price: 120, icon: "balik", desc: "Yalnız usta oltaların tuttuğu parlak balık.", stack: 99 },
@@ -34,6 +51,8 @@ window.eldoria.hazirla = (metin) => {
   const asil = Object.fromEntries(JSON.parse(metin["Data/monsters"]).map((m) => [m.id, m]));
   const kok = { guardian: asil.ruin_guardian, skeleton: asil.bone_king, spider: asil.spider_queen, dragon: asil.ash_dragon };
   ekle("monsters", DEV.map(([id, name, model, scale, title]) => ({ ...kok[model], id, name, title, scale, level: 14, hp: 3000, atk: 43, def: 16, xp: 900, drops: [], boss: true })));
+  const anaTur = new Set(DEFTER);
+  metin["Data/monsters"] = JSON.stringify(JSON.parse(metin["Data/monsters"]).map((m) => (anaTur.has(m.id) ? tilsimEkle(m) : m)));
 };
 
 /* ---------- Kayıt ---------- */
@@ -73,8 +92,13 @@ sar(E.Character, "FromJson", (eski, veri, j) => {
   try {
     const o = JSON.parse(ham.ToString()), e = c.Ek;
     if (Array.isArray(o.y)) {
-      e.y = [tam(o.y[0], 0, 31) & 30, tam(o.y[1], 0, 4), ...[2, 3, 4, 5].map((i) => tam(o.y[i], 0, 1500))];
-      if (!(e.y[0] & (1 << e.y[1]))) e.y[1] = 0;
+      e.y = [tam(o.y[0], 0, 31), tam(o.y[1], 0, 4), ...[2, 3, 4, 5].map((i) => tam(o.y[i], 0, 1500))];
+      /* 0.9.1: baştan verilen tilki geri alınır, deneyimi saklı kalır. 1. bit "yeni düzen" demektir. */
+      if (!(e.y[0] & 1)) {
+        c.$tilkiGitti = !!(e.y[0] & 2);
+        e.y[0] = (e.y[0] & ~2) | 1;
+      }
+      if (!e.y[1] || !(e.y[0] & (1 << e.y[1]))) e.y[1] = 0;
     }
     if (typeof o.d === "string" || Array.isArray(o.d)) {
       const l = typeof o.d === "string" ? o.d.split(".").map((x) => parseInt(x || "0", 36)) : o.d;
@@ -110,8 +134,7 @@ yontem(E.Character, "ComputeStats", function (eski) {
 /* ---------- Dünya: giriş, dinlenme ---------- */
 yontem(E.World, "AddPlayer", function (eski, c) {
   const e = c.Ek;
-  const yeni = !e.y;
-  e.y ??= [2, 1, 0, 0, 0, 0];
+  e.y ??= [1, 0, 0, 0, 0, 0];
   e.d ??= DEFTER.map(() => 0);
   e.u ??= [0, 0, 0];
   c.$oyunda = true;
@@ -119,7 +142,7 @@ yontem(E.World, "AddPlayer", function (eski, c) {
   p.RefreshStats?.();
   p.Hp = p.MaxHp;
   p.Mp = p.MaxMp;
-  if (yeni) p.$tilki = this.Time + 4;
+  if (c.$tilkiGitti) p.$tilki = this.Time + 4;
   const dk = e.t ? Math.min(480, Math.floor((simdi() - e.t) / 60)) : 0;
   p.$yok = { dk, satis: [] };
   if (dk >= 10) {
@@ -138,7 +161,8 @@ yontem(E.World, "StepPlayer", function (eski, p) {
   if (this.Tick % 20) return;
   if (p.$tilki && this.Time > p.$tilki) {
     p.$tilki = 0;
-    this.Toast(p, "Bir Kor Tilkisi peşine takıldı! Menüden Yoldaşlar'a bak.", 1);
+    p.C.$tilkiGitti = false;
+    this.Toast(p, "Kor Tilkisi doğaya döndü. Tılsımını avda düşür!", 0);
   }
   if (p.$yok && this.Time > 1.5) {
     const y = p.$yok;
@@ -176,7 +200,7 @@ KOMUT.yol = function (p, k) {
 };
 KOMUT.yum = function (p) {
   const y = p.C.Ek.y;
-  if (!p.C.RemoveItem(YUMURTA, 1)) return this.Fail(p, "Yumurtan yok. Dünya Patronu'ndan, yarıklardan ya da pazardan bulabilirsin.");
+  if (!p.C.RemoveItem(YUMURTA, 1)) return this.Fail(p, "Yumurtan yok. Dünya Patronu'ndan, yarıklardan ya da balıktan çıkar.");
   const yok = [1, 2, 3, 4].filter((i) => !(y[0] & (1 << i)));
   const no = yok.length ? yok[this.rng.Int(0, yok.length - 1)] : this.rng.Int(1, 4);
   if (yok.length) {
@@ -186,6 +210,22 @@ KOMUT.yum = function (p) {
   p.RefreshStats();
   p.Touch();
   this.Emit(olay({ T: "yum", N: no, Flag: yok.length ? 1 : 0, X: p.Pos.X, Z: p.Pos.Z, OnlyFor: p.Id }));
+};
+/** N 1-4: tılsımla çağır. Zaten varsa tılsım yoldaşı besler. */
+KOMUT.tls = function (p, k) {
+  const y = p.C.Ek.y, no = k.N;
+  if (!YOLDASLAR[no]) return;
+  const var_ = !!(y[0] & (1 << no));
+  if (var_ && y[1 + no] >= 1500) return this.Fail(p, "Bu yoldaş en üst seviyede. Tılsımı tezgâhında satabilirsin.");
+  if (!p.C.RemoveItem(TILSIM[no], 1)) return this.Fail(p, `Tılsımın yok. ${TILSIM_YER[no]} düşer.`);
+  if (var_) y[1 + no] = Math.min(1500, y[1 + no] + 150);
+  else {
+    y[0] |= 1 << no;
+    y[1] = no;
+  }
+  p.RefreshStats();
+  p.Touch();
+  this.Emit(olay({ T: "yum", N: no, Flag: var_ ? 0 : 1, S: "tls", X: p.Pos.X, Z: p.Pos.Z, OnlyFor: p.Id }));
 };
 yontem(E.World, "GainXp", function (eski, p, n) {
   const y = secili(p.C);
@@ -400,6 +440,8 @@ yontem(E.World, "Step", function (eski) {
       }
 });
 
+/** Bir yoldaşın düştüğü türlerden toplam kaç av yapıldı (deftere göre). */
+const avSayisi = (veri, c, no) => DEFTER.reduce((t, id, i) => t + (tilsimHayvan(veri.Monster(id)) === no ? c.Ek.d?.[i] ?? 0 : 0), 0);
 /* Her avdan sonra: defter, yoldaş, altın, yarık */
 yontem(E.World, "RollLoot", function (eski, p, m) {
   eski(p, m);
@@ -418,6 +460,18 @@ yontem(E.World, "RollLoot", function (eski, p, m) {
       this.Emit(olay({ T: "dft", S: m.Def.Name, N: sonra, Flag: i % 3, OnlyFor: p.Id }));
     }
   }
+  const no = m.Sinama ? 0 : tilsimHayvan(m.Def);
+  if (no) {
+    const son = this.loot.a[this.loot.Count - 1];
+    if (son?.Owner === p.Id) {
+      let dustu = son.Items.a.some((s) => s.Def.Id === TILSIM[no]);
+      if (!dustu && !(c.Ek.y[0] & (1 << no)) && !c.CountOf(TILSIM[no]) && avSayisi(this.Data, c, no) % NASIP === 0) {
+        son.Items.Add(new E.ItemStack().$ctor(this.Data.Item(TILSIM[no]), 1, 0));
+        dustu = true;
+      }
+      if (dustu) this.Emit(olay({ T: "tls", N: no, X: son.Pos.X, Z: son.Pos.Z, OnlyFor: p.Id }));
+    }
+  }
   if (!m.Sinama && m.Def.Faction < 0 && c.Level >= 5 && !this.sinama && this.Time > (p.$yrkS ?? 60) && this.rng.Chance(0.05)) {
     p.$yrkS = this.Time + 300;
     p.$yrk = this.Time + 60;
@@ -425,7 +479,7 @@ yontem(E.World, "RollLoot", function (eski, p, m) {
     this.Emit(olay({ T: "yrk", N: p.$yrkKural, X: p.Pos.X, Z: p.Pos.Z, OnlyFor: p.Id }));
   }
 });
-sar(E.RoomHost, "Must", (eski, t) => eski(t) || ["yok", "yum", "dft", "yrk", "dev", "blk"].includes(t));
+sar(E.RoomHost, "Must", (eski, t) => eski(t) || ["yok", "yum", "tls", "dft", "yrk", "dev", "blk"].includes(t));
 
 /* ---------- Görünüm: yoldaş ---------- */
 const yoldasKur = (no, ust, f) => {
@@ -508,7 +562,7 @@ yontem(E.WorldRenderer, "End", function (eski) {
 });
 /* Giriş ekranında da kahramanın yanında otursun */
 window.eldoria.girisSahne = (s, o) => {
-  const no = s.kayit ? (s.kayit.Ek.y?.[1] ?? 1) : 1;
+  const no = s.kayit ? (s.kayit.Ek.y?.[1] ?? 0) : 1;
   s.yoldas = no ? yoldasKur(no, o.transform) : null;
   if (s.yoldas) s.k.push(s.yoldas);
 };
@@ -520,6 +574,20 @@ window.eldoria.girisKare = (s, o, dt, yer) => {
   k.v.transform.rotation = U.Quaternion.Euler(0, o.Data.Zone.Home(s.f).SpawnYaw + 180 + 14, 0);
   yoldasOyna(k, dt, false);
 };
+
+/* Çantada tılsıma ya da yumurtaya dokununca oradan da çağrılır */
+yontem(E.Panels, "Bag", function (eski) {
+  eski();
+  const s = this.bagSlot >= 0 && this.equipSlot < 0 ? this.s.Self.Bag[this.bagSlot] : null;
+  const no = s ? TILSIM.indexOf(s.Def.Id) : -1;
+  if (no < 1 && s?.Def.Id !== YUMURTA) return;
+  const var_ = no > 0 && (this.s.Self.Ek.y?.[0] ?? 0) & (1 << no);
+  this.foot.Add(Btn(no < 1 ? "Kır" : var_ ? "Besle" : "Çağır", "btn primary", () => {
+    this.bagSlot = -1;
+    if (no < 1) this.s.Request("yum", 0, 1, "");
+    else this.s.Request("tls", 0, no, "");
+  }));
+});
 
 /* ---------- Olaylar ---------- */
 const GUC_AD = ["can", "saldırı", "savunma"];
@@ -545,10 +613,15 @@ yontem(E.WorldRenderer, "Handle", function (eski, o) {
     case "yum": {
       const d = YOLDASLAR[o.N];
       this.fx.Column(this.fx.Ground(V(o.X, o.Z)), new U.Color(1, 0.8, 0.4));
-      h.Banner(d.ad, o.Flag ? "Yumurtadan çıktı! Artık yanında" : "Zaten vardı, çok şey öğrendi", 3);
+      h.Banner(d.ad, o.S === "tls" ? (o.Flag ? "Çağrına geldi! Artık yanında" : "Tılsımdan güç aldı") : o.Flag ? "Yumurtadan çıktı! Artık yanında" : "Zaten vardı, çok şey öğrendi", 3);
       this.sound.Play("levelup", 0.9, 0, 1.25);
       return;
     }
+    case "tls":
+      this.fx.Column(this.fx.Ground(V(o.X, o.Z)), new U.Color(0.75, 0.45, 1));
+      h.Banner(this.session.Data.Item(TILSIM[o.N]).Name + " düştü!", "Al ve çantandan çağır", 3.2);
+      this.sound.Play("levelup", 0.9, 0, 0.9);
+      return;
     case "dft":
       h.Banner(o.S, `Defterde ${o.N}. kademe: ${GUC_AD[o.Flag]} gücün arttı`, 2.4);
       this.sound.Play("quest", 0.8, 0, 1.2);
@@ -722,7 +795,7 @@ export const PENCERE = {
     const git = (k) => () => this.Go(k);
     const menu = (k) => () => (this.Close(), o.Menu(k));
     ekle("pazar", "Pazar", git("pazar"));
-    ekle("yoldas", "Yoldaşlar", git("yoldas"), c.CountOf(YUMURTA) > 0);
+    ekle("yoldas", "Yoldaşlar", git("yoldas"), c.CountOf(YUMURTA) > 0 || TILSIM.some((t, i) => t && c.CountOf(t) && !((c.Ek.y?.[0] ?? 0) & (1 << i))));
     ekle("pusula", "Rehber", git("rehber"));
     ekle("sohbet", "Sohbet", git("chat"));
     ekle("kupa", "Sıralama", git("siralama"));
@@ -742,20 +815,21 @@ export const PENCERE = {
     this.Satir("shield", b.acik ? "Köy baskını sürüyor!" : "Köy baskını", b.acik ? `${sn(b.kalan)} daha açık` : `${sn(b.kalan)} sonra`, Text("", "text"));
   },
   yoldas() {
-    const c = this.s.Self, y = c.Ek.y ?? [2, 1, 0, 0, 0, 0], n = c.CountOf(YUMURTA);
+    const c = this.s.Self, y = c.Ek.y ?? [1, 0, 0, 0, 0, 0], n = c.CountOf(YUMURTA);
     this.title.text = "Yoldaşlar";
     this.note.text = n ? n + " yumurta" : "";
-    this.body.Add(Text("Seçtiğin yoldaş yanında gezer, avlandıkça seviye atlar ve güç verir.", "text muted"));
+    this.body.Add(Text("Yoldaşlar tılsım olarak düşer. Seçtiğin yanında gezer, avlandıkça seviye atlar ve güç verir.", "text muted"));
     YOLDASLAR.forEach((d, i) => {
       if (!d) return;
       const var_ = y[0] & (1 << i), xp = y[1 + i], sv = yoldasSv(xp), guc = yoldasGuc(d, sv).toLocaleString("tr-TR");
       const yanda = y[1] === i;
+      const tls = c.CountOf(TILSIM[i]), cagir = () => this.s.Request("tls", 0, i, "");
       const taban = 15 * (sv - 1) * sv, ust = 15 * sv * (sv + 1);
-      const dugme = var_ ? Btn(yanda ? "Eve gönder" : "Yanına al", "btn small" + (yanda ? "" : " primary"), () => this.s.Request("yol", 0, i, "")) : Text("Yumurtadan çıkar", "text muted");
-      const satir = Box("item-row yoldas-satir" + (yanda ? " secili" : "") + (var_ ? "" : " yok"), [Icon(d.ikon, "yoldas-ikon"), Box("item-row-body", [Text(d.ad + (var_ ? ` · Sv ${sv}` : ""), "item-row-title"), Text(d.yazi(guc), "item-row-sub"), Text(var_ ? (sv >= 10 ? "En üst seviyede" : `Sonraki seviye ${xp - taban}/${ust - taban}`) : d.soz, "item-row-sub")]), dugme]);
+      const dugme = var_ ? Btn(yanda ? "Eve gönder" : "Yanına al", "btn small" + (yanda ? "" : " primary"), () => this.s.Request("yol", 0, i, "")) : tls ? Btn("Çağır", "btn small primary", cagir) : Text("Sende yok", "text muted");
+      const satir = Box("item-row yoldas-satir" + (yanda ? " secili" : "") + (var_ ? "" : " yok"), [Icon(d.ikon, "yoldas-ikon"), Box("item-row-body", [Text(d.ad + (var_ ? ` · Sv ${sv}` : ""), "item-row-title"), Text(d.yazi(guc), "item-row-sub"), Text(var_ ? (sv >= 10 ? "En üst seviyede" : `Sonraki seviye ${xp - taban}/${ust - taban}`) : tls ? "Tılsımı çantanda!" : `${TILSIM_YER[i]} düşer · en geç ${NASIP - (avSayisi(this.s.Data, c, i) % NASIP)} avda`, "item-row-sub")]), var_ && tls && xp < 1500 ? Box("yoldas-dugme", [dugme, Btn(`Besle (${tls})`, "btn small", cagir)]) : dugme]);
       this.body.Add(satir);
     });
-    this.body.Add(Text("Yumurta: Dünya Patronu, yarıklar, balık tutma ve pazar.", "text muted"));
+    this.body.Add(Text("Yoldaş Yumurtası da sende olmayan birini verir: Dünya Patronu, yarıklar, diyar patronları ve balık.", "text muted"));
     const b = Btn(n ? "Yumurtayı kır" : "Yumurtan yok", "btn primary", () => this.s.Request("yum", 0, 1, ""));
     b.SetEnabled(n > 0);
     this.foot.Add(Btn("Menü", "btn", () => this.Go("menu")));
@@ -820,6 +894,9 @@ export const PENCERE = {
     const daha = c.Bag.some((s) => s?.Def.IsEquipment && c.EquipProblem(s) == null && (!c.Equip[s.Def.Type] || c.Equip[s.Def.Type].Power < s.Power));
     if (daha) oneri.push(["bag", "Çantanda daha iyisi var", "En iyisini kuşan", "Kuşan", () => this.s.Request("eniyi", 0, 0, "")]);
     if (c.CountOf(YUMURTA)) oneri.push(["yumurta", "Yumurtan çatlamak üzere", "Kır ve yeni yoldaşınla tanış", "Aç", () => this.Go("yoldas")]);
+    const tls = TILSIM.findIndex((t, i) => t && c.CountOf(t) && !((c.Ek.y?.[0] ?? 0) & (1 << i)));
+    if (tls > 0) oneri.push([YOLDASLAR[tls].ikon, `${veri.Item(TILSIM[tls]).Name} sende`, `${YOLDASLAR[tls].ad} çağrılmayı bekliyor`, "Çağır", () => this.Go("yoldas")]);
+    else if (!((c.Ek.y?.[0] ?? 0) & 30)) oneri.push(["tilki", "İlk yoldaşını düşür", "Domuz ve goblinlerden Tilki Tılsımı çıkar", "Bak", () => this.Go("yoldas")]);
     const guclen = c.Equip.find((s) => s?.Def.IsEquipment && s.Plus < 9 && c.CountOf(E.World.UpgradeMaterial(s.Def)) >= E.World.UpgradeMaterials(s) && c.Gold >= E.World.UpgradeCost(s) && c.CountOf(TOZ) >= Math.max(0, s.Plus - 4));
     if (guclen) oneri.push(["ors", `${guclen.Title} güçlenmeye hazır`, "Demirciye uğra, malzemen tamam", "Git", () => (this.Close(), o.WalkTo(veri.Zone.Npcs.a.find((n) => n.NpcId === "smith_" + c.Faction.Id).Pos, null))]);
     const d = patronZaman();
@@ -857,7 +934,7 @@ export const PENCERE = {
       if (!esya.length) sonuc.Add(Text("Böyle bir eşya bulamadım.", "text muted"));
       for (const i of esya) {
         const l = [...new Set((kaynak.get(i.Id) ?? []).map((m) => m.Name))].slice(0, 4);
-        const ek = { [YUMURTA]: "Dünya Patronu, yarık, balık, pazar", [EFSUN]: "Gök taşı, köy baskını, yarık", [TOZ]: "Kadim Sınama, buyruklar, patronlar", [GUVEC]: "Üç balıktan pişir, pazar" }[i.Id] ?? (BALIKLAR.includes(i.Id) ? "Göllerde balık tut" : i.Honor ? "Savaş Beyi'nden şerefle" : "");
+        const ek = { [YUMURTA]: "Dünya Patronu, yarık, balık", [EFSUN]: "Gök taşı, köy baskını, yarık", [TOZ]: "Kadim Sınama, buyruklar, patronlar", [GUVEC]: "Üç balıktan pişir, pazar" }[i.Id] ?? (BALIKLAR.includes(i.Id) ? "Göllerde balık tut" : i.Honor ? "Savaş Beyi'nden şerefle" : "");
         sonuc.Add(this.Row(i, i.Name + (i.IsEquipment ? " · Sv " + i.Level : ""), [l.join(", "), ek].filter(Boolean).join(" · ") || "Tüccar ve pazar", Text("", "text")));
       }
     };

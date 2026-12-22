@@ -2,7 +2,7 @@
 // Diyarlar aynı dünyanın uzak köşelerinde durur; geçitten ya da Harita penceresinden gidilir.
 import { yontem, sar, V, olay, Box, Text, Btn, Icon, Show, KOMUT, oyun, tam } from "./yenilikler.js";
 import { yerlestir } from "./sehir.js";
-import { DEFTER, PATRONLAR, YUMURTA } from "./yasam.js";
+import { DEFTER, PATRONLAR, YUMURTA, tilsimEkle } from "./yasam.js";
 const { U, E, R, assets } = window.eldoria;
 const T = R.THREE;
 const W = E.World.prototype;
@@ -128,7 +128,7 @@ window.eldoria.hazirla = (metin) => {
         ];
     const b = boss ? a : { ...yakin(lv), ...{ hp: (yakin(lv).hp + a.hp * Math.pow(yakin(lv).level / a.level, 1.6)) / 2, atk: (yakin(lv).atk + a.atk * Math.pow(yakin(lv).level / a.level, 0.95)) / 2 } };
     const p = lv / b.level;
-    yeni.push({ ...a, id, name, level: lv, model, scale, tint, ...(title ? { title } : {}), hp: Math.round(b.hp * Math.pow(p, 1.5)), atk: Math.round(b.atk * Math.pow(p, 0.9)), def: Math.round(b.def * Math.pow(p, 0.8)), xp: Math.round(b.xp * Math.pow(p, 1.25) * (boss ? 0.55 : 1)), gold: b.gold.map((g) => Math.round(g * p * (boss ? 0.6 : 1))), respawn: boss ? 240 : 16, boss: !!boss, drops, radius: boss ? Math.max(a.radius ?? 0.8, model === "dragon" ? 2.4 : 1.1) : (a.radius ?? 0.5) * Math.min(1.3, scale / (a.scale || 1)) });
+    yeni.push(tilsimEkle({ ...a, id, name, level: lv, model, scale, tint, ...(title ? { title } : {}), hp: Math.round(b.hp * Math.pow(p, 1.5)), atk: Math.round(b.atk * Math.pow(p, 0.9)), def: Math.round(b.def * Math.pow(p, 0.8)), xp: Math.round(b.xp * Math.pow(p, 1.25) * (boss ? 0.55 : 1)), gold: b.gold.map((g) => Math.round(g * p * (boss ? 0.6 : 1))), respawn: boss ? 240 : 16, boss: !!boss, drops, radius: boss ? Math.max(a.radius ?? 0.8, model === "dragon" ? 2.4 : 1.1) : (a.radius ?? 0.5) * Math.min(1.3, scale / (a.scale || 1)) }));
   };
   for (const d of DIYARLAR) {
     for (const m of d.canavar) tasi(m, false);

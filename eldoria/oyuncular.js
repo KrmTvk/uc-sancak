@@ -197,12 +197,12 @@ yontem(E.WorldRenderer, "End", function (eski) {
 const sec = (l) => l[Math.floor(Math.random() * l.length)];
 const sirala = (x) => x;
 const YER = ["Altın Bozkır", "Zümrüt Bataklık", "Kızıl Çöl", "Kor Derinlik", "Yanık Tarla", "Kül Koruluğu", "Donmuş Ova", "Ağ Ormanı", "Fener Bataklığı", "Köz Kampı", "Buzul Dili", "Eski Mezarlar"];
-const ESYA = ["+7 Ejder Kıran", "+5 Şövalye Zırhı", "2 efsunlu yüzük", "Yoldaş Yumurtası", "10 Kara Cevher", "+6 asa", "Ejder Miğferi"];
+const ESYA = ["+7 Ejder Kıran", "+5 Şövalye Zırhı", "2 efsunlu yüzük", "Kurt Tılsımı", "10 Kara Cevher", "+6 asa", "Ejder Miğferi"];
 /* Tek satır ya da soru cevap; her biri bir işlev, o anki dünyaya göre konuşur. */
 const KONU = [
   () => [`Pazara ${sec(ESYA)} koydum, bakan var mı?`],
   () => [`${sec(YER)} için grup arıyorum`, sec(["Geliyorum", "Beş dakikaya oradayım", "Ben de katılayım"])],
-  () => ["Yumurtadan ejder yavrusu çıktı!", sec(["Tebrikler, ben hâlâ baykuştayım", "Şanslısın", "Uğurlu olsun"])],
+  () => ["Golemden Ejder Tılsımı düştü!", sec(["Tebrikler, ben hâlâ baykuştayım", "Şanslısın", "Uğurlu olsun"])],
   () => ["Örste +10'u tutturdum sonunda", sec(["Kaçıncı denemede?", "Helal olsun", "Benimki iki kere geri düştü"])],
   () => ["Balık tutmak bayağı dinlendirici", sec(["Ay Balığı yakaladın mı?", "Göl kenarı en sevdiğim yer"])],
   () => ["Takla atmadan patrona girmeyin, yere kırmızı çıkınca kaçın"],
@@ -235,7 +235,11 @@ const CEVAP = [
   [/yapay|robot|bot (mu|mı|mus)|botsun|gerçek (mi|kişi|oyuncu|insan)|insan mı/, () => ["Ben yapay zekâyım. Buradaki öteki oyuncular da öyle, tek gerçek oyuncu sensin", "Doğru, bizi oyun yönetiyor. Ama sohbeti seviyoruz"]],
   [/\b(slm|selam|merhaba|sa|hey|mrb|günaydın|iyi akşamlar)\b/, (b) => [`Selam ${b}!`, sec(["Hoş geldin", "Merhaba, iyi oyunlar", "Aleyküm selam"])]],
   [/nasılsın|naber|ne haber|napıyorsun|nasıl gidiyor/, () => [sec(["İyiyim, defteri dolduruyorum. Sen?", "Avdan döndüm şimdi, sen nasılsın?", "Örsle kavga ediyorum yine"])]],
-  [/yumurta|yoldaş|tilki|baykuş|ejder yavru/, () => ["Yumurta Dünya Patronu'ndan ve yarıklardan düşüyor. Bazen Yaman'ın tezgâhında da oluyor", "Balık tutarken bile çıkabiliyor"]],
+  [/tilki/, () => ["Tilki Tılsımı domuz ve goblinlerden düşüyor. Bana altmışıncı avda çıktı", "Altın kasacaksan ilk onu düşür"]],
+  [/baykuş/, () => ["Baykuş Tılsımı örümcek ve iskeletlerden düşüyor", "Seviye atlarken baykuş şart"]],
+  [/kurt yavru|kurt tılsım/, () => ["Kurtlardan düşüyor, Bozkır'daki Sarı Kurtlar iyi yer"]],
+  [/ejder yavru|ejder tılsım/, () => ["Golemlerden düşüyor ama asıl şans ejderlerde: Vorath, Kızgan, Aybars"]],
+  [/yumurta|yoldaş|\bpet|tılsım/, () => ["Yoldaşlar tılsım olarak düşüyor: domuz ve goblinden tilki, kurttan kurt yavrusu, örümcek ve iskeletten baykuş, golemden ejder", "Yumurta da Dünya Patronu'ndan, yarıklardan, bazen balıktan çıkıyor"]],
   [/patron|boss|dev\b|dünya patron/, () => [patronZaman().acik ? `${patronZaman().kim[1]} şu an meydanda, Buyruklar'dan katıl` : `${patronZaman().kim[1]} ${sureYaz(patronZaman().kalan)} sonra iner. 8. seviye gerekiyor`]],
   [/baskın/, () => [baskinZaman().acik ? "Baskın sürüyor, Buyruklar'dan savunmaya katıl" : `Sıradaki baskın ${sureYaz(baskinZaman().kalan)} sonra`]],
   [/balık|olta|göl/, () => ["Menüden Balık'ı aç, \"Göle git\" seni götürür. Şamandıra batınca dokun, ibreyi ortada durdur"]],

@@ -148,7 +148,7 @@ export const HABERLER = [
   ["kupa", "Oyuncu sıralaması", "Altmış yapay zekâ oyuncuyla güç, seviye ve avda yarış."],
   ["person", "Kadın ya da erkek", "Altı sınıfın hepsinde seç; sonradan Karakter penceresinden değişir."],
   ["pazar", "Pazar kuruldu", "Altı tezgâhtan al, kendi tezgâhını aç; sen yokken de satar."],
-  ["yoldas", "Yoldaşlar", "Tilki, baykuş, kurt yavrusu ve ejder yavrusu yanında gezer, güç verir."],
+  ["yoldas", "Yoldaşlar avda düşer", "Tilki, baykuş, kurt ve ejder yavrusunun tılsımını düşür; yanında gezer, güç verir."],
   ["takla", "Takla", "Kırmızı işaret görünce düğmeye bas, darbeden kaç."],
   ["balik", "Balık tutma", "Göllerdeki iskelelerde olta at, tuttuğunu sat ya da pişir."],
   ["yarik", "Yarıklar ve Dünya Patronu", "Avlanırken yarık açılabilir; yarım saatte bir dev bir patron iner."],

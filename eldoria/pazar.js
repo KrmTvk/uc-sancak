@@ -2,7 +2,7 @@
 // Tek kişilik dünyada satıcılar ve alıcılar yapay zekâdır; oyun bunu açıkça söyler.
 import { yontem, sar, V, olay, Box, Text, Btn, Icon, KOMUT, TOZ, oyun, tam } from "./yenilikler.js";
 import { TEZGAHLAR, tezgahYeri } from "./sehir.js";
-import { PENCERE, YUMURTA, GUVEC, BALIKLAR, simdi, sureYaz } from "./yasam.js";
+import { PENCERE, GUVEC, BALIKLAR, simdi, sureYaz } from "./yasam.js";
 const { U, E } = window.eldoria;
 const W = E.World.prototype;
 const EFSUN = "efsun_tasi";
@@ -59,7 +59,6 @@ export function mallar(veri, c, no) {
     koy(m, 10, 0, null, r.Range(0.85, 1.1));
     if (L >= 7) koy(TOZ, 2);
     if (L >= 6) koy(EFSUN, 2);
-    if (r.Chance(0.6)) koy(YUMURTA, 1, 0, null, r.Range(1, 1.5));
   } else {
     koy(BALIKLAR[0], 3);
     koy(BALIKLAR[1], 1);
