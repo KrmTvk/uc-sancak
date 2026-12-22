@@ -536,7 +536,7 @@ const gecitler = () => (S.gecit ??= [...[0, 1, 2].map((f) => yerlestir(f, 0, -12
 yontem(E.Hud, "Refresh", function (eski, s, ...a) {
   eski(s, ...a);
   const p = s.SelfPos, ic = gecitler().some(([x, z]) => Math.hypot(p.X - x, p.Z - z) < 1.5);
-  if (ic && !this.$gecitte && !oyun().Panels.Open && !s.Latest.Dead) {
+  if (ic && !this.$gecitte && !window.eldoria.havada?.(s) && !oyun().Panels.Open && !s.Latest.Dead) {
     oyun().StopRoute();
     oyun().Panels.OpenMap();
   }

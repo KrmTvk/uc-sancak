@@ -533,7 +533,9 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   const kosar = k.hiz > 0.5;
   const yon = kosar ? (Math.atan2(dx, dz) * 180) / Math.PI : ben.transform.eulerAngles.y;
   k.yaw += U.Mathf.DeltaAngle(k.yaw, yon) * (1 - Math.exp(-(kosar ? 9 : 2.5) * dt));
-  const y = s.Data.Zone.Height(k.poz.x, k.poz.z) + (k.d.ucar ? k.d.ucar + Math.sin(U.Time.time * 2.6) * 0.12 : 0);
+  const ucan = this.$benUcan;
+  if (k.sakli !== (ucan ? !k.d.ucar : false)) k.v.gameObject.SetActive(!(k.sakli = ucan ? !k.d.ucar : false));
+  const y = (ucan ? ucan.y : s.Data.Zone.Height(k.poz.x, k.poz.z)) + (k.d.ucar ? k.d.ucar + Math.sin(U.Time.time * 2.6) * 0.12 : 0);
   k.v.transform.position = new U.Vector3(k.poz.x, y, k.poz.z);
   k.v.transform.rotation = U.Quaternion.Euler(k.d.ucar && kosar ? 12 : 0, k.yaw, 0);
   yoldasOyna(k, dt, kosar);
@@ -691,7 +693,7 @@ yontem(E.Hud, "Refresh", function (eski, s, ...a) {
   if (this.$tkY !== y) cd.style.height = (this.$tkY = y) + "%";
   const ben = s.Latest.Entities.a.find((x) => x.Id === s.Latest.SelfId);
   takla.EnableInClassList("locked", !!(ben && ben.Flags & 4096));
-  const gol = !s.Latest.Dead && !this.$balik && !this.$sinama && golYakin(s.Data.Zone, s.SelfPos);
+  const gol = !s.Latest.Dead && !window.eldoria.havada?.(s) && !this.$balik && !this.$sinama && golYakin(s.Data.Zone, s.SelfPos);
   Show(olta, !!gol && !oyun().interactKind);
   const r = this.$yarik, acik = !!r && n < r.bitis && !s.Latest.Dead && !this.$sinama;
   Show(yarik, acik);
@@ -806,6 +808,7 @@ export const PENCERE = {
     ekle("person", "Karakter", git("char"));
     ekle("scroll", "Görevler", git("quest"));
     ekle("map", "Harita", git("map"));
+    ekle("binek", "Binekler", git("binek"), [1, 2, 3, 4].some((i) => c.CountOf(["kuzgun_tuyu", "kartal_tuyu", "anka_tuyu", "ejder_pulu"][i - 1]) && !((c.Ek.n?.[0] ?? 1) & (1 << i))));
     ekle("guild", "Lonca", menu("lonca"));
     ekle("gear", "Ayarlar", git("settings"));
     this.body.Add(izgara);

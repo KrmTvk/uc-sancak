@@ -407,7 +407,7 @@ const hiz = Object.getOwnPropertyDescriptor(E.Player.prototype, "Speed").get;
 Object.defineProperty(E.Player.prototype, "Speed", {
   configurable: true,
   get() {
-    return hiz.call(this) * (this.Binek ? AYAR.binekHiz : 1);
+    return hiz.call(this) * (this.Binek ? this.$bhiz || AYAR.binekHiz : 1);
   },
 });
 yontem(E.World, "StepPlayer", function (eski, p) {
@@ -691,13 +691,13 @@ sar(E.RoomHost, "Must", (eski, t) => eski(t) || t === "ust");
 /* ---------- Görünüm: binek ---------- */
 const OTURUS = { thighL: [2.05, 0, -0.62], thighR: [2.05, 0, 0.62], shinL: [1.15, 0, 0], shinR: [1.15, 0, 0] };
 const kemikler = (v) => (v.$kemik ??= Object.keys(OTURUS).map((ad) => [v.gameObject.$o.getObjectByName(ad), OTURUS[ad]]).filter(([k]) => k));
-const otur = (v) => {
+export const otur = (v) => {
   for (const [k, [x, y, z]] of kemikler(v)) {
     k.userData.ayakta ??= k.quaternion.clone();
     k.rotation.set(x, y, z);
   }
 };
-const kalk = (v) => {
+export const kalk = (v) => {
   for (const [k] of kemikler(v))
     if (k.userData.ayakta) {
       k.quaternion.copy(k.userData.ayakta);
@@ -717,12 +717,12 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   const kurtlar = (this.$kurtlar ??= new Map());
   for (const [id, k] of kurtlar) {
     const v = this.Find(id);
-    if (v) v.$binekte = k.acik;
+    if (v) v.$binekte = k.acik || !!v.$ucta;
   }
   eski(dt);
   const gorulen = new Set();
   for (const g of this.Views.a) {
-    if (g.Snap.Kind !== 0 || !(g.Snap.Flags & BINEK)) continue;
+    if (g.Snap.Kind !== 0 || !(g.Snap.Flags & BINEK) || this.session.$binekler?.get(g.Snap.Id)) continue;
     const v = this.Find(g.Snap.Id);
     if (!v) continue;
     gorulen.add(g.Snap.Id);
@@ -1026,4 +1026,4 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "0.9.1";
+U.Application.version = "1.0.0";

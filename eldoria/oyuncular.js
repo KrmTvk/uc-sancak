@@ -18,13 +18,13 @@ const kar = (n) => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 let KADRO = null;
-const kadro = (veri) =>
+export const kadro = (veri) =>
   (KADRO ??= AD.map((x, i) => {
     const s = veri.Classes.a[Math.floor(kar(i * 7 + 3) * 6)];
     return { no: i, ad: x.slice(0, -2), kadin: x.endsWith("k"), sinif: s, f: Math.floor(kar(i * 13 + 5) * 3), lonca: LONCA[Math.floor(kar(i * 17 + 1) * LONCA.length)], bas: 31 * Math.pow(1 - i / 62, 1.35) + 2.5 + kar(i * 29) * 1.6, hiz: 0.25 + kar(i * 31 + 9) * 0.55, kalite: 0.35 + kar(i * 37 + 2) * 0.6 };
   }));
 /** Bugünkü hâli: her gün biraz ilerler, gün içinde de kıpırdar. */
-const hal = (o) => {
+export const hal = (o) => {
   const g = Math.max(0, (simdi() - DEVIR) / 86400);
   const p = Math.min(56, o.bas + o.hiz * Math.pow(g, 0.8) + 0.12 * Math.sin(g * 9 + o.no));
   const sv = Math.max(2, Math.min(20, Math.floor(p)));
@@ -212,6 +212,9 @@ const KONU = [
   () => ["Efsun Taşı en çok nereden düşüyor?", "Gök taşı ve Dünya Patronu. Köy baskını da veriyor"],
   () => ["Şaman mı büyücü mü daha rahat?", "Şaman kendini iyileştiriyor, tek başına oynayana iyi gelir", "Büyücü daha hızlı temizliyor ama kırılgan"],
   () => ["Güveç yemeden sınamaya girmem"],
+  () => ["Kartalla surların üstünden geçtim, manzara müthiş", sec(["Ben hâlâ kurda biniyorum", "Tüyünü nereden düşürdün?", "Gördüm seni yukarıda!"])],
+  () => ["Ejder Pulu düşmedi hâlâ, Göksel Harabeler'deyim", sec(["Üç yüz avda kesin veriyor, sabret", "Aybars'ı dene, şansı yüksek"])],
+  () => ["Anka mı ejder mi?", "Ejder daha hızlı ama ankanın kuyruğu bir başka"],
   () => ["Göksel Harabeler'e çıkan var mı? Aybars çok sert vuruyor", sec(["Takla atmadan olmuyor", "+9 zırhla ancak dayandım", "Manzarası için bile gidilir"])],
   () => ["Toynak Han'ı ilk denemede yıktım", "Bozkır'ın en sevdiğim yanı başak tarlaları"],
   () => ["Kızgan'dan Ejder Kıran düştü!", sec(["Vay be", "Satılık mı?", "Hayırlı olsun"])],
@@ -235,6 +238,7 @@ const CEVAP = [
   [/yapay|robot|bot (mu|mı|mus)|botsun|gerçek (mi|kişi|oyuncu|insan)|insan mı/, () => ["Ben yapay zekâyım. Buradaki öteki oyuncular da öyle, tek gerçek oyuncu sensin", "Doğru, bizi oyun yönetiyor. Ama sohbeti seviyoruz"]],
   [/\b(slm|selam|merhaba|sa|hey|mrb|günaydın|iyi akşamlar)\b/, (b) => [`Selam ${b}!`, sec(["Hoş geldin", "Merhaba, iyi oyunlar", "Aleyküm selam"])]],
   [/nasılsın|naber|ne haber|napıyorsun|nasıl gidiyor/, () => [sec(["İyiyim, defteri dolduruyorum. Sen?", "Avdan döndüm şimdi, sen nasılsın?", "Örsle kavga ediyorum yine"])]],
+  [/uçan|binek|kartal|kuzgun|anka|ejderha|tüy|pul\b/, () => ["Kuzgun Bozkır'dan, kartal Bataklık'tan, anka Çöl'den, ejderha Göksel Harabeler'den düşüyor", "Menüde Binekler'e bak, günde bir deneme uçuşu bedava"]],
   [/tilki/, () => ["Tilki Tılsımı domuz ve goblinlerden düşüyor. Bana altmışıncı avda çıktı", "Altın kasacaksan ilk onu düşür"]],
   [/baykuş/, () => ["Baykuş Tılsımı örümcek ve iskeletlerden düşüyor", "Seviye atlarken baykuş şart"]],
   [/kurt yavru|kurt tılsım/, () => ["Kurtlardan düşüyor, Bozkır'daki Sarı Kurtlar iyi yer"]],

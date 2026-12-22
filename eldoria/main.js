@@ -14,6 +14,7 @@ import "./yasam.js";
 import "./pazar.js";
 import "./diyar.js";
 import "./oyuncular.js";
+import "./ucan.js";
 import "./giris.js";
 import "./klavye.js";
 import "./web.js";
