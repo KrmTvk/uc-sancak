@@ -369,8 +369,7 @@ func create_screen() -> void:
 	var go := btn("Oyuna Başla", func():
 		var nm := c_name.strip_edges()
 		if nm.length() < 2:
-			h.toast("Ad en az 2 harf olmalı", Color(1, .5, .4))
-			return
+			nm = NAMES[c_race][randi() % NAMES[c_race].size()]
 		h.g.delete_save()
 		h.g.new_char(c_race, c_cls, nm)
 		h.g.save_game(), 19, 0, 54)
