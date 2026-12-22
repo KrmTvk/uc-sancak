@@ -137,7 +137,7 @@ assets.material = (ad) => {
 };
 /** Dünya kurulunca kale, ev, ağaç gibi sabit parçaların malzemesini de işler. */
 export function dunyaPuruz() {
-  const paletler = new Set(["fire", "ice", "shadow", "neutral"].map((s) => R.texture("Textures/palette_" + s)));
+  const paletler = new Set(["fire", "ice", "shadow", "neutral"].map((s) => R.texture("Textures/palette_" + s, { flip: false, nearest: true })));
   R.scene.traverse((o) => {
     for (const m of [o.material].flat()) if (m?.isMeshLambertMaterial && paletler.has(m.map)) puruz(m);
   });

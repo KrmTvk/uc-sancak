@@ -1026,8 +1026,4 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "0.7.0";
-yontem(E.FrontScreens, "Start", function (eski) {
-  eski();
-  this.body.Add(Text("Yeni: gerçekçi karakterler, gök taşları, efsun, Kadim Örs, köy baskını ve kanatlar.", "text muted yeni"));
-});
+U.Application.version = "0.8.0";
