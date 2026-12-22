@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128"><defs><radialGradient id="fu" cx=".5" cy=".38" r=".65"><stop offset="0" stop-color="#f6c07c"/><stop offset="1" stop-color="#b0662a"/></radialGradient></defs>
+<path d="M11 28 L13 5 L29 18 Z" fill="#a85e24" stroke="#341a06" stroke-width="3" stroke-linejoin="round"/>
+<path d="M53 28 L51 5 L35 18 Z" fill="#a85e24" stroke="#341a06" stroke-width="3" stroke-linejoin="round"/>
+<path d="M16 22 L17 12 L24 18 Z" fill="#ffb3a0"/>
+<path d="M48 22 L47 12 L40 18 Z" fill="#ffb3a0"/>
+<path d="M32 14 C46 14 55 24 55 35 C55 45 47 51 41 55 L32 59 L23 55 C17 51 9 45 9 35 C9 24 18 14 32 14 Z" fill="url(#fu)" stroke="#341a06" stroke-width="3" stroke-linejoin="round"/>
+<path d="M21 41 C21 34 43 34 43 41 C43 49 37 55 32 56 C27 55 21 49 21 41 Z" fill="#fdf3e0" stroke="#341a06" stroke-width="2"/>
+<ellipse cx="22.5" cy="31" rx="3.8" ry="4.4" fill="#1c1208"/>
+<ellipse cx="41.5" cy="31" rx="3.8" ry="4.4" fill="#1c1208"/>
+<circle cx="24" cy="29.4" r="1.5" fill="#ffffff"/>
+<circle cx="43" cy="29.4" r="1.5" fill="#ffffff"/>
+<path d="M28 40.5 Q32 38.3 36 40.5 Q34.5 44.6 32 45 Q29.5 44.6 28 40.5 Z" fill="#1c1208"/>
+<path d="M32 45 V48 M32 48 Q29 50.4 26.6 48.6 M32 48 Q35 50.4 37.4 48.6" stroke="#341a06" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<path d="M17 22 Q22 17 28 17" stroke="#ffe0b0" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/></svg>
