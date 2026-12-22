@@ -1,0 +1,36 @@
+{
+ "name": "ELDORIA: Üç Krallığın Mirası",
+ "short_name": "ELDORIA",
+ "description": "Üç krallıklı, dokunarak oynanan 3 boyutlu rol yapma oyunu.",
+ "lang": "tr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#0b0a12",
+ "theme_color": "#0b0a12",
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
