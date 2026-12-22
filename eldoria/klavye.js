@@ -45,13 +45,13 @@ function bak() {
   }
   // Klavye kapanırken ölçü bir süre küçük kalır; eski boya dönünce bırak.
   bitis ||= performance.now();
-  if (innerHeight >= globalThis.$ekran.h - 40 || performance.now() - bitis > 1200) birak();
+  if (innerHeight >= globalThis.$ekran.h - 110 || performance.now() - bitis > 1200) birak();
 }
 
 document.addEventListener("focusin", (o) => {
   if (!yazi(o.target)) return;
   bitis = 0;
-  globalThis.$ekran ??= { w: innerWidth, h: innerHeight };
+  globalThis.$ekran ??= { w: innerWidth, h: globalThis.$boy ?? innerHeight };
   bekci ||= setInterval(bak, 150);
 });
 document.addEventListener("focusout", () => {
