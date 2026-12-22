@@ -7,7 +7,7 @@ const { U, E } = window.eldoria;
 const bit = (n) => { let t = 0; for (n >>>= 0; n; n &= n - 1) t++; return t; };
 const patron = (c) => DEFTER.reduce((t, id, i) => t + (PATRONLAR.has(id) ? c.Ek.d?.[i] ?? 0 : 0), 0);
 const arti = (c) => Math.max(0, ...[...c.Equip, ...c.Bag].map((s) => (s?.Def.IsEquipment ? s.Plus : 0)));
-const altinMadalya = (c) => [0, 1, 2].filter((i) => ((c.Ek.q?.[5] ?? 0) >> (i * 2) & 3) === 3).length;
+const av = (c) => (c.Ek.q?.length === 4 ? c.Ek.q[0] : 0);
 /* [ad, ne istenir, simge, ölçü, hedef, altın, toz, unvan] — sıra kayıtta kullanılır, sonuna eklenir */
 export const BASARIM = [
   ["İlk Kan", "50 yaratık yen", "fang", (c) => c.Kills, 50, 100, 0],
@@ -34,8 +34,8 @@ export const BASARIM = [
   ["Meydan Okuyan", "Arenada 10 maç kazan", "arena", (c) => c.Ek.a?.[1] ?? 0, 10, 600, 4, "Meydan Okuyan"],
   ["Altın Kılıç", "Arenada 1.300 puana ulaş", "arena", (c) => c.Ek.a?.[7] ?? 0, 1300, 1200, 6, "Altın Kılıç"],
   ["Arena Efsanesi", "Arenada 1.800 puana ulaş", "arena", (c) => c.Ek.a?.[7] ?? 0, 1800, 4000, 12, "Arena Efsanesi"],
-  ["İlk Halka", "Bir gök yarışını bitir", "yaris", (c) => [0, 1, 2].filter((i) => c.Ek.q?.[i]).length, 1, 300, 2],
-  ["Rüzgârın Çocuğu", "Üç yarışta da altın madalya al", "yaris", altinMadalya, 3, 3000, 10, "Rüzgârın Çocuğu"],
+  ["Fırtınayı Aşan", "Gök Avı'nı bir kez bitir", "gokavi", av, 1, 500, 4],
+  ["Göklerin Hâkimi", "Gök Avı'nı 20 kez bitir", "gokavi", av, 20, 3000, 10, "Göklerin Hâkimi"],
   ["Meraklı", "Defterde 20 tür tanı", "defter", (c) => (c.Ek.d ?? []).filter(Boolean).length, 20, 500, 3, "Gezgin"],
   ["Sancaktar", "Loncanı 5. seviyeye çıkar", "guild", (c) => c.Ek.l?.v ?? 0, 5, 1000, 5, "Sancaktar"],
 ];

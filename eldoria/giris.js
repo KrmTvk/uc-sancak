@@ -145,7 +145,7 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 export const HABERLER = [
   ["scroll", "Yitik Sancak", "Beş diyarda yirmi görevlik yeni hikâye. Kamptaki anlatıcıyla konuşarak başla."],
   ["arena", "Arena", "Yapay zekâ oyuncularla bire bir dövüş, Bronz'dan Efsane'ye yüksel."],
-  ["yaris", "Gök Yarışı", "Uçan binekle halkalardan geç. Bineğin yoksa kartal ödünç."],
+  ["gokavi", "Gök Avı", "Fırtınanın içinde binek sırtında hava savaşı. Sonunda savaş ejderi Boran."],
   ["basarim", "Başarımlar ve unvanlar", "28 hedef, 19 unvan. Seçtiğin unvan adının altında görünür."],
   ["ay", "Gece, gündüz ve hava", "Güneş batar, yıldızlar çıkar; yağmur, kar ve kum fırtınası gelir."],
   ["ejder", "Uçan binekler", "Kuzgun, kartal, anka kuşu ve ejderha. Diyarlarda düşür; her gün birini ücretsiz dene."],

@@ -1,5 +1,5 @@
 // ELDORIA 1.1.0 Arena: yapay zekâ oyuncularla bire bir maç. Puan kazandıkça ligin yükselir; haftada bir lig sandığı açılır.
-import { yontem, sar, olay, Box, Text, Btn, Icon, KOMUT, ETKINLIK, AYAR, TOZ, oyun, tam, icinde } from "./yenilikler.js";
+import { yontem, sar, olay, Box, Text, Btn, Icon, KOMUT, ETKINLIK, AYAR, TOZ, oyun, tam } from "./yenilikler.js";
 import { PENCERE, MENU_EK, simdi } from "./yasam.js";
 import { kadro, hal, yzDurum, yzPuan, guctenPuan, gucPuani } from "./oyuncular.js";
 import { modelAdi } from "./kadin.js";
@@ -161,7 +161,10 @@ yontem(E.World, "Step", function (eski) {
     if (p.$arenadan && this.Time > p.$arenadan) {
       p.$arenadan = 0;
       const y = p.$arenaDonus;
-      if (y && !p.Dead && icinde(p.Pos, AYAR.meydan)) this.Isinla(p, y.X, y.Z, 0);
+      if (y && !this.sinama) {
+        if (p.Dead) this.Revive(p, false);
+        this.Isinla(p, y.X, y.Z, 0);
+      }
       p.$arenaDonus = null;
     }
 });

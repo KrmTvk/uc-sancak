@@ -3,6 +3,7 @@
 import { yontem, Text } from "./yenilikler.js";
 import { MENU_SAAT, sureYaz } from "./yasam.js";
 import { diyar } from "./diyar.js";
+import { gokte } from "./ucan.js";
 const { U, E, R } = window.eldoria;
 const T = R.THREE;
 const DONGU = 1440; // saniye
@@ -26,7 +27,7 @@ const kar = (n) => {
 };
 /* Bölge: [hava, hava, ...]; uzun listede sık geçen daha olasıdır */
 const BOLGE = { 0: ["kul", "yagmur"], 1: ["kar", "kar", "sis"], 2: ["sis", "yagmur"], 3: ["yagmur"], bozkir: ["yagmur"], batak: ["yagmur", "sis"], col: ["kum"], kor: ["kul"], gok: ["yildiz"] };
-const AD = { yagmur: "Yağmurlu", kar: "Kar yağıyor", sis: "Sisli", kul: "Kül yağıyor", kum: "Kum fırtınası", yildiz: "Yıldız tozu", "": "Açık" };
+const AD = { yagmur: "Yağmurlu", kar: "Kar yağıyor", sis: "Sisli", kul: "Kül yağıyor", kum: "Kum fırtınası", yildiz: "Yıldız tozu", firtina: "Fırtına", "": "Açık" };
 const bolgeKim = (zone, yer) => {
   const d = diyar(yer);
   if (d) return d.id;
@@ -34,6 +35,7 @@ const bolgeKim = (zone, yer) => {
   return 3;
 };
 export const havaNe = (zone, yer) => {
+  if (gokte(yer)) return "firtina";
   if (window.eldoria.$hava !== undefined) return window.eldoria.$hava;
   const b = bolgeKim(zone, yer), blok = Math.floor(simdi() / BLOK), no = [...String(b)].reduce((t, c) => t * 31 + c.charCodeAt(0), 7);
   const l = BOLGE[b];
@@ -44,6 +46,7 @@ window.eldoria.yagmur = (zone, yer) => havaNe(zone, yer) === "yagmur";
 
 /* sis: [renk, uzaklık], bulut: göğün kapanması, isik: güneşin kalanı */
 const ETKI = {
+  firtina: { sis: [0.3, 0.33, 0.45], uzak: 300, bulut: 0.72, isik: 0.62, ortam: 0.8 },
   yagmur: { sis: [0.62, 0.68, 0.74], uzak: 190, bulut: 0.85, isik: 0.5, ortam: 0.86 },
   kar: { sis: [0.86, 0.9, 0.96], uzak: 150, bulut: 0.6, isik: 0.7, ortam: 1 },
   sis: { sis: [0.72, 0.74, 0.84], uzak: 72, bulut: 0.7, isik: 0.62, ortam: 0.95 },
@@ -58,9 +61,12 @@ const kar2 = (a, b, k) => a + (b - a) * k;
 yontem(E.Atmosphere, "Tick", function (eski, yer, zone, fx, odak, dt) {
   eski(yer, zone, fx, odak, dt);
   const S = U.RenderSettings, { gece: g0, alaca } = saat(), I = R.isik();
+  const ne0 = gokte(yer);
   const oyunda = !!window.eldoria.root?.Session?.InWorld;
-  const ic = !oyunda ? 0.6 : diyar(yer)?.id === "kor" ? 0.55 : 1, g = g0 * ic; // lav geceyi aydınlatır; giriş ekranı loş kalır ama kararmaz
+  const ic = !oyunda ? 0.6 : ne0 ? 0.35 : diyar(yer)?.id === "kor" ? 0.55 : 1, g = g0 * ic; // lav geceyi aydınlatır; giriş ekranı loş kalır ama kararmaz
   const ne = oyunda ? havaNe(zone, yer) : "";
+  const simsek = window.eldoria.$simsek ?? 0;
+  if (ne === "firtina" && H.tur !== ne) (H.tur = ne), (H.e = ETKI[ne]), (H.k = 1);
   if (ne !== H.tur) {
     H.k = Math.max(0, H.k - dt * 0.35);
     if (H.k === 0) (H.tur = ne), (H.e = ETKI[ne] ?? null);
@@ -72,18 +78,18 @@ yontem(E.Atmosphere, "Tick", function (eski, yer, zone, fx, odak, dt) {
     S.fogEndDistance = kar2(S.fogEndDistance, h.uzak, k);
     S.fogStartDistance = kar2(S.fogStartDistance, Math.min(S.fogStartDistance, h.uzak * 0.12), k);
   }
-  const ks = alaca * (1 - g) * (1 - k * 0.6) * 0.5;
+  const ks = (ne0 ? Math.max(0.8, alaca) : alaca) * (1 - g) * (1 - k * 0.6) * 0.5;
   sis = renk(sis, 1 + 0.12 * ks, 1 - 0.22 * ks, 1 - 0.34 * ks);
   S.fogColor = renk(sis, kar2(1, 0.125, g), kar2(1, 0.15, g), kar2(1, 0.225, g));
-  const o = h ? kar2(1, h.ortam, k) : 1;
+  const o = (h ? kar2(1, h.ortam, k) : 1) * (1 + 0.7 * simsek);
   S.ambientSkyColor = renk(S.ambientSkyColor, kar2(1, 0.5, g) * o, kar2(1, 0.53, g) * o, kar2(1, 0.64, g) * o);
   S.ambientGroundColor = renk(S.ambientGroundColor, kar2(1, 0.43, g) * o, kar2(1, 0.45, g) * o, kar2(1, 0.52, g) * o);
   S.ambientEquatorColor = U.Color.Lerp(S.ambientSkyColor, S.ambientGroundColor, 0.5);
   if (!U.$dead(this.sun)) this.sun.color = renk(this.sun.color, kar2(1, 0.56, g) * (1 + 0.1 * ks), kar2(1, 0.62, g) * (1 - 0.18 * ks), kar2(1, 0.84, g) * (1 - 0.42 * ks));
-  I.gunes.intensity = 3.4 * kar2(1, 0.62, g) * (h ? kar2(1, h.isik, k) : 1);
+  I.gunes.intensity = 3.4 * kar2(1, 0.62, g) * (h ? kar2(1, h.isik, k) : 1) * (1 + 0.5 * simsek);
   if (I.gok) {
     I.gok.uGece.value = g;
-    I.gok.uAlaca.value = Math.min(1, alaca) * (1 - g * 0.6);
+    I.gok.uAlaca.value = Math.min(1, ne0 ? 1 : alaca) * (1 - g * 0.6);
     I.gok.uBulut.value = h ? h.bulut * k : 0;
   }
   yagis(H.tur, k, g, dt, odak);
@@ -116,6 +122,7 @@ const atesBocegi = (fx, odak, zone, g, dt) => {
 
 /* ---------- Yağış: kamera çevresindeki kutuda dönüp duran tek parça ---------- */
 const TUR = {
+  firtina: { cizgi: 0.011, hiz: [9, -19, 5], boy: 0.85, renk: [0.8, 0.9, 1.1], a: 0.42, n: 1 },
   yagmur: { cizgi: 0.011, hiz: [2.2, -19, 1.2], boy: 0.7, renk: [0.86, 0.93, 1.05], a: 0.5, n: 1 },
   kum: { cizgi: 0.016, hiz: [17, -1.4, 7], boy: 1.3, renk: [1.15, 0.92, 0.6], a: 0.5, n: 0.8 },
   kar: { hiz: [0.9, -1.7, 0.5], boy: 0.075, renk: [1, 1, 1], a: 0.95, n: 0.9, sal: 0.9 },

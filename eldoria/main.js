@@ -18,7 +18,7 @@ import "./ucan.js";
 import "./hava.js";
 import "./gorev.js";
 import "./arena.js";
-import "./yaris.js";
+import "./gokavi.js";
 import "./unvan.js";
 import "./giris.js";
 import "./klavye.js";

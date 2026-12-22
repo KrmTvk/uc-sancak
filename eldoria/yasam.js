@@ -245,7 +245,7 @@ Object.defineProperty(E.Player.prototype, "Speed", {
   },
 });
 KOMUT.tak = function (p, k) {
-  if (p.Stunned || p.Binek || this.Time < (p.$tkS ?? 0) || this.sinama?.faz === "yok") return;
+  if (p.Stunned || (p.Binek && !p.$gok) || this.Time < (p.$tkS ?? 0) || this.sinama?.faz === "yok") return;
   p.$tk = this.Time + TAKLA.sure;
   p.$tkS = this.Time + TAKLA.bekle;
   p.SafeUntil = Math.max(p.SafeUntil, this.Time + TAKLA.sure + 0.08);
@@ -695,7 +695,7 @@ yontem(E.Hud, "Refresh", function (eski, s, ...a) {
   const y = Math.round((kalan / TAKLA.bekle) * 100);
   if (this.$tkY !== y) cd.style.height = (this.$tkY = y) + "%";
   const ben = s.Latest.Entities.a.find((x) => x.Id === s.Latest.SelfId);
-  takla.EnableInClassList("locked", !!(ben && ben.Flags & 4096));
+  takla.EnableInClassList("locked", !!(ben && ben.Flags & 4096) && s.SelfPos.Z < 1000);
   const gol = !s.Latest.Dead && !window.eldoria.havada?.(s) && !this.$balik && !this.$sinama && golYakin(s.Data.Zone, s.SelfPos);
   Show(olta, !!gol && !oyun().interactKind);
   const r = this.$yarik, acik = !!r && n < r.bitis && !s.Latest.Dead && !this.$sinama;

@@ -411,7 +411,7 @@ Object.defineProperty(E.Player.prototype, "Speed", {
   },
 });
 yontem(E.World, "StepPlayer", function (eski, p) {
-  if (p.Binek && (p.Dead || this.Time < p.CombatUntil)) p.Binek = false;
+  if (p.Binek && !p.$gok && (p.Dead || this.Time < p.CombatUntil)) p.Binek = false;
   if (this.Tick % 100 === 1) this.GunHazirla(p);
   eski(p);
 });
@@ -421,7 +421,7 @@ yontem(E.World, "AddPlayer", function (eski, c) {
   return p;
 });
 yontem(E.World, "Spend", function (eski, p, n, y) {
-  p.Binek = false;
+  if (!p.$gok) p.Binek = false;
   eski(p, n, y);
   this.Ilerle(p, "yetenek");
 });
@@ -1026,4 +1026,4 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "1.1.0";
+U.Application.version = "1.2.0";

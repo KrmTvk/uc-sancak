@@ -61,10 +61,13 @@ const secili = (c) => c.Ek.n?.[1] ?? 0;
 
 /* ---------- Uçuş kuralları ---------- */
 const UC = { on: false };
+/** Gök Avı'nın geçtiği yer (gokavi.js): zemini olmayan gök. */
+export const GOK = { x: 0, z: 1200, r: 31 };
+export const gokte = (p) => Math.hypot(p.X - GOK.x, p.Z - GOK.z) < 120;
 const kaleler = (zone) =>
   (zone.$kale ??= zone.Props.a.filter((q) => /^castle_/.test(q.Model)).flatMap((q) => zone.colliders.a.filter((c) => Math.hypot(c.X - q.X, c.Z - q.Z) < 9 && c.Bound > 8)));
 sar(E.World, "MoveStep", (eski, zone, yer, yon, hiz, dt, r) => {
-  if (!UC.on) return eski(zone, yer, yon, hiz, dt, r);
+  if (!UC.on || gokte(yer)) return eski(zone, yer, yon, hiz, dt, r);
   const n = Math.max(1, Math.hypot(yon.X, yon.Z)), kap = { v: V(yer.X + (yon.X / n) * hiz * dt, yer.Z + (yon.Z / n) * hiz * dt) };
   const d = diyar(yer);
   if (!d) for (const c of kaleler(zone)) E.Zone.Push(c, kap, 2.6);
@@ -106,11 +109,12 @@ W.Kondur = function (p) {
   }
   p.Pos = y;
 };
-const ucuyor = (p) => !!p.Binek && p.$bt > 0 && !p.Dead;
+const ucuyor = (p) => !!p.Binek && p.$bt > 0 && !p.Dead && !p.$gok;
 const kurtBin = KOMUT.bin;
 /** N 1: bin ya da in, 2: uzun yolda kendiliğinden, 11-14: günün deneme uçuşu. */
 KOMUT.bin = function (p, k) {
   const kendi = k.N === 2;
+  if (p.$gok) return;
   if (p.Binek) return void (kendi || (p.Binek = false));
   const dene = k.N >= 11 && k.N <= 14 ? k.N - 10 : 0, no = dene || secili(p.C);
   p.$bt = 0;
@@ -134,6 +138,7 @@ KOMUT.bin = function (p, k) {
 };
 /** N 0-4: bineği seç. */
 KOMUT.bns = function (p, k) {
+  if (p.$gok) return;
   const n = p.C.Ek.n;
   if (!BINEKLER[k.N] || !(n[0] & (1 << k.N))) return;
   n[1] = k.N;
@@ -142,6 +147,7 @@ KOMUT.bns = function (p, k) {
 };
 /** N 1-4: tüyle ya da pulla çağır. */
 KOMUT.bnc = function (p, k) {
+  if (p.$gok) return;
   const n = p.C.Ek.n, b = BINEKLER[k.N];
   if (!b?.esya) return;
   if (n[0] & (1 << k.N)) return this.Fail(p, `${b.ad} zaten senin. Fazlasını tezgâhında satabilirsin.`);
@@ -162,7 +168,7 @@ yontem(E.World, "StepPlayer", function (eski, p) {
     }
   }
   const once = ucuyor(p);
-  p.$bhiz = once ? p.$yhiz || BINEKLER[p.$bt].hiz : 0;
+  p.$bhiz = once ? BINEKLER[p.$bt].hiz : 0;
   UC.on = once;
   try {
     eski(p);
@@ -242,8 +248,8 @@ export const havada = (s) => !!s?.$ucuyorum;
 window.eldoria.havada = havada;
 
 /* ---------- Görünüm ---------- */
-export const ucanKur = (no, ust, f) => {
-  const d = BINEKLER[no], kok = new U.GameObject("binek");
+export const ucanKur = (no, ust, f, olcek) => {
+  const d = olcek ? { ...BINEKLER[no], olcek } : BINEKLER[no], kok = new U.GameObject("binek");
   kok.transform.SetParent(ust, false);
   const g = assets.spawn(d.model, kok);
   g.transform.localScale = new U.Vector3(d.olcek, d.olcek, d.olcek);
@@ -280,7 +286,7 @@ export const ucanOyna = (k, h, dt) => {
   for (const g of k.dis) g.transform.localRotation = U.Quaternion.Euler(0, 0, b);
   k.salla = -Math.sin(k.faz - 0.5) * 0.13 * k.guc;
   k.kok.transform.position = new U.Vector3(h.x, h.y + k.salla, h.z);
-  k.kok.transform.rotation = k.don = U.Quaternion.Euler(k.egim, k.yaw, k.roll);
+  k.kok.transform.rotation = k.don = U.Quaternion.Euler(k.egim, k.yaw, k.roll + (k.tk > 0 ? 360 * ((k.tk -= dt), Math.max(0, k.tk) / 0.5) : 0));
 };
 /** Biniciyi seleye oturtur. */
 export const bindir = (v, k) => {
@@ -298,7 +304,7 @@ const tepeler = (zone) =>
     const h = b.max.y * q.Scale;
     return h < 10.4 ? [] : [{ x: q.X, z: q.Z, r: (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) * q.Scale) / 2 + 3, y: zone.Height(q.X, q.Z) + h + 2 }];
   }));
-export const ucusY = (zone, x, z) => tepeler(zone).reduce((y, t) => (Math.hypot(t.x - x, t.z - z) < t.r ? Math.max(y, t.y) : y), zone.Height(x, z) + H);
+export const ucusY = (zone, x, z) => gokte({ X: x, Z: z }) ? 1 : tepeler(zone).reduce((y, t) => (Math.hypot(t.x - x, t.z - z) < t.r ? Math.max(y, t.y) : y), zone.Height(x, z) + H);
 
 yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   const s = this.session, l = (this.$ucanlar ??= new Map());
@@ -368,8 +374,9 @@ yontem(E.CameraRig, "Follow", function (eski, yer, zone, yon, dt) {
   this.$uc = (this.$uc ?? 0) + ((k ? 1 : 0) - (this.$uc ?? 0)) * s;
   if (this.$uc < 0.01) return eski(yer, zone, yon, dt);
   const [a, b, c] = [this.portraitDistance, this.landscapeDistance, this.pitch], u = this.$uc;
-  this.portraitDistance = a * (1 + 0.5 * u);
-  this.landscapeDistance = b * (1 + 0.5 * u);
+  const uzak = k && gokte({ X: yer.x, Z: yer.z }) ? 0.85 : 0.5;
+  this.portraitDistance = a * (1 + uzak * u);
+  this.landscapeDistance = b * (1 + uzak * u);
   const egim = Math.min(62, c + 6 * u);
   this.pitch = egim;
   eski(k ? new U.Vector3(yer.x, k.y - 0.4, yer.z) : yer, zone, yon, dt);
