@@ -1,5 +1,6 @@
 // Sıra önemli: önce oyun, sonra ona eklenen yenilikler, en son başlangıç.
 import { start } from "./game.js";
+import "./doku.js";
 import "./yenilikler.js";
 import "./insan.js";
 import "./okcu.js";

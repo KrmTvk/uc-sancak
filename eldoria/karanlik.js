@@ -54,6 +54,7 @@ const ESYALAR = [
 const KULE = { x: 82, z: -102, r: 12.4 };
 const KULE_SEVIYE = 12;
 DUZLUK.push(KULE);
+globalThis.$doku?.cimsiz.push([KULE.x, KULE.z, 15.6]); // kule zemininde ot bitmesin
 const KATLAR = [
   { ad: "Ağların Eşiği", patron: ["spider_queen"], yan: ["crystal_spider", "crystal_spider", "night_spider"] },
   { ad: "Taş Nöbeti", patron: ["ruin_guardian"], yan: ["stone_golem", "stone_golem"] },

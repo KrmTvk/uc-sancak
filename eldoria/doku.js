@@ -1,0 +1,324 @@
+// Gerçekçi malzemeler: kesme taş, kiremit, ahşap, mermer, kaya, çim, toprak... (1.3.0)
+// Dokular gorsel/doku.py ile sıfırdan üretilir. Yapıların doku koordinatları tools/kapla.py ile modellere işlenir.
+const { R } = window.eldoria;
+const T = R.THREE;
+const N = 512;
+export const KAT = ["cim", "toprak", "cakil", "kar", "kum", "tas", "kesme", "moloz", "kiremit", "kalas", "ahsap", "kabuk", "kaya", "metal", "kumas", "siva", "mermer"];
+const no = Object.fromEntries(KAT.map((k, i) => [k, i]));
+/* Parlaklık: taş mat, mermer ve metal parlak */
+const PARLA = [0.05, 0.03, 0.12, 0.2, 0.08, 0.16, 0.1, 0.1, 0.16, 0.08, 0.1, 0.03, 0.1, 0.75, 0.03, 0.02, 0.42];
+
+const dizi = (b, srgb, veri) => {
+  const t = new T.DataArrayTexture(veri ?? new Uint8Array(b * b * 4 * KAT.length).fill(128), b, b, KAT.length);
+  t.format = T.RGBAFormat;
+  t.type = T.UnsignedByteType;
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.magFilter = T.LinearFilter;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  if (srgb) t.colorSpace = T.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+};
+const renk = { value: dizi(1, true) }, norm = { value: dizi(1, false) };
+
+const resim = (u) => new Promise((ok, red) => {
+  const i = new Image();
+  i.onload = () => ok(i);
+  i.onerror = () => red(new Error("doku yüklenemedi: " + u));
+  i.src = u;
+});
+/** Dokuları açıp ekran kartına hazırlar; yükleme ekranı bunu bekler. Biri açılmazsa düz renkle devam edilir. */
+async function yukle(urls) {
+  const a = new Uint8Array(N * N * 4 * KAT.length), b = new Uint8Array(a.length);
+  const c = document.createElement("canvas");
+  c.width = N * 3;
+  c.height = N;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  a.fill(128);
+  b.fill(128);
+  const sira = KAT.map((k) => [resim(urls["Doku/" + k + "_c"]), resim(urls["Doku/" + k + "_n"])]);
+  for (let k = 0; k < KAT.length; k++) {
+    try {
+      const [r, n] = await Promise.all(sira[k]);
+      g.drawImage(r, 0, 0);
+      const x = g.getImageData(0, 0, N, N).data;
+      g.drawImage(n, 0, 0);
+      const y = g.getImageData(0, 0, N * 3, N).data;
+      let o = N * N * 4 * k;
+      for (let s = N - 1; s >= 0; s--) // yukarı yön +v olsun diye satırlar ters
+        for (let i = 0, p = s * N * 4, q = s * N * 12; i < N; i++, p += 4, q += 4, o += 4) {
+          a[o] = x[p];
+          a[o + 1] = x[p + 1];
+          a[o + 2] = x[p + 2];
+          a[o + 3] = 255;
+          b[o] = y[q];
+          b[o + 1] = y[q + N * 4];
+          b[o + 2] = y[q + N * 8];
+          b[o + 3] = 255;
+        }
+    } catch (h) {
+      console.warn(h.message);
+    }
+  }
+  renk.value = dizi(N, true, a);
+  norm.value = dizi(N, false, b);
+  for (const t of [renk.value, norm.value]) t.onUpdate = () => (t.source.data.data = null); // kopyası bellekte kalmasın
+}
+
+const ORTAK = `
+uniform highp sampler2DArray uRenk, uNorm;
+float dGl = 0.;
+const float PARLA[ ${KAT.length} ] = float[ ${KAT.length} ]( ${PARLA.map((v) => v.toFixed(2)).join(", ")} );
+`;
+/* Güneş parıltısı ve eğik açıda gök yansıması; gölgede kalan yer parlamaz */
+const PARILTI = `#include <lights_fragment_end>
+vec3 dYan = vec3( 0. );
+if( dGl > .01 ){ vec3 vd = normalize( vViewPosition ), sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz );
+  float g = clamp( dot( reflectedLight.directDiffuse, vec3( 1. ) ) / max( dot( diffuseColor.rgb, vec3( 1. ) ), .01 ), 0., 1.3 );
+  float nh = max( dot( normal, normalize( vd + sd ) ), 0. ), fr = pow( 1. - clamp( dot( vd, normal ), 0., 1. ), 4. );
+  dYan = uFogSun * pow( nh, mix( 14., 70., dGl ) ) * dGl * g * 1.1 + uFogTop * fr * dGl * .8; }`;
+const parilti = (s) => s.replace("#include <lights_fragment_end>", PARILTI).replace("#include <opaque_fragment>", "outgoingLight += dYan;\n#include <opaque_fragment>");
+
+/* ---------- Yapılar, kayalar, eşyalar ve palet boyalı yaratıklar ---------- */
+const dunyaPalet = (r) => R.texture((R.FAC.includes(r) ? "Textures/dunya_" : "Textures/palette_") + r, { flip: false, nearest: true });
+function palet(r, o = {}) {
+  const m = new T.MeshLambertMaterial({ map: R.texture("Textures/palette_" + r, { flip: false, nearest: true }) });
+  R.patch(m, {
+    ...o,
+    rim: Math.min(o.rim ?? 0.9, 0.45) * 0.5,
+    uniforms: { uRenk: renk, uNorm: norm, uDunya: { value: dunyaPalet(r) }, uKar: { value: r === "ice" ? 1 : 0 } },
+    extraV: (s) =>
+      s
+        .replace("#include <common>", "#include <common>\nattribute vec2 uv1; attribute vec4 _mal; varying vec3 vWN; varying vec2 vU1; varying vec4 vMal; varying vec3 vDP, vDN;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n{ vec3 wn = objectNormal;\n#ifdef USE_INSTANCING\nwn = mat3( instanceMatrix ) * wn;\n#endif\nvWN = normalize( mat3( modelMatrix ) * wn ); }\nvDP = position; vDN = normal; vU1 = uv1; vMal = vec4( _mal.x * 255., _mal.yzw );"),
+    extraF: (s) =>
+      parilti(s)
+        .replace("#include <common>", "#include <common>" + ORTAK + "uniform sampler2D uDunya; uniform float uKar; varying vec2 vU1; varying vec4 vMal; varying vec3 vDP, vDN; varying vec3 vWN; vec3 dN = vec3( 0., 0., 1. ); float dH = 0., dKar = 0.;")
+        .replace(
+          "#include <map_fragment>",
+          `
+vec2 dU = dFdx( vU1 ), dV = dFdy( vU1 );
+if( vMal.x > .5 ){
+  float k = floor( vMal.x - .5 ); vec3 u = vec3( vU1, k ); vec3 c = textureGrad( uRenk, u, dU, dV ).rgb, b = textureGrad( uRenk, vec3( vU1.yx * .23 + .4, k ), dU.yx * .23, dV.yx * .23 ).rgb;
+  dN = textureGrad( uNorm, u, dU, dV ).xyz * 2. - 1.;
+  diffuseColor.rgb *= texture2D( uDunya, vMapUv ).rgb * c / .214 * mix( vec3( 1. ), b / .214, .22 ) * mix( .38, 1., vMal.y );
+  if( k == 6. || k == 7. || k == 15. ) diffuseColor.rgb *= mix( vec3( .60, .60, .52 ), vec3( 1. ), smoothstep( -.1, .9, vDP.y + c.g * .8 - .2 ) );
+  dGl = PARLA[ int( k ) ] * ( .5 + c.g * 1.6 );
+  float ky = 0.; if( uKar > .5 && k > 4.5 && k < 12.5 && k != 9. && k != 10. || uKar > .5 && k == 16. ) ky = clamp( ( vWN.y - .35 ) * 1.7, 0., 1. );
+  ky = max( ky, vMal.z ); ky = smoothstep( .42, .60, ky + ( c.g - .22 ) * 1.1 ); dKar = ky;
+  if( ky > .001 ){ vec3 kc = textureGrad( uRenk, vec3( vU1 * 1.3, 3. ), dU * 1.3, dV * 1.3 ).rgb / .214; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .74, .79, .86 ) * kc * mix( .55, 1., vMal.y ), ky ); dGl = mix( dGl, .16, ky ); dN.xy *= 1. - .7 * ky; }
+} else {
+  diffuseColor.rgb *= texture2D( map, vMapUv ).rgb;
+  vec3 dW = pow( abs( normalize( vDN ) ), vec3( 3. ) ); dW /= dW.x + dW.y + dW.z; vec3 dP = vDP * 1.3;
+  dH = texture( uNorm, vec3( dP.zy, 14. ) ).z * dW.x + texture( uNorm, vec3( dP.xz, 14. ) ).z * dW.y + texture( uNorm, vec3( dP.xy, 14. ) ).z * dW.z;
+  diffuseColor.rgb *= .70 + .56 * dH;
+}`,
+        )
+        .replace("#include <fog_fragment>", "#ifdef USE_FOG\ngl_FragColor.rgb = applyFog( gl_FragColor.rgb, vMal.x > .5 ? ( 1. - vMal.w ) * .95 : 0. );\n#endif")
+        .replace(
+          "#include <normal_fragment_maps>",
+          `#include <normal_fragment_maps>
+{ vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition );
+if( vMal.x > .5 ){ vec3 p1 = cross( q1, normal ), p0 = cross( normal, q0 ), t = p1 * dU.x + p0 * dV.x, b = p1 * dU.y + p0 * dV.y; float d = max( dot( t, t ), dot( b, b ) ), k = d == 0. ? 0. : inversesqrt( d );
+  normal = normalize( ( t * dN.x + b * dN.y ) * k * 1.25 + normal * sqrt( max( 1. - dot( dN.xy, dN.xy ), .05 ) ) ); }
+else { vec3 r1 = cross( q1, normal ), r2 = cross( normal, q0 ); float dt = dot( q0, r1 ); vec2 g = vec2( dFdx( dH ), dFdy( dH ) ) * .07; normal = normalize( abs( dt ) * normal - sign( dt ) * ( g.x * r1 + g.y * r2 ) ); } }`,
+        ),
+  });
+  const a = [r, o.wind, o.base, o.rim].join();
+  m.customProgramCacheKey = () => "eld-palet|" + [o.wind, o.base, o.rim].join();
+  m.userData.puruz = true; // insan.js ayrıca pürüz eklemesin
+  m.name = "Palette|" + a;
+  return m;
+}
+
+/* ---------- Yaprak: saydam kenarlı dal kartları ---------- */
+function yaprak(r, ruz, ad) {
+  const t = R.texture("Doku/yaprak", { flip: false });
+  t.channel = 1;
+  t.anisotropy = 4;
+  const m = new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, alphaTest: 0.45, alphaToCoverage: true });
+  R.patch(m, {
+    wind: ruz?.[0] ?? 0.014,
+    base: ruz?.[1] ?? 0.8,
+    uniforms: { uDunya: { value: dunyaPalet(r) } },
+    extraV: (s) => s.replace("#include <common>", "#include <common>\nattribute vec4 _mal; varying vec2 vPal; varying float vAo;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPal = uv; vAo = _mal.y;"),
+    extraF: (s) =>
+      s
+        .replace("#include <common>", "#include <common>\nuniform sampler2D uDunya; varying vec2 vPal; varying float vAo;")
+        .replace(
+          "#include <map_fragment>",
+          `{ vec4 k = texture2D( map, vMapUv ); vec2 d = fwidth( vMapUv ) * 1024.; float l = max( 0., log2( max( d.x, d.y ) ) ); k.a *= 1. + l * .22;
+diffuseColor *= vec4( k.rgb / .214 * texture2D( uDunya, vPal ).rgb * mix( .30, 1., vAo ), k.a ); }`,
+        )
+        .replace("#include <normal_fragment_begin>", "vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;")
+        .replace(
+          "#include <opaque_fragment>",
+          `{ vec3 sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz ); outgoingLight += diffuseColor.rgb * vec3( 1., .95, .45 ) * uFogSun * pow( max( dot( - normalize( vViewPosition ), sd ), 0. ), 3. ) * vAo * .9; }
+#include <opaque_fragment>`,
+        ),
+  });
+  m.customProgramCacheKey = () => "eld-yaprak|" + (ruz ?? []).join();
+  m.userData.puruz = true;
+  m.name = "Yaprak|" + r + ad;
+  return m;
+}
+
+/* ---------- Zemin ---------- */
+// [katman no, karo boyu (m)] x4: maskenin çim, toprak, taş, kar kanalları
+const v3 = (a) => a.map((q) => new T.Vector3(...q));
+const ZEMIN = {
+  "": { kat: ["cim", "toprak", "cakil", "kar"], boy: [2.6, 3.2, 3.4, 5], kol: 1, mey: [[0, -108, 16.6, 0], [93.53, 54, 16.6, 2.0944], [-93.53, 54, 16.6, -2.0944]],
+    a: [[0.36, 0.315, 0.255], [0.35, 0.375, 0.41], [0.30, 0.29, 0.325]], b: [[0.205, 0.105, 0.07], [0.12, 0.165, 0.245], [0.135, 0.105, 0.185]], c: [[0.45, 0.405, 0.335], [0.47, 0.50, 0.54], [0.38, 0.365, 0.41]] },
+  bozkir: { kaya: [0.30, 0.24, 0.17], kat: ["cim", "toprak", "cakil", "kar"], a: [0.34, 0.285, 0.215], b: [0.21, 0.115, 0.075] },
+  batak: { kaya: [0.15, 0.16, 0.13], kat: ["cim", "toprak", "cakil", "kar"], a: [0.235, 0.235, 0.195], b: [0.12, 0.155, 0.115] },
+  col: { kaya: [0.36, 0.19, 0.115], kat: ["cim", "kum", "kaya", "kar"], a: [0.43, 0.345, 0.24], b: [0.26, 0.13, 0.085] },
+  kor: { kaya: [0.10, 0.085, 0.08], kat: ["cim", "cakil", "kaya", "kar"], a: [0.185, 0.165, 0.16], b: [0.24, 0.10, 0.055] },
+  gok: { kaya: [0.36, 0.36, 0.39], kat: ["cim", "toprak", "tas", "kar"], a: [0.40, 0.395, 0.42], b: [0.33, 0.25, 0.12] },
+};
+const bekle = new Set(); // resmi henüz inmemiş zeminler: siyah değil, düz toprak rengi görünsün
+R.hooks.push(() => {
+  for (const b of bekle) if (b[1].image?.width && b[2].image?.width) (b[0].value = 1), bekle.delete(b);
+});
+const yer = {}; // diyar -> merkez; diyar.js bildirir
+function zemin(ad) {
+  const id = ad.includes("diyar_") ? ad.split("diyar_")[1] : "", z = ZEMIN[id];
+  const mer = yer[id] ?? { x: 0, z: 0 };
+  const mey = z.mey ?? [[-mer.x, mer.z - 56, 10.8, 0], [-mer.x, mer.z + 55, 14.8, 0], [0, 0, -99, 0]];
+  const uc = (q) => (Array.isArray(q[0]) ? v3(q) : v3([q, q, q]));
+  const m = new T.MeshLambertMaterial({ map: R.texture(ad) }), mask = R.texture(ad + "_mask", { srgb: false }), hazir = { value: 0 };
+  R.patch(m, {
+    uniforms: {
+      uRenk: renk, uNorm: norm,
+      uMask: { value: mask }, uHazir: hazir,
+      uKat: { value: new T.Vector4(...z.kat.map((k) => no[k])) },
+      uBoy: { value: new T.Vector4(...(z.boy ?? [2.6, 3.2, 3.6, 5])) },
+      uMey: { value: mey.map((q) => new T.Vector4(...q)) },
+      uA: { value: uc(z.a) }, uB: { value: uc(z.b) }, uC: { value: uc(z.c ?? z.a.map((v) => v * 1.22)) },
+      uKol: { value: z.kol ?? 0 },
+      uKaya: { value: new T.Vector3(...(z.kaya ?? [0.235, 0.215, 0.19])) },
+      uLav: { value: id === "kor" ? 1 : 0 },
+    },
+    extraF: (s) =>
+      parilti(s)
+        .replace(
+          "#include <common>",
+          `#include <common>${ORTAK}uniform sampler2D uMask; uniform vec4 uKat, uBoy, uMey[ 3 ]; uniform vec3 uA[ 3 ], uB[ 3 ], uC[ 3 ]; uniform float uKol; uniform vec3 uKaya;
+uniform float uLav, uTime, uHazir; vec3 dLav = vec3( 0. ); vec2 dS = vec2( 0. );
+void katman( vec2 q, float i, float m, vec2 dx, vec2 dy, float pz, out vec3 c, out vec3 n ){
+  vec2 u = q / m; c = textureGrad( uRenk, vec3( u, i ), dx / m, dy / m ).rgb / .214; n = textureGrad( uNorm, vec3( u, i ), dx / m, dy / m ).xyz; n.xy = n.xy * 2. - 1.;
+  float w = m * 4.3; vec3 d = textureGrad( uRenk, vec3( q.yx / w + .37, i ), dx.yx / w, dy.yx / w ).rgb / .214; c = mix( c * mix( vec3( 1. ), d, .42 ), d, smoothstep( 16., 70., pz ) * .6 ); }`,
+        )
+        .replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+{ vec2 q = vWorldP.xz, dx = dFdx( q ), dy = dFdy( q ); float pz = length( vViewPosition );
+  vec4 k = texture2D( uMask, vMapUv ); k.a = 1. - k.a; if( uHazir < .5 ){ diffuseColor.rgb = uA[ 0 ] * .55; k = vec4( 0., 1., 0., 0. ); } k /= max( dot( k, vec4( 1. ) ), .001 );
+  int a = 0; for( int i = 1; i < 4; i ++ ) if( k[ i ] > k[ a ] ) a = i;
+  int b = a == 0 ? 1 : 0; for( int i = 0; i < 4; i ++ ) if( i != a && k[ i ] > k[ b ] ) b = i;
+  vec3 c, n; katman( q, uKat[ a ], uBoy[ a ], dx, dy, pz, c, n ); dGl = PARLA[ int( uKat[ a ] ) ];
+  float t = k[ b ] / max( k[ a ] + k[ b ], .001 );
+  if( t > .04 ){ vec3 c2, n2; katman( q, uKat[ b ], uBoy[ b ], dx, dy, pz, c2, n2 ); float f = clamp( ( t - .5 + ( n2.z - n.z ) * .42 ) / .26 + .5, 0., 1. ) * smoothstep( .04, .16, t ); c = mix( c, c2, f ); n = mix( n, n2, f ); dGl = mix( dGl, PARLA[ int( uKat[ b ] ) ], f ); }
+  vec3 dz = diffuseColor.rgb * c; dS = n.xy; dGl *= n.z;
+  /* dik yamaçta çıplak kaya */
+  { vec3 wn = normalize( ( vec4( normalize( vNormal ), 0. ) * viewMatrix ).xyz ); float eg = smoothstep( .13, .30, 1. - wn.y + ( n.z - .5 ) * .10 );
+    if( eg > .003 ){ vec3 p3 = vWorldP / 7.; vec2 u = abs( wn.x ) > abs( wn.z ) ? p3.zy : p3.xy; if( wn.y > .80 ) u = p3.xz; vec2 ux = dFdx( p3.xz ), uy = dFdy( p3.xz ); float gy = max( length( ux ), length( uy ) ) * .8;
+      vec3 kc = textureGrad( uRenk, vec3( u, 12. ), vec2( gy, 0. ), vec2( 0., gy ) ).rgb / .214, kd = textureGrad( uRenk, vec3( u * .21 + .3, 12. ), vec2( gy * .21, 0. ), vec2( 0., gy * .21 ) ).rgb / .214, kn = textureGrad( uNorm, vec3( u, 12. ), vec2( gy, 0. ), vec2( 0., gy ) ).xyz * 2. - 1.;
+      dz = mix( dz, mix( uKaya, diffuseColor.rgb, .30 ) * kc * mix( vec3( 1. ), kd, .6 ), eg ); dS = mix( dS, kn.xy * 1.2, eg ); dGl = mix( dGl, .07, eg ); } }
+  /* taş meydanlar: her taş ayrı, derzler her mesafede keskin */
+  for( int i = 0; i < 3; i ++ ){ vec2 dd = q - uMey[ i ].xy; float R0 = uMey[ i ].z, e = length( dd );
+    if( e < R0 + .2 + uKol * 9.2 ){
+      float cy = cos( uMey[ i ].w ), sy = sin( uMey[ i ].w ), kr = 0., der = 1., bant = 0., al = 0., g3 = 0.; vec2 rr = vec2( dd.x * cy - dd.y * sy, dd.x * sy + dd.y * cy ), yon = vec2( 0. );
+      vec3 h = textureGrad( uNorm, vec3( q / 1.3, 5. ), dx / 1.3, dy / 1.3 ).xyz; float eg = ( h.z - .5 ) * .085 + ( h.x - .5 ) * .03;
+      if( e < R0 ){ float hh = e / .82, ks = floor( hh ), f = hh - ks, an = atan( rr.x, rr.y ), ad = max( 6., floor( ks * 4.6 + .5 ) ), tt = ( an / 6.2831853 + .5 ) * ad + ks * .37, ti = mod( floor( tt ), ad ), tf = fract( tt ), en = 6.2831853 * max( e, .6 ) / ad;
+        al = 1. - smoothstep( R0 - .2, R0, e + eg * 2. ); kr = fract( sin( ks * 127.1 + ti * 311.7 ) * 43758.5453 ); vec2 rh = dd / max( e, .01 ), th = vec2( rh.y, - rh.x ); float d1 = min( f, 1. - f ) * .82, d2 = min( tf, 1. - tf ) * en;
+        if( e > R0 - .5 ){ d1 = min( abs( e - R0 + .5 ), max( R0 - e, 0. ) ); kr = .9; }
+        der = min( d1, d2 ); yon = d1 < d2 ? rh * ( f < .5 ? -1. : 1. ) : th * ( tf < .5 ? -1. : 1. );
+        bant = float( ks == 7. || ks == 8. || ks == floor( R0 / .82 ) - 3. ); float kol = abs( fract( an / .7853982 ) - .5 ) * 2.; bant = max( bant, smoothstep( .05, -.02, e / 5.6 - ( .32 + .68 * pow( kol, 1.6 ) ) ) ); g3 = step( .8, kr ) * .55 + step( R0 - .5, e ); }
+      else if( uKol > .5 ){ bool yx = abs( rr.x ) > abs( rr.y ); float il = yx ? abs( rr.x ) : abs( rr.y ), yy = yx ? rr.y : rr.x; float sr = floor( il / .82 ), qq = ( yy + mod( sr, 2. ) * .5 ) / .94, f1 = fract( il / .82 ), f2 = fract( qq ), d1 = min( f1, 1. - f1 ) * .82, d2 = min( f2, 1. - f2 ) * .94;
+        der = min( d1, d2 ); kr = fract( sin( sr * 91.7 + floor( qq ) * 37.3 ) * 43758.5 ); bant = 1. - smoothstep( .3, .34, abs( abs( yy ) - 3.75 ) ); al = ( 1. - smoothstep( 3.85, 4.15, abs( yy ) + eg * 3. ) ) * ( 1. - smoothstep( 24.2, 25.4, e + ( h.z - .5 ) * 3. + kr ) ); g3 = step( .8, kr ) * .5;
+        vec2 y2 = d1 < d2 ? ( yx ? vec2( sign( rr.x ) * ( f1 < .5 ? -1. : 1. ), 0. ) : vec2( 0., sign( rr.y ) * ( f1 < .5 ? -1. : 1. ) ) ) : ( yx ? vec2( 0., f2 < .5 ? -1. : 1. ) : vec2( f2 < .5 ? -1. : 1., 0. ) ); yon = vec2( y2.x * cy + y2.y * sy, - y2.x * sy + y2.y * cy ); }
+      if( al > .001 ){
+        der += eg; float fw = pz * .0016 + .008, uz = clamp( pz / 60. - .15, 0., 1. ), dj = mix( smoothstep( .022, .022 + fw + .012, der ), .88, uz ), k2 = fract( kr * 71.3 ), k3 = fract( kr * 517.7 );
+        float ac = floor( kr * 4. ) * 1.5708, ca = cos( ac ), sa = sin( ac ); mat2 D = mat2( ca, sa, - sa, ca ); vec2 u = D * q / 1.9 + vec2( k2, k3 ) * 7.; vec2 ux = D * dx / 1.9, uy = D * dy / 1.9;
+        vec3 tc = textureGrad( uRenk, vec3( u, 5. ), ux, uy ).rgb / .214, tn = textureGrad( uNorm, vec3( u, 5. ), ux, uy ).xyz; vec2 ts = ( tn.xy * 2. - 1. ) * D;
+        vec3 ge = textureGrad( uRenk, vec3( q / 9., 5. ), dx / 9., dy / 9. ).rgb / .214;
+        vec3 cc = mix( mix( uA[ i ], uC[ i ], min( g3, 1. ) ), uB[ i ], bant * .92 ) * ( .76 + .46 * kr ) * tc * mix( vec3( 1. ), ge, .8 ) * mix( vec3( 1. ), vec3( 1.06, 1., .92 ), k2 - .3 );
+        cc *= mix( .70, 1., smoothstep( .0, .15, der ) ); float ys = smoothstep( .55, .8, ge.g * .4 + c.g * .25 + .12 ); vec3 dc = mix( vec3( .115, .095, .068 ), vec3( .075, .092, .038 ), ys ) * c;
+        cc = mix( dc, cc, dj ); dz = mix( dz, cc, al );
+        vec2 eg2 = yon * smoothstep( .085, .02, der ) * dj * .75 * ( 1. - uz ) + ( vec2( k2, k3 ) - .5 ) * .09; dS = mix( dS, mix( dS * .8, ts + eg2, dj ), al ); dGl = mix( dGl, PARLA[ 5 ] * ( .5 + tn.z ) * dj * 1.5, al );
+      } break; } }
+  if( uLav > .5 ){ vec3 mr = diffuseColor.rgb; float lv = smoothstep( .10, .42, mr.r - mr.b ) * smoothstep( .75, .35, n.z + ( 1. - smoothstep( .3, .8, mr.r ) ) * .5 ); dLav = vec3( 1., .30, .055 ) * lv * ( 1.6 + .5 * sin( uTime * 1.1 + q.x * .4 + q.y * .3 ) ); dz *= 1. - lv * .8; }
+  diffuseColor.rgb = dz; }`,
+        )
+        .replace("#include <opaque_fragment>", "outgoingLight += dLav;\n#include <opaque_fragment>")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize( normal + ( viewMatrix * vec4( dS.x * 1.15, 0., dS.y * 1.15, 0. ) ).xyz );"),
+  });
+  m.customProgramCacheKey = () => "eld-zemin";
+  bekle.add([hazir, m.map, mask]);
+  return m;
+}
+/* ---------- Çimen: tek tek üçgen yerine yaprak dokulu tutamlar ---------- */
+const OD = R.look.focus;
+const cimsiz = []; // [x, z, yarıçap]: burada ot bitmez
+function tutamKur(c) {
+  c.$doku = true;
+  for (const [x, z, r] of cimsiz) for (let a = -r; a <= r; a += 0.5) for (let b = -r; b <= r; b += 0.5) if (a * a + b * b < r * r) c.mask[c.at(x + a, z + b)] = 0;
+  const P = [], N3 = [], A2 = [], H = [], I = [];
+  for (const [a, k] of [[0.25, 1], [1.82, 0.92]]) {
+    const x = Math.cos(a), z = Math.sin(a), n = P.length / 3;
+    for (const [s, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) {
+      P.push(x * s * 0.46 * k, y * 1.32 * k, z * s * 0.46 * k);
+      N3.push(0, 1, 0);
+      A2.push((0.006 + (s + 1) * 0.494) / 4, (2 - 0.004 - y * 0.985) / 2);
+      H.push(y);
+    }
+    I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(N3, 3));
+  g.setAttribute("uv1", new T.Float32BufferAttribute(A2, 2));
+  g.setAttribute("aH", new T.Float32BufferAttribute(H, 1));
+  g.setIndex(I);
+  const t = R.texture("Doku/yaprak", { flip: false });
+  t.channel = 1;
+  const m = new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage: true });
+  R.patch(m, {
+    uniforms: { uOdak: { value: OD } },
+    extraV: (s) =>
+      s.replace("#include <common>", "#include <common>\nuniform vec3 uOdak; attribute float aH; varying float vH;").replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+{ vec3 o = instanceMatrix[3].xyz; vH = aH; float w = sin( uTime * 1.7 + o.x * .35 + o.z * .27 ) * .5 + .3 * sin( uTime * 4.1 + o.x * 1.7 ) + .25; vec2 d = o.xz - uOdak.xz; float l = length( d ); vec2 push = l < 1.1 ? d / max( l, .05 ) * ( 1.1 - l ) * .75 : vec2( 0. );
+transformed.xz += ( vec2( w * .15, w * .09 ) + push ) * aH; transformed.y *= 1. - .35 * length( push ) * aH; transformed.y *= 1. - smoothstep( 17.5, 25., l ); }`,
+      ),
+    extraF: (s) =>
+      s
+        .replace("#include <common>", "#include <common>\nvarying float vH;")
+        .replace(
+          "#include <map_fragment>",
+          `{ vec4 k = texture2D( map, vMapUv ); vec2 d = fwidth( vMapUv ) * vec2( 2048., 1024. ); float l = max( 0., log2( max( d.x, d.y ) ) ); k.a *= 1. + l * .25;
+diffuseColor *= vec4( k.rgb / .214 * mix( .34, .92, vH ), k.a ); }`,
+        )
+        .replace("#include <normal_fragment_begin>", "vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;")
+        .replace(
+          "#include <opaque_fragment>",
+          `{ vec3 sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz ); outgoingLight += diffuseColor.rgb * vec3( 1., .95, .45 ) * uFogSun * pow( max( dot( - normalize( vViewPosition ), sd ), 0. ), 3. ) * vH * .8; }
+#include <opaque_fragment>`,
+        ),
+  });
+  m.customProgramCacheKey = () => "eld-tutam";
+  if (c.mesh) {
+    c.mesh.geometry = g;
+    c.mesh.material = m;
+  }
+  c.geo = g;
+  c.mat = m;
+}
+R.hooks.unshift(() => {
+  const c = R.cim();
+  if (c && !c.$doku) tutamKur(c);
+});
+globalThis.$doku = { palet, yaprak, zemin, yukle, yer, renk, norm, cimsiz };

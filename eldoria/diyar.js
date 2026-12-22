@@ -17,7 +17,7 @@ const D = (id, ad, sv, ac, x, z, o) => ({ id, ad, sv, ac, x, z, ...o });
 export const DIYARLAR = [
   D("bozkir", "Altın Bozkır", [6, 10], 5, 600, 0, {
     yazi: "Uçsuz bucaksız başaklar, keçe çadırlar ve haydutlar",
-    hava: [[0.95, 0.88, 0.72], [0.72, 0.8, 0.96], [0.66, 0.56, 0.38], [1, 0.9, 0.68], 50, 330], pal: 3,
+    hava: [[0.86, 0.82, 0.72], [0.62, 0.68, 0.78], [0.55, 0.48, 0.35], [1, 0.89, 0.68], 46, 320], pal: 3,
     yerler: ["Başak Denizi", "Haydut Obası", "Kurt Tepesi", "Taş Balbal", "Rüzgâr Düzü"],
     canavar: [
       ["bz_domuz", "Bozkır Domuzu", "boar", "wild_boar", 6, 1.15, [1.35, 1.05, 0.6]],
@@ -30,7 +30,7 @@ export const DIYARLAR = [
   }),
   D("batak", "Zümrüt Bataklık", [10, 13], 9, -600, 0, {
     yazi: "Yosunlu sular, dev mantarlar ve zehir",
-    hava: [[0.62, 0.8, 0.68], [0.58, 0.78, 0.72], [0.38, 0.5, 0.36], [0.92, 1, 0.78], 22, 190], pal: 2,
+    hava: [[0.58, 0.65, 0.58], [0.50, 0.58, 0.56], [0.36, 0.40, 0.32], [0.93, 0.92, 0.76], 20, 190], pal: 2,
     yerler: ["Nilüfer Gölcüğü", "Yosun Çukuru", "Zehir Deresi", "Batık Orman", "Kurbağa Düzü"],
     canavar: [
       ["bt_orumcek", "Zehir Örümceği", "spider", "ice_spider", 10, 1.1, [0.55, 1.6, 0.6]],
@@ -43,7 +43,7 @@ export const DIYARLAR = [
   }),
   D("col", "Kızıl Çöl", [13, 16], 12, 0, 600, {
     yazi: "Kum fırtınaları, kızıl kayalar ve gömülü krallık",
-    hava: [[1, 0.82, 0.62], [0.78, 0.78, 0.86], [0.74, 0.55, 0.4], [1, 0.86, 0.62], 40, 280], pal: 0,
+    hava: [[0.92, 0.80, 0.64], [0.68, 0.69, 0.75], [0.62, 0.48, 0.36], [1, 0.87, 0.65], 40, 280], pal: 0,
     yerler: ["Kaktüs Vadisi", "Vaha", "Kemik Çukuru", "Kızıl Kayalar", "Kum Denizi"],
     canavar: [
       ["cl_kurt", "Kum Kurdu", "wolf", "frost_wolf", 13, 1.2, [1.6, 1.05, 0.65]],
@@ -56,7 +56,7 @@ export const DIYARLAR = [
   }),
   D("kor", "Kor Derinlik", [16, 19], 15, 0, -600, {
     yazi: "Lav gölleri, bazalt sütunlar ve ateşten doğanlar",
-    hava: [[0.62, 0.34, 0.26], [0.62, 0.46, 0.48], [0.56, 0.3, 0.2], [1, 0.68, 0.46], 26, 230], pal: 3,
+    hava: [[0.46, 0.30, 0.25], [0.52, 0.42, 0.42], [0.46, 0.27, 0.19], [1, 0.72, 0.52], 26, 230], pal: 3,
     yerler: ["Bazalt Ormanı", "Lav Gölleri", "Kül Yatağı", "Çatlak Ova", "Kor Yolu"],
     canavar: [
       ["kr_kurt", "Kor Köpeği", "wolf", "ash_wolf", 16, 1.3, [2.2, 0.75, 0.4]],
@@ -69,7 +69,7 @@ export const DIYARLAR = [
   }),
   D("gok", "Göksel Harabeler", [19, 22], 18, 600, 600, {
     yazi: "Bulutların üstünde yüzen, ustalara ayrılmış diyar",
-    hava: [[0.74, 0.8, 0.97], [0.52, 0.6, 0.86], [0.4, 0.42, 0.58], [0.95, 0.86, 0.74], 60, 380], pal: 1,
+    hava: [[0.76, 0.81, 0.90], [0.54, 0.61, 0.76], [0.42, 0.43, 0.50], [0.98, 0.89, 0.76], 60, 380], pal: 1,
     yerler: ["Mermer Avlu", "Yıldız Bahçesi", "Kırık Köprü", "Işık Kapısı", "Sessiz Teras"],
     canavar: [
       ["gk_kurt", "Işık Kurdu", "wolf", "frost_wolf", 19, 1.35, [1.7, 1.7, 2.2]],
@@ -195,7 +195,7 @@ window.eldoria.hazirla = (metin) => {
     const dik = (x, y, m, s, f = d.pal) => (ekle(m, x, y, r() * 360, s, f), dolu.push([x, y, 3 * s]));
     if (d.id === "bozkir") {
       kenar(["rock_b", "oak", "rock_a", "oak"], 46, 80, [1.2, 2]);
-      kenar(["peak"], 14, 118, [0.9, 1.4]);
+      kenar(["peak", "mountain"], 12, 176, [0.8, 1.15]);
       [[-40, -22], [-29, -25], [40, -20], [27, -8]].forEach(([x, y], i) => dik(x, y, i > 1 ? "kece_cadir" : "rock_a", i > 1 ? 1 : 1.2, 3));
       dik(44, 33, "statue", 1.1); dik(29, 34, "statue", 0.95); dik(-44, 30, "rock_b", 1.4);
       serp("saman", 12, { ara: 2.4, f: 3 }); serp("oak", 14, { ara: 4, s: [0.8, 1.15] }); serp("rock_c", 16, { ara: 1.4 }); serp("bush", 36, { ara: 0.4 }); serp("flowers", 60, { ara: 0.2, s: [0.9, 1.5] }); serp("log", 6, { ara: 2 });
@@ -214,7 +214,7 @@ window.eldoria.hazirla = (metin) => {
       serp("kaktus", 40, { ara: 2.2, s: [0.75, 1.35], f: 3 }); serp("rock_c", 26, { ara: 1.4 }); serp("bones", 18, { ara: 0.5 }); serp("palmiye", 9, { ara: 3, f: 3 }); serp("rubble", 34, { ara: 0.2 });
     } else if (d.id === "kor") {
       kenar(["bazalt", "lava_rock", "bazalt", "rock_b"], 48, 79, [1.3, 2.2]);
-      kenar(["spire"], 16, 104, [1.1, 1.7], 0);
+      kenar(["spire"], 13, 172, [0.9, 1.25], 0);
       [[40, -10], [29, -24], [45, -22], [-18, 6], [18, 14], [-46, 14], [-24, 36], [22, -44], [48, 38]].forEach(([x, y], i) => dik(x, y, "lav_gol", 0.95 + (i % 3) * 0.2, 0));
       serp("bazalt", 26, { ara: 3, s: [0.7, 1.4] }); serp("lava_rock", 24, { ara: 2.4, f: 0 }); serp("dead_tree", 18, { ara: 2.4 }); serp("vent", 12, { ara: 2.2, f: 0 }); serp("bones", 14, { ara: 0.4 }); serp("rubble", 40, { ara: 0.2 });
     } else {
@@ -239,23 +239,50 @@ window.eldoria.hazirla = (metin) => {
 };
 
 /* ---------- Coğrafya ---------- */
+/* Yürünemeyen dış kuşak: düz bir yamaç yerine kayalık sırtlar */
+const rast = (i, j) => {
+  const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+const deger = (x, z) => {
+  const i = Math.floor(x), j = Math.floor(z);
+  let a = x - i, b = z - j;
+  a = a * a * (3 - 2 * a);
+  b = b * b * (3 - 2 * b);
+  return (rast(i, j) * (1 - a) + rast(i + 1, j) * a) * (1 - b) + (rast(i, j + 1) * (1 - a) + rast(i + 1, j + 1) * a) * b;
+};
+const sirt = (x, z, i) => {
+  let v = 0, k = 0.55, f = 0.034, w = 1;
+  for (let o = 0; o < 4; o++) {
+    const q = 1 - Math.abs(deger(x * f + o * 17, z * f - o * 9) * 2 - 1);
+    v += q * q * k * w;
+    w = Math.min(1, q * 1.5);
+    k *= 0.5;
+    f *= 2.1;
+  }
+  const t = Math.min(1, i / 30);
+  return t * t * (3 - 2 * t) * (7 + 24 * v);
+};
 const kay = (d, x, z) => {
   let h = 0.8 * Math.sin(x * 0.061 + d.x) * Math.cos(z * 0.055 - 0.4) + 0.42 * Math.sin(x * 0.13 + z * 0.11 + 0.7) + 0.14 * Math.sin(x * 0.4) * Math.sin(z * 0.36 + 2.1);
   if (d.id === "col") h = h * 0.8 + 0.5 * Math.sin((x * 0.8 + z * 0.35) * 0.32);
   h *= E.Zone.Flatten(x, z, KAMP.x, KAMP.z - 3, KAMP.r + 5, 10) * E.Zone.Flatten(x, z, DEV.x, DEV.z, 16, 8);
   const i = Math.sqrt(x * x + z * z) - (R0 + 1.5);
-  if (i > 0) h += d.id === "gok" ? -Math.min(26, i * i * 0.05) : i * i * 0.03;
+  if (i > 0) h += d.id === "gok" ? -Math.min(26, i * i * 0.05) : sirt(x + d.x, z + d.z, i);
   return h;
 };
-yontem(E.Zone, "Height", (eski, x, z) => {
+yontem(E.Zone, "Height", function (eski, x, z) {
   const d = x * x + z * z > 90000 && diyar({ X: x, Z: z });
-  return d ? kay(d, x - d.x, z - d.z) : eski(x, z);
+  if (d) return kay(d, x - d.x, z - d.z);
+  const i = Math.sqrt(x * x + z * z) - (this.Bound + 2);
+  return i > 0 ? eski(x, z) - i * i * 0.022 + sirt(x, z, i) : eski(x, z);
 });
 yontem(E.Zone, "PropHeight", function (eski, p) {
   const d = diyar(p);
   if (!d) return eski(p);
   if (p.Model === "ucan_ada") return -9 + ((p.X * 7.3 + p.Z * 3.1) % 15);
   if (p.Model === "bulut") return -4.5;
+  if (p.Model === "peak" || p.Model === "mountain" || p.Model === "spire") return -2; // dağın eteği havada kalmasın
   return this.Height(p.X, p.Z) + p.Y;
 });
 yontem(E.Zone, "Resolve", function (eski, t, e) {
@@ -352,6 +379,7 @@ const kurZemin = (d, zone) => {
     for (let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 1]] = [ix[i + 1], ix[i]];
     g.computeVertexNormals();
   }
+  globalThis.$doku.yer[d.id] = { x: d.x, z: d.z };
   const m = new T.Mesh(g, R.zemin("Textures/diyar_" + d.id));
   m.receiveShadow = true;
   R.scene.add(m);
