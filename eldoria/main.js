@@ -6,5 +6,6 @@ import "./karanlik.js";
 import "./lonca.js";
 import "./tasima.js";
 import "./tema.js";
+import "./klavye.js";
 import "./web.js";
 start();

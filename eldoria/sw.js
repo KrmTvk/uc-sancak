@@ -13,7 +13,7 @@ self.addEventListener("fetch", (o) => {
       const eski = await on.match(o.request);
       if (kalici && eski) return eski;
       try {
-        const y = await fetch(o.request);
+        const y = await (o.request.mode === "navigate" || kalici ? fetch(o.request) : fetch(o.request, { cache: "no-cache" }));
         if (y.ok && y.status === 200) {
           const kopya = y.clone();
           o.waitUntil(
