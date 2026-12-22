@@ -12,8 +12,13 @@ yontem(E.FrontScreens, "Start", function (eski) {
 /* Ana ekrandaki iPhone uygulaması: gerçek boy html'in ölçüsüdür, innerHeight kısa kalabiliyor */
 const kok = document.documentElement;
 if (kok.classList.contains("ios-uygulama")) {
+  /* Simge yeni ayarla eklendiyse sayfa saat şeridinin altından başlar (pay 0); süs yukarıdan kesilmesin */
+  const pay = document.createElement("div");
+  pay.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)";
+  document.body.append(pay);
   const olc = () => {
     if (globalThis.$ekran) return; // klavye açık
+    kok.classList.toggle("opak", pay.getBoundingClientRect().height < 1);
     const h = Math.round(kok.getBoundingClientRect().height);
     globalThis.$boy = h > innerHeight && h - innerHeight < 90 ? h : null;
   };
