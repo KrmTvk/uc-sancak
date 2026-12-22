@@ -33,7 +33,7 @@ export const hal = (o) => {
 export const gucPuani = (s) => Math.round(s.Atk * 6 + s.Hp * 0.55 + s.Def * 4 + s.Crit * 500);
 const gucKap = new Map();
 /* Yapay zekâ oyuncunun gücü, aynı seviyede gerçekten kuşanılabilecek eşyadan hesaplanır. */
-const yzGuc = (veri, o, h) => {
+export const yzDurum = (veri, o, h = hal(o)) => {
   const arti = Math.min(9, Math.round(o.kalite * (2 + h.sv * 0.4)));
   const k = `${o.sinif.Id}|${h.sv}|${arti}|${h.usta}`;
   if (!gucKap.has(k)) {
@@ -42,19 +42,23 @@ const yzGuc = (veri, o, h) => {
     for (const d of veri.Items.Values)
       if (d.IsEquipment && !d.Honor && d.Level <= h.sv && (!d.ClassId || d.ClassId === o.sinif.Id) && (!c.Equip[d.Type] || d.Level > c.Equip[d.Type].Def.Level)) c.Equip[d.Type] = new E.ItemStack().$ctor(d, 1, arti);
     if (h.usta) c.Ek.p = [0, 1, 2, 3].map((i) => Math.min(10, Math.floor((h.usta + i) / 4)));
-    gucKap.set(k, gucPuani(c.ComputeStats()));
+    gucKap.set(k, c.ComputeStats());
   }
   return gucKap.get(k);
 };
+const yzGuc = (veri, o, h) => gucPuani(yzDurum(veri, o, h));
+/* ---------- Arena puanı: güçten gelir, her gün biraz oynar ---------- */
+export const guctenPuan = (g) => Math.round(700 + 1250 * Math.pow(Math.min(1.25, g / 3300), 0.9));
+export const yzPuan = (veri, o) => guctenPuan(yzGuc(veri, o, hal(o))) + Math.round((kar(Math.floor(simdi() / 86400) * 61 + o.no * 7) - 0.5) * 90);
 export const siralama = (veri, ben) => {
   const l = kadro(veri).map((o) => {
     const h = hal(o);
-    return { ad: o.ad, sinif: o.sinif, f: o.f, lonca: o.lonca, ...h, guc: yzGuc(veri, o, h) };
+    return { ad: o.ad, sinif: o.sinif, f: o.f, lonca: o.lonca, ...h, guc: yzGuc(veri, o, h), arena: yzPuan(veri, o) };
   });
-  l.push({ ben: true, ad: ben.Name, sinif: ben.Class, f: ben.Faction.Index, lonca: ben.Ek.l?.a ?? "", sv: ben.Level, usta: ben.Ek.m, av: ben.Kills, guc: gucPuani(ben.ComputeStats()) });
+  l.push({ ben: true, ad: ben.Name, sinif: ben.Class, f: ben.Faction.Index, lonca: ben.Ek.l?.a ?? "", sv: ben.Level, usta: ben.Ek.m, av: ben.Kills, guc: gucPuani(ben.ComputeStats()), arena: ben.Ek.a?.[0] || guctenPuan(gucPuani(ben.ComputeStats())) });
   return l;
 };
-const OLCU = [["guc", "Güç"], ["sv", "Seviye"], ["av", "Av"]];
+const OLCU = [["guc", "Güç"], ["sv", "Seviye"], ["av", "Av"], ["arena", "Arena"]];
 const deg = (x, k) => (k === "sv" ? x.sv * 1000 + x.usta * 20 + x.guc / 1e5 : x[k]);
 PENCERE.siralama = function () {
   const k = this.$olcu ?? "guc", l = siralama(this.s.Data, this.s.Self).sort((a, b) => deg(b, k) - deg(a, k));
@@ -212,6 +216,11 @@ const KONU = [
   () => ["Efsun Taşı en çok nereden düşüyor?", "Gök taşı ve Dünya Patronu. Köy baskını da veriyor"],
   () => ["Şaman mı büyücü mü daha rahat?", "Şaman kendini iyileştiriyor, tek başına oynayana iyi gelir", "Büyücü daha hızlı temizliyor ama kırılgan"],
   () => ["Güveç yemeden sınamaya girmem"],
+  () => ["Arenada üç maçtır yenilmiyorum", sec(["Sıradaki rakibin benim o zaman", "Helal, hangi ligdesin?", "Dördüncüde görüşürüz"])],
+  () => ["Yılan Yolu'nda bir halkayı kaçırdım, altın gitti", sec(["Dönüşlere erken gir", "Ortadan geçince hızlanıyorsun, unutma"])],
+  () => ["Aybike'nin sandığını bulan var mı?", "Halka yolun kıyısında, Kurt Tepesi tarafında"],
+  () => ["Gece olunca yarık daha çok açılıyor sanki", "Evet, ben de hep gece avlanıyorum"],
+  () => ["Yağmurda balık tutun, Ay Balığı yağıyor resmen"],
   () => ["Kartalla surların üstünden geçtim, manzara müthiş", sec(["Ben hâlâ kurda biniyorum", "Tüyünü nereden düşürdün?", "Gördüm seni yukarıda!"])],
   () => ["Ejder Pulu düşmedi hâlâ, Göksel Harabeler'deyim", sec(["Üç yüz avda kesin veriyor, sabret", "Aybars'ı dene, şansı yüksek"])],
   () => ["Anka mı ejder mi?", "Ejder daha hızlı ama ankanın kuyruğu bir başka"],
@@ -239,6 +248,11 @@ const CEVAP = [
   [/\b(slm|selam|merhaba|sa|hey|mrb|günaydın|iyi akşamlar)\b/, (b) => [`Selam ${b}!`, sec(["Hoş geldin", "Merhaba, iyi oyunlar", "Aleyküm selam"])]],
   [/nasılsın|naber|ne haber|napıyorsun|nasıl gidiyor/, () => [sec(["İyiyim, defteri dolduruyorum. Sen?", "Avdan döndüm şimdi, sen nasılsın?", "Örsle kavga ediyorum yine"])]],
   [/uçan|binek|kartal|kuzgun|anka|ejderha|tüy|pul\b/, () => ["Kuzgun Bozkır'dan, kartal Bataklık'tan, anka Çöl'den, ejderha Göksel Harabeler'den düşüyor", "Menüde Binekler'e bak, günde bir deneme uçuşu bedava"]],
+  [/arena|lig\b|puan/, () => ["Arena Menü'de. Üç rakip çıkıyor, güçlüsünü yenersen puanı bol", "Haftalık lig sandığını açmayı unutma"]],
+  [/yarış|halka/, () => ["Halkanın tam ortasından geç, hızlanıyorsun. Altın madalya için şart", "Bineğin yoksa kartal ödünç veriyorlar"]],
+  [/unvan|başarım/, () => ["Menü'de Başarımlar'a bak, ödülünü alınca unvanı da açılıyor"]],
+  [/hikaye|hikâye|sancağın|yitik|dördüncü/, () => ["Bozkır kampındaki Aybike ile konuş, dördüncü sancağın hikâyesi orada başlıyor"]],
+  [/gece|gündüz|hava|yağmur/, () => ["Geceleri yarıklar daha sık açılıyor, yağmurda da balıklar iştahlı oluyor", "Saati Menü'nün altında görürsün"]],
   [/tilki/, () => ["Tilki Tılsımı domuz ve goblinlerden düşüyor. Bana altmışıncı avda çıktı", "Altın kasacaksan ilk onu düşür"]],
   [/baykuş/, () => ["Baykuş Tılsımı örümcek ve iskeletlerden düşüyor", "Seviye atlarken baykuş şart"]],
   [/kurt yavru|kurt tılsım/, () => ["Kurtlardan düşüyor, Bozkır'daki Sarı Kurtlar iyi yer"]],

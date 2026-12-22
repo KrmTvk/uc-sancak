@@ -443,7 +443,7 @@ sar(E.Hud, "RegionNote", (eski, veri, ad) => {
 });
 
 /* Kimi patron başka bir paletle boyanır (Aybars ak ejderdir) */
-const PALET = new Map(DIYARLAR.filter((d) => d.dev[8] !== undefined).map((d) => [d.dev[0], d.dev[8]]));
+export const PALET = new Map(DIYARLAR.filter((d) => d.dev[8] !== undefined).map((d) => [d.dev[0], d.dev[8]]));
 yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   eski(dt);
   for (const g of this.Views.a) {

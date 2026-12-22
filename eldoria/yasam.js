@@ -55,6 +55,9 @@ window.eldoria.hazirla = (metin) => {
   metin["Data/monsters"] = JSON.stringify(JSON.parse(metin["Data/monsters"]).map((m) => (anaTur.has(m.id) ? tilsimEkle(m) : m)));
 };
 
+/** Başka dosyaların menüye eklediği kareler [simge, ad, pencere ya da iş, uyarı] ve saat satırları. */
+export const MENU_EK = [];
+export const MENU_SAAT = [];
 /* ---------- Kayıt ---------- */
 export const YOLDASLAR = [
   null,
@@ -273,7 +276,7 @@ const golYakin = (zone, pos, pay = 3.4) => goller(zone).find((g) => Math.hypot(g
 KOMUT.blk = function (p, k) {
   if (!golYakin(this.Zone, p.Pos, 4.5) || this.Time < (p.$blk ?? 0) || !(k.N === 1 || k.N === 2)) return;
   p.$blk = this.Time + 2.5;
-  const usta = k.N === 2, L = p.C.Level, r = this.rng.Range(0, 1);
+  const usta = k.N === 2, L = p.C.Level, r = this.rng.Range(0, 1) * (window.eldoria.yagmur?.(this.Zone, p.Pos) ? 0.72 : 1);
   const eksik = (p.C.Ek.y[0] & 30) !== 30;
   let id;
   if (eksik && r < (usta ? 0.035 : 0.015)) id = YUMURTA;
@@ -472,7 +475,7 @@ yontem(E.World, "RollLoot", function (eski, p, m) {
       if (dustu) this.Emit(olay({ T: "tls", N: no, X: son.Pos.X, Z: son.Pos.Z, OnlyFor: p.Id }));
     }
   }
-  if (!m.Sinama && m.Def.Faction < 0 && c.Level >= 5 && !this.sinama && this.Time > (p.$yrkS ?? 60) && this.rng.Chance(0.05)) {
+  if (!m.Sinama && m.Def.Faction < 0 && c.Level >= 5 && !this.sinama && this.Time > (p.$yrkS ?? 60) && this.rng.Chance(window.eldoria.gece?.() ? 0.09 : 0.05)) {
     p.$yrkS = this.Time + 300;
     p.$yrk = this.Time + 60;
     p.$yrkKural = this.rng.Int(0, KURALLAR.length - 1);
@@ -810,10 +813,12 @@ export const PENCERE = {
     ekle("map", "Harita", git("map"));
     ekle("binek", "Binekler", git("binek"), [1, 2, 3, 4].some((i) => c.CountOf(["kuzgun_tuyu", "kartal_tuyu", "anka_tuyu", "ejder_pulu"][i - 1]) && !((c.Ek.n?.[0] ?? 1) & (1 << i))));
     ekle("guild", "Lonca", menu("lonca"));
+    for (const [ikon, ad, is, uyari] of MENU_EK) ekle(ikon, ad, typeof is === "string" ? git(is) : () => (this.Close(), is(o)), !!uyari?.(c, this.s));
     ekle("gear", "Ayarlar", git("settings"));
     this.body.Add(izgara);
     const b = baskinZaman(), d = patronZaman();
     this.body.Add(Text("Saatler", "section"));
+    for (const f of MENU_SAAT) f.call(this);
     this.Satir("patron", d.acik ? d.kim[1] + " meydanda!" : "Dünya Patronu", d.acik ? `${sn(d.kalan)} daha burada` : `${d.kim[1]} ${sn(d.kalan)} sonra iner`, d.acik && c.Level >= PATRON.seviye && c.Ek.u?.[0] !== d.no ? Btn("Katıl", "btn small primary", () => (this.s.Request("dev", 0, 1, ""), this.Close())) : Text("", "text"));
     this.Satir("shield", b.acik ? "Köy baskını sürüyor!" : "Köy baskını", b.acik ? `${sn(b.kalan)} daha açık` : `${sn(b.kalan)} sonra`, Text("", "text"));
   },

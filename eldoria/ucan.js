@@ -162,7 +162,7 @@ yontem(E.World, "StepPlayer", function (eski, p) {
     }
   }
   const once = ucuyor(p);
-  p.$bhiz = once ? BINEKLER[p.$bt].hiz : 0;
+  p.$bhiz = once ? p.$yhiz || BINEKLER[p.$bt].hiz : 0;
   UC.on = once;
   try {
     eski(p);

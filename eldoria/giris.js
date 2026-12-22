@@ -1,4 +1,4 @@
-// ELDORIA 1.0.0 giriş ekranı: başkent meydanında duran kahramanlar, arkada çarşı, kale ve uçan Vorath.
+// ELDORIA 1.1.0 giriş ekranı: başkent meydanında duran kahramanlar, arkada çarşı, kale ve uçan Vorath.
 import { yontem, Box, Text, Btn, Icon, V, adli } from "./yenilikler.js";
 import { dunyaPuruz } from "./insan.js";
 import { kur, yurut, kalabalikSil, yerlestir } from "./sehir.js";
@@ -143,6 +143,11 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["scroll", "Yitik Sancak", "Beş diyarda yirmi görevlik yeni hikâye. Kamptaki anlatıcıyla konuşarak başla."],
+  ["arena", "Arena", "Yapay zekâ oyuncularla bire bir dövüş, Bronz'dan Efsane'ye yüksel."],
+  ["yaris", "Gök Yarışı", "Uçan binekle halkalardan geç. Bineğin yoksa kartal ödünç."],
+  ["basarim", "Başarımlar ve unvanlar", "28 hedef, 19 unvan. Seçtiğin unvan adının altında görünür."],
+  ["ay", "Gece, gündüz ve hava", "Güneş batar, yıldızlar çıkar; yağmur, kar ve kum fırtınası gelir."],
   ["ejder", "Uçan binekler", "Kuzgun, kartal, anka kuşu ve ejderha. Diyarlarda düşür; her gün birini ücretsiz dene."],
   ["map", "Beş yeni diyar", "Altın Bozkır'dan Göksel Harabeler'e, seviyene göre açılır. 25 yeni canavar, 5 patron."],
   ["sohbet", "Sohbet", "Yapay zekâ oyuncular aralarında konuşur, sorunca cevap verir."],

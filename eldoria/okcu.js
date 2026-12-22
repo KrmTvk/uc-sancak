@@ -263,7 +263,7 @@ yontem(E.Hud, "Refresh", function (eski, s, ...a) {
 /* ---------- Eğitmende sınıf penceresi ---------- */
 yontem(E.Panels, "Npc", function (eski) {
   eski();
-  if (this.npc.Role !== "quest") return;
+  if (!this.npc.Id.startsWith("trainer_")) return;
   const b = Btn("Sınıf değiştir", "btn", () => {
     this.$sec = "";
     this.Go("sinif");
