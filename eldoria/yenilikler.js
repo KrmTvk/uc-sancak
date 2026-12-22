@@ -994,7 +994,7 @@ P.Smith = function () {
   this.title.text = "Demirci";
   this.note.text = this.Num(c.Gold) + " altın";
   this.foot.Add(Btn("Geri", "btn", () => this.Go("npc")));
-  this.body.Add(Text(`Güçlendirme her zaman başarılıdır ve her seviye eşyanın değerlerini %10 artırır. +5'ten sonra Kadim Toz gerekir (sende ${c.CountOf(TOZ)}). +7 silah parlar.`, "text muted"));
+  this.body.Add(Text(`+9'a kadar güçlendirme her zaman başarılıdır ve her seviye eşyanın değerlerini %10 artırır. +5'ten sonra Kadim Toz gerekir (sende ${c.CountOf(TOZ)}). `, "text muted"));
   let var_ = false;
   const satir = (s, i, ustunde) => {
     if (!s?.Def.IsEquipment) return;
@@ -1004,13 +1004,13 @@ P.Smith = function () {
     const n = E.World.UpgradeMaterials(s);
     const altin = E.World.UpgradeCost(s);
     const toz = tozGerek(s);
-    const b = Btn(son ? "En üst" : "Güçlendir", "btn small" + (son ? "" : " primary"), () => this.s.Request("upg", 0, i, ustunde ? "e" : ""));
+    const b = Btn(son ? "Örste" : "Güçlendir", "btn small" + (son ? "" : " primary"), () => this.s.Request("upg", 0, i, ustunde ? "e" : ""));
     b.SetEnabled(!son && c.Gold >= altin && c.CountOf(m.Id) >= n && c.CountOf(TOZ) >= toz);
     this.body.Add(
       this.Row(
         s.Def,
         s.Title + (ustunde ? " (kuşanılı)" : ""),
-        son ? "Daha fazla güçlenemez" : `+${s.Plus + 1} için ${n} ${m.Name} (sende ${c.CountOf(m.Id)})${toz ? `, ${toz} Kadim Toz` : ""} ve ${this.Num(altin)} altın`,
+        son ? (s.Plus >= 12 ? "En üst seviyede" : "Devamı aşağıda, Kadim Örs'te") : `+${s.Plus + 1} için ${n} ${m.Name} (sende ${c.CountOf(m.Id)})${toz ? `, ${toz} Kadim Toz` : ""} ve ${this.Num(altin)} altın`,
         b,
       ),
     );
@@ -1026,8 +1026,8 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "0.6.1";
+U.Application.version = "0.7.0";
 yontem(E.FrontScreens, "Start", function (eski) {
   eski();
-  this.body.Add(Text("Yeni: Yalaz sınıfı, lonca ve lonca savaşı, on katlı Kor Kulesi.", "text muted yeni"));
+  this.body.Add(Text("Yeni: gerçekçi karakterler, gök taşları, efsun, Kadim Örs, köy baskını ve kanatlar.", "text muted yeni"));
 });

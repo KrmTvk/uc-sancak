@@ -6,6 +6,6 @@ Telefonda dokunarak oynanan, tarayıcıda çalışan 3 boyutlu rol yapma oyunu p
 
 - Kurulum gerekmez. iPhone'da Safari ile açıp Paylaş > Ana Ekrana Ekle denince tam ekran çalışır.
 - Bir kez açıldıktan sonra internetsiz de oynanır. Kayıt, oynandığı cihazda durur; Ayarlar'daki kayıt koduyla başka yere taşınır.
-- Bu klasör üretilmiş web sürümüdür. `game.js` ana oyun, `yenilikler.js`, `okcu.js`, `karanlik.js`, `lonca.js`, `tasima.js`, `tema.js` ve `klavye.js` üstüne eklenen bölümlerdir.
+- Bu klasör üretilmiş web sürümüdür. `game.js` ana oyun, `yenilikler.js`, `okcu.js`, `karanlik.js`, `lonca.js`, `nostalji.js`, `insan.js`, `tasima.js`, `tema.js` ve `klavye.js` üstüne eklenen bölümlerdir.
 
-Kullanılanlar: three.js (MIT), Cinzel ve Alegreya Sans yazı tipleri (SIL Open Font License).
+Kullanılanlar: three.js (MIT), Cinzel ve Alegreya Sans yazı tipleri (SIL Open Font License), insan gövdesi, yüz ve saçlar için MakeHuman (CC0).

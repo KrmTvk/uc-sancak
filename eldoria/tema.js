@@ -1,5 +1,6 @@
 // ELDORIA 0.6.0 görünümünün kod gerektiren parçaları: hava, sancak düğmeleri, giriş ekranında uçan Vorath.
 import { yontem, Icon, Show } from "./yenilikler.js";
+import { dunyaPuruz } from "./insan.js";
 const { U, E } = window.eldoria;
 
 /* Hava daha ağır: sis koyu, güneş alçak ve sıcak, gölgeler derin. */
@@ -33,8 +34,28 @@ yontem(E.Hud, "War", function (eski, s) {
 /* Giriş ekranı: kalenin ardından Vorath geçer. */
 const KANAT = ["wing1L", "wing1R", "wing2L", "wing2R", "wing3L", "wing3R"];
 const BACAK = ["fupL", "fupR", "bupL", "bupR"];
+let islendi = 0;
 yontem(E.GameRoot, "IdleCamera", function (eski, dt) {
   eski(dt);
+  if (islendi < 3) {
+    islendi++;
+    dunyaPuruz();
+  }
+  if (this.Front.Creating && this.preview && !U.$dead(this.preview)) {
+    if (!this.preview.$vitrin) {
+      this.preview.$vitrin = true;
+      this.preview.GetComponentInChildren(U.Renderer).$vitrin?.();
+    }
+    if (U.Screen.height > U.Screen.width) {
+      // Dik ekranda kahraman panelin üstünü doldursun
+      const ev = this.Data.Zone.Home(this.Front.PreviewFaction);
+      const c = E.Vec2.FromYaw(ev.SpawnYaw + 180);
+      const h = new E.Vec2().$ctor(c.Z, -c.X);
+      const yer = (m, g, y) => new U.Vector3(ev.Center.X + h.X * m + c.X * g, y, ev.Center.Z + h.Z * m + c.Z * g);
+      const d = yer(Math.sin(U.Time.unscaledTime * 0.4) * 0.35, 8.1, 1.62);
+      this.rig.transform.SetPositionAndRotation(d, U.Quaternion.LookRotation(U.Vector3.op_Subtraction(yer(0, 4, 0.42), d)));
+    }
+  }
   const acik = this.Front.page === "start" && !this.Session;
   if (!acik) {
     if (this.$ejder) {
