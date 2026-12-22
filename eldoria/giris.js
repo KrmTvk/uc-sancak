@@ -1,12 +1,13 @@
-// ELDORIA 0.8.0 giriş ekranı: başkent meydanında duran kahramanlar, arkada çarşı, kale ve uçan Vorath.
+// ELDORIA 0.9.0 giriş ekranı: başkent meydanında duran kahramanlar, arkada çarşı, kale ve uçan Vorath.
 import { yontem, Box, Text, Btn, Icon, V, adli } from "./yenilikler.js";
 import { dunyaPuruz } from "./insan.js";
 import { kur, yurut, kalabalikSil, yerlestir } from "./sehir.js";
+import { modelAdi } from "./kadin.js";
 const { U, E, assets } = window.eldoria;
 
 /* ---------- Sahne ---------- */
 const VITRIN = 6.1; // kahramanların meydandaki yeri (kapı yönünde)
-const UCLU = [["warrior", 0, 0, 0], ["mage", 1, -1.12, -0.85], ["archer", 2, 1.12, -0.85]];
+const UCLU = [["warrior", 0, 0, 0], ["mage_k", 1, -1.12, -0.85], ["archer_k", 2, 1.12, -0.85]];
 const KANAT = ["wing1L", "wing1R", "wing2L", "wing2R", "wing3L", "wing3R"];
 const BACAK = ["fupL", "fupR", "bupL", "bupR"];
 const yil = (n) => U.Vector3.op_Subtraction(n[1], n[0]);
@@ -27,7 +28,7 @@ const kurSahne = (o) => {
   } catch {}
   const f = kayit ? kayit.Faction.Index : 0;
   const s = (o.$sahne = { f, k: [], g: [], kayit });
-  const siniflar = kayit ? [[kayit.Class.Model ?? kayit.Class.Id, f, 0, 0], ...["warrior", "mage", "archer", "ninja"].filter((m) => m !== (kayit.Class.Model ?? kayit.Class.Id)).slice(0, 2).map((m, i) => [m, f, i ? 1.12 : -1.12, -0.9])] : UCLU;
+  const siniflar = kayit ? [[modelAdi(kayit.Class, kayit.Ek.c), f, 0, 0], ...(kayit.Ek.c ? ["warrior", "mage", "archer"] : ["warrior_k", "mage_k", "archer_k"]).filter((m) => !m.startsWith(kayit.Class.Model)).slice(0, 2).map((m, i) => [m, f, i ? 1.12 : -1.12, -0.9])] : UCLU;
   for (const [m, ulke, x, z] of siniflar) {
     const v = E.Art.Spawn(m, o.transform).GetComponent(E.EntityVisual);
     v.Setup(1, ulke, U.Color.white);
@@ -142,6 +143,10 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["map", "Beş yeni diyar", "Altın Bozkır'dan Göksel Harabeler'e, seviyene göre açılır. 25 yeni canavar, 5 patron."],
+  ["sohbet", "Sohbet", "Yapay zekâ oyuncular aralarında konuşur, sorunca cevap verir."],
+  ["kupa", "Oyuncu sıralaması", "Altmış yapay zekâ oyuncuyla güç, seviye ve avda yarış."],
+  ["person", "Kadın ya da erkek", "Altı sınıfın hepsinde seç; sonradan Karakter penceresinden değişir."],
   ["pazar", "Pazar kuruldu", "Altı tezgâhtan al, kendi tezgâhını aç; sen yokken de satar."],
   ["yoldas", "Yoldaşlar", "Tilki, baykuş, kurt yavrusu ve ejder yavrusu yanında gezer, güç verir."],
   ["takla", "Takla", "Kırmızı işaret görünce düğmeye bas, darbeden kaç."],

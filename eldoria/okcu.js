@@ -244,7 +244,7 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   for (const g of this.Views.a) {
     if (g.Snap.Kind !== 0) continue;
     const v = this.Find(g.Snap.Id);
-    if (v && v.name !== this.session.Data.Classes.a[g.Snap.Def].Model) {
+    if (v && v.name !== (this.session.$model?.(g.Snap) ?? this.session.Data.Classes.a[g.Snap.Def].Model)) {
       this.Park(v);
       this.live.Remove(g.Snap.Id);
     }

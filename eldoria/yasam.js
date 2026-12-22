@@ -56,13 +56,14 @@ const secili = (c) => {
   return d ? { no: y[1], d, sv: yoldasSv(y[1 + y[1]]), guc: yoldasGuc(d, yoldasSv(y[1 + y[1]])) } : null;
 };
 export const DEFTER = ["wild_boar", "ash_wolf", "alpha_wolf", "ember_goblin", "magma_golem", "snow_boar", "frost_wolf", "storm_wolf", "ice_spider", "glacier_orc", "bog_goblin", "night_spider", "goblin_chief", "skeleton", "cursed_knight", "stone_golem", "bone_archer", "crystal_spider", "obsidian_golem", "bone_knight", "void_spider", "ruin_guardian", "bone_king", "spider_queen", "ash_dragon"];
-const PATRON_BAS = 21;
-const esikler = (i) => (i >= PATRON_BAS ? [1, 5, 15] : [25, 100, 300]);
+export const PATRONLAR = new Set(["ruin_guardian", "bone_king", "spider_queen", "ash_dragon"]);
+const ANA = DEFTER.length; // sonradan eklenen diyar canavarları daha az güç verir
+const esikler = (i) => (PATRONLAR.has(DEFTER[i]) ? [1, 5, 15] : [25, 100, 300]);
 const kademe = (i, n) => esikler(i).filter((e) => n >= e).length;
-const DEFTER_GUC = 0.4; // kademe başına yüzde
+const defterGuc = (i) => (i < ANA ? 0.4 : 0.25); // kademe başına yüzde
 export const defterToplam = (c) => {
   const t = [0, 0, 0];
-  (c.Ek.d ?? []).forEach((n, i) => (t[i % 3] += kademe(i, n) * DEFTER_GUC));
+  (c.Ek.d ?? []).forEach((n, i) => (t[i % 3] += kademe(i, n) * defterGuc(i)));
   return t;
 };
 sar(E.Character, "FromJson", (eski, veri, j) => {
@@ -307,7 +308,9 @@ ETKINLIK.yarik = {
     }
     return !son;
   },
-  bitti(s) {
+  bitti: donusVer,
+};
+function donusVer(s) {
     for (const id of s.kimler) {
       const p = this.FindPlayer(id);
       if (p?.$donus) {
@@ -315,8 +318,7 @@ ETKINLIK.yarik = {
         p.$donus = null;
       }
     }
-  },
-};
+}
 KOMUT.yrk = function (p) {
   if (!p.$yrk || this.Time > p.$yrk) return this.Fail(p, "Yarık kapanmış.");
   p.CombatUntil = 0;
@@ -366,13 +368,16 @@ ETKINLIK.patron = {
     }
     return false;
   },
+  bitti: donusVer,
 };
 KOMUT.dev = function (p) {
   const z = patronZaman();
   if (p.C.Level < PATRON.seviye) return this.Fail(p, `Dünya Patronu ${PATRON.seviye}. seviyede açılır.`);
   if (!z.acik) return this.Fail(p, "Dev henüz inmedi.");
   if (p.C.Ek.u[0] === z.no) return this.Fail(p, "Bu devi yendin, sıradakini bekle.");
+  const once = p.Pos.$c();
   this.EtkinligeGir(p, "patron");
+  if (this.sinama?.tur === "patron") p.$donus ??= once;
 };
 yontem(E.World, "Step", function (eski) {
   eski();
@@ -545,7 +550,7 @@ yontem(E.WorldRenderer, "Handle", function (eski, o) {
       return;
     }
     case "dft":
-      h.Banner(o.S, `Defterde ${o.N}. kademe: ${GUC_AD[o.Flag]} +%0,4`, 2.4);
+      h.Banner(o.S, `Defterde ${o.N}. kademe: ${GUC_AD[o.Flag]} gücün arttı`, 2.4);
       this.sound.Play("quest", 0.8, 0, 1.2);
       return;
     case "yrk": {
@@ -589,6 +594,7 @@ yontem(E.Hud, "$ctor", function (eski, kok) {
   menu.Add(Icon("izgara", "menu-icon"));
   const ayar = kok.Q("btn-settings");
   ayar.el.after(menu.el);
+  for (const ad of ["btn-settings", "btn-lonca"]) kok.Q(ad)?.el.classList.add("menude");
   this.$y8 = { takla, cd: takla.el.querySelector(".act-cd"), olta, yarik, yazi: yarik.Q("yarik-yazi") };
   return this;
 });
@@ -718,6 +724,8 @@ export const PENCERE = {
     ekle("pazar", "Pazar", git("pazar"));
     ekle("yoldas", "Yoldaşlar", git("yoldas"), c.CountOf(YUMURTA) > 0);
     ekle("pusula", "Rehber", git("rehber"));
+    ekle("sohbet", "Sohbet", git("chat"));
+    ekle("kupa", "Sıralama", git("siralama"));
     ekle("defter", "Defter", git("defter"));
     ekle("olta", "Balık", git("balik"));
     ekle("patron", "Etkinlikler", menu("etkinlik"));
@@ -725,7 +733,7 @@ export const PENCERE = {
     ekle("person", "Karakter", git("char"));
     ekle("scroll", "Görevler", git("quest"));
     ekle("map", "Harita", git("map"));
-    ekle("shield", "Savaş", menu("war"));
+    ekle("guild", "Lonca", menu("lonca"));
     ekle("gear", "Ayarlar", git("settings"));
     this.body.Add(izgara);
     const b = baskinZaman(), d = patronZaman();
@@ -757,10 +765,10 @@ export const PENCERE = {
     const c = this.s.Self, t = defterToplam(c).map((x) => x.toLocaleString("tr-TR", { maximumFractionDigits: 1 }));
     this.title.text = "Canavar Defteri";
     this.body.Add(Text(`Toplam: can +%${t[0]}, saldırı +%${t[1]}, savunma +%${t[2]}`, "text gold"));
-    this.body.Add(Text("Her türün üç kademesi var. Kademe başına kalıcı %0,4 güç kazanırsın.", "text muted"));
+    this.body.Add(Text("Her türün üç kademesi var. Her kademe kalıcı küçük bir güç bırakır.", "text muted"));
     DEFTER.forEach((id, i) => {
       const m = this.s.Data.Monster(id), n = c.Ek.d?.[i] ?? 0, k = kademe(i, n), e = esikler(i)[k];
-      this.Satir(m.Boss ? "patron" : "fang", `${m.Name}  ${"★".repeat(k)}${"☆".repeat(3 - k)}`, e ? `${n}/${e} · sıradaki: ${GUC_AD[i % 3]} +%0,4` : `Tamamlandı · ${GUC_AD[i % 3]} +%1,2`, Text("Sv " + m.Level, "text muted"));
+      this.Satir(m.Boss ? "patron" : "fang", `${m.Name}  ${"★".repeat(k)}${"☆".repeat(3 - k)}`, e ? `${n}/${e} · sıradaki: ${GUC_AD[i % 3]} +%${defterGuc(i).toLocaleString("tr-TR")}` : `Tamamlandı · ${GUC_AD[i % 3]} +%${(3 * defterGuc(i)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`, Text("Sv " + m.Level, "text muted"));
     });
     this.foot.Add(Btn("Menü", "btn", () => this.Go("menu")));
   },
@@ -830,7 +838,7 @@ export const PENCERE = {
       if (!e || u < e.u) yerler.set(m.Id, { m, g, u });
     }
     for (const { m, g, u } of [...yerler.values()].sort((a, b) => Math.abs(a.m.Level - L) - Math.abs(b.m.Level - L) || a.u - b.u).slice(0, 4))
-      this.Satir("fang", `${m.Name} · Sv ${m.Level}`, `${Math.round(u)} adım ötede`, Btn("Git", "btn small", () => (this.Close(), o.WalkTo(g.Center, null))));
+      this.Satir("fang", `${m.Name} · Sv ${m.Level}`, window.eldoria.diyarAdi?.(g.Center) ?? `${Math.round(u)} adım ötede`, Btn("Git", "btn small", () => (this.Close(), o.WalkTo(g.Center, null))));
 
     this.body.Add(Text("Hangi eşya nereden düşer?", "section"));
     const ara = document.createElement("input");

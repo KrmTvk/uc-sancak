@@ -133,7 +133,7 @@ const levha = (k, kok) => {
     d.append(Icon(k.t.ikon, "levha-ikon").el, Object.assign(document.createElement("b"), { textContent: k.t.ad }), Object.assign(document.createElement("span"), { textContent: k.t.satici }));
     d.addEventListener("pointerdown", (e) => e.stopPropagation());
     d.addEventListener("click", (e) => (e.stopPropagation(), oyun().$tezgahaGit?.(k.t)));
-  } else d.append(Object.assign(document.createElement("b"), { textContent: k.ad }), Object.assign(document.createElement("span"), { textContent: "Gezgin · Sv " + k.sv }));
+  } else d.append(Object.assign(document.createElement("b"), { textContent: k.ad }), Object.assign(document.createElement("span"), { textContent: "Sv " + k.sv }));
   kok.append(d);
   return d;
 };
@@ -147,13 +147,15 @@ export function kur(f, kok, ust, adetler = adet()) {
     v.Setup(1, f, U.Color.white);
     l.push({ v, t, yer: tezgahYeri(f, t, -0.45), yaw: bak(t.x, t.z) + f * 120, el: kok && levha({ t }, kok), faz: l.length * 1.7 });
   }
+  const kisiler = window.eldoria.gezginler?.(f, gezgin);
   for (let i = 0; i < gezgin; i++) {
-    const v = E.Art.Spawn(KILIK[(i + f * 2) % KILIK.length], ust).GetComponent(E.EntityVisual);
+    const o = kisiler?.[i];
+    const v = E.Art.Spawn(o?.model ?? KILIK[(i + f * 2) % KILIK.length], ust).GetComponent(E.EntityVisual);
     yuru(v);
-    const g = i % 5 === 4 ? (f + 1) % 3 : f;
+    const g = o?.f ?? f;
     v.Setup(1, g, U.Color.white);
     const dugum = (i * 3 + f) % 12;
-    const k = { v, ad: ADLAR[(i + f * 5) % ADLAR.length], sv: 6 + ((i * 7 + f * 3) % 15), dugum, yon: i % 2 ? 1 : -1, bekle: 0.5 + i, yer: null, hiz: 1.55 + (i % 3) * 0.25 };
+    const k = { v, ad: o?.ad ?? ADLAR[(i + f * 5) % ADLAR.length], sv: o?.sv ?? 6 + ((i * 7 + f * 3) % 15), dugum, yon: i % 2 ? 1 : -1, bekle: 0.5 + i, yer: null, hiz: 1.55 + (i % 3) * 0.25 };
     k.yer = V(...yerlestir(f, Math.sin(dugum * 0.5236) * HALKA, Math.cos(dugum * 0.5236) * HALKA));
     k.hedef = k.yer;
     k.yaw = i * 77;
@@ -228,7 +230,7 @@ export function yurut(dt, zone, kamera, ben) {
 yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   eski(dt);
   const s = this.session, veri = s.Data, ben = s.SelfPos;
-  const ev = veri.Zone.SafeZones.a.find((z) => E.Vec2.Distance(z.Center, ben) < 48);
+  const ev = veri.Zone.SafeZones.a.find((z) => z.Faction < 3 && E.Vec2.Distance(z.Center, ben) < 48);
   if (!ev) return void (kalabalik && sil());
   if (!kalabalik || kalabalik.f !== ev.Faction || kalabalik.q !== E.GameSettings.Quality) {
     const kok = (this.$levhalar ??= (() => {

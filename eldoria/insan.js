@@ -197,7 +197,7 @@ assets.spawn = (ad, ...a) => {
 /* Dokular yükleme ekranındayken çözülsün; yoksa karakter ilk an görünmez. */
 const eskiHazirla = window.eldoria.hazirla;
 window.eldoria.hazirla = (metin) => {
-  for (const k in assets.urls) if (k.startsWith("Insan/")) R.texture(k, { flip: false, srgb: k.endsWith("_r") });
+  for (const k in assets.urls) if (k.startsWith("Insan/") && (!/_k_/.test(k) || /npc_|warrior_k|mage_k|archer_k/.test(k))) R.texture(k, { flip: false, srgb: k.endsWith("_r") });
   // Kadın adı taşıyan köylüler kadın görünür
   const kadin = { trainer_fire: "npc_trainer_k", trainer_shadow: "npc_trainer_k", merchant_ice: "npc_merchant_k" };
   const koy = JSON.parse(metin["Data/npcs"]);
