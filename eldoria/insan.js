@@ -3,22 +3,29 @@
 const { U, R, assets } = window.eldoria;
 const T = R.THREE;
 
-const SANCAK = { fire: [0.78, 0.07, 0.045], ice: [0.07, 0.24, 0.66], shadow: [0.3, 0.085, 0.58], neutral: [0.36, 0.27, 0.17] };
+const SANCAK = { fire: [0.6, 0.045, 0.035], ice: [0.055, 0.18, 0.52], shadow: [0.23, 0.07, 0.46], neutral: [0.3, 0.225, 0.14] };
 
-/* Metalin yansıtacağı gök: üstte koyu, ufukta kor kızılı, güneş yönünde parlak. */
+/* Metalin yansıtacağı gök: üstte mavi-gri, ufukta açık altın, altta toprak; güneş tarafı çok parlak. */
 function gok() {
-  const w = 128, h = 64, c = document.createElement("canvas");
+  const w = 256, h = 128, c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const g = c.getContext("2d");
   const d = g.createLinearGradient(0, 0, 0, h);
-  for (const [o, r] of [[0, "#3d3f55"], [0.3, "#6a6272"], [0.47, "#c79a78"], [0.52, "#8a5f48"], [0.6, "#3a2a24"], [1, "#1a1412"]]) d.addColorStop(o, r);
+  for (const [o, r] of [[0, "#46586f"], [0.22, "#7d92a8"], [0.4, "#c3ccd2"], [0.485, "#f3e2c4"], [0.515, "#a98c68"], [0.58, "#5d4a38"], [0.78, "#33291f"], [1, "#1b1612"]]) d.addColorStop(o, r);
   g.fillStyle = d;
   g.fillRect(0, 0, w, h);
-  for (const [x, y, r, k] of [[30, 20, 16, "255,226,186"], [92, 14, 20, "170,190,235"], [64, 8, 12, "235,235,245"], [112, 30, 10, "255,190,130"]]) {
+  // ufukta dağ ve ağaç karaltısı: düz bir çizgi yerine kırık yansıma
+  g.fillStyle = "rgba(58,52,48,.85)";
+  g.beginPath();
+  g.moveTo(0, h * 0.52);
+  for (let x = 0; x <= w; x += 6) g.lineTo(x, h * (0.468 - 0.035 * Math.abs(Math.sin(x * 0.09) + 0.6 * Math.sin(x * 0.23 + 1))));
+  g.lineTo(w, h * 0.52);
+  g.fill();
+  for (const [x, y, r, k] of [[60, 34, 34, "255,240,210"], [60, 34, 12, "255,255,250"], [184, 26, 44, "205,220,240"], [128, 14, 26, "235,238,245"], [226, 58, 18, "255,214,160"], [20, 60, 14, "255,206,150"]]) {
     const p = g.createRadialGradient(x, y, 0, x, y, r);
     p.addColorStop(0, `rgba(${k},1)`);
-    p.addColorStop(0.35, `rgba(${k},.75)`);
+    p.addColorStop(0.35, `rgba(${k},.7)`);
     p.addColorStop(1, `rgba(${k},0)`);
     g.fillStyle = p;
     g.fillRect(0, 0, w, h);
@@ -31,18 +38,28 @@ function gok() {
 
 let GOK;
 const kap = new Map();
+const ORTAM = 1.05;
 const V = (s) =>
   s
-    .replace("#include <common>", "#include <common>\nattribute vec4 color;\nvarying vec4 vMaske;")
-    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMaske = color;");
+    .replace("#include <common>", "#include <common>\nattribute vec4 color;\nvarying vec4 vMaske;\nvarying vec3 vYer, vYon;")
+    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMaske = color; vYer = position; vYon = normal;");
 const F = (s) =>
   s
-    .replace("#include <common>", "#include <common>\nvarying vec4 vMaske;\nuniform vec3 uSancak;\nuniform vec3 uParla;")
+    .replace("#include <common>", "#include <common>\nvarying vec4 vMaske;\nvarying vec3 vYer, vYon;\nuniform highp sampler2DArray uNorm;\nuniform vec3 uSancak;\nuniform vec3 uParla;\nfloat dKat = 0.;")
     .replace(
       "#include <map_fragment>",
       `#include <map_fragment>
 { float mt = texture2D( metalnessMap, vMetalnessMapUv ).b;
-  diffuseColor.rgb *= mix( vec3( 1. ), uSancak, vMaske.x * clamp( 1.4 - 3. * mt, 0., 1. ) ); }`,
+  diffuseColor.rgb *= mix( vec3( 1. ), uSancak, vMaske.x * clamp( 1.4 - 3. * mt, 0., 1. ) );
+  /* yakından bakınca metalde dövme izi, kumaşta dokuma */
+  float yk = smoothstep( 5.5, 2.5, length( vViewPosition ) ) * ( 1. - vMaske.w ); vec3 an = abs( vYon ); vec2 u = an.x > an.y && an.x > an.z ? vYer.zy : an.y > an.z ? vYer.xz : vYer.xy; vec2 ux = dFdx( u ), uy = dFdy( u );
+  if( yk > .01 ) dKat = ( mt > .5 ? textureGrad( uNorm, vec3( u * 1.6, 13. ), ux * 1.6, uy * 1.6 ).z * .55 : textureGrad( uNorm, vec3( u * 2.6, 14. ), ux * 2.6, uy * 2.6 ).z ) * yk;
+  diffuseColor.rgb *= 1. + ( dKat - .5 * yk ) * ( mt > .5 ? .10 : .20 ); }`,
+    )
+    .replace(
+      "#include <normal_fragment_maps>",
+      `#include <normal_fragment_maps>
+{ vec3 q0 = dFdx( - vViewPosition ), q1 = dFdy( - vViewPosition ), r1 = cross( q1, normal ), r2 = cross( normal, q0 ); float dt = dot( q0, r1 ); vec2 g = vec2( dFdx( dKat ), dFdy( dKat ) ) * .0035; normal = normalize( abs( dt ) * normal - sign( dt ) * ( g.x * r1 + g.y * r2 ) ); }`,
     )
     .replace(
       "#include <emissivemap_fragment>",
@@ -60,17 +77,23 @@ export function malzeme(ad, sancak, parla = null) {
   const r = R.texture("Insan/" + ad + "_r", { flip: false });
   const o = R.texture("Insan/" + ad + "_o", { flip: false, srgb: false });
   const m = new T.MeshStandardMaterial({
-    map: r, roughnessMap: o, metalnessMap: o, bumpMap: o, bumpScale: 1.6,
-    roughness: 1, metalness: 1, envMap: GOK, envMapIntensity: 1, side: T.DoubleSide, alphaTest: 0.42,
+    map: r, roughnessMap: o, metalnessMap: o, bumpMap: o, bumpScale: 2.1,
+    roughness: 1, metalness: 1, envMap: GOK, envMapIntensity: ORTAM, side: T.DoubleSide, alphaTest: 0.42,
   });
   R.patch(m, {
     rim: 0.28, extraV: V, extraF: F,
-    uniforms: { uSancak: { value: new T.Color(...SANCAK[sancak]) }, uParla: { value: parla ?? new T.Color(0, 0, 0) } },
+    uniforms: { uNorm: globalThis.$doku.norm, uSancak: { value: new T.Color(...SANCAK[sancak]) }, uParla: { value: parla ?? new T.Color(0, 0, 0) } },
   });
   m.name = "Gercek";
   if (!parla) kap.set(k, m);
   return m;
 }
+
+/* Gece ve kapalı havada metal, gündüz göğünü yansıtmasın */
+R.hooks.push(() => {
+  const c = R.hemi.color, k = Math.min(1.1, 0.16 + (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * R.hemi.intensity * 1.05);
+  for (const m of kap.values()) m.envMapIntensity = ORTAM * k;
+});
 
 /* Eski düz renkli modeller (golem, ağaç, kale, hayvanlar): taş ve ahşap gibi pürüz eklenir. */
 let DETAY;
@@ -186,7 +209,7 @@ assets.spawn = (ad, ...a) => {
   /* Karakter seçme ekranı: yüz ve zırh daha aydınlık dursun */
   o.$vitrin = () => {
     const m = malzeme(ad, sancak, new T.Color(0, 0, 0));
-    m.envMapIntensity = 2.3;
+    m.envMapIntensity = 1.35;
     kur(m);
     o.own = true;
   };

@@ -567,7 +567,7 @@ yontem(E.WorldRenderer, "End", function (eski) {
 });
 /* Giriş ekranında da kahramanın yanında otursun */
 window.eldoria.girisSahne = (s, o) => {
-  const no = s.kayit ? (s.kayit.Ek.y?.[1] ?? 0) : 1;
+  const no = s.kayit?.Ek.y?.[1] ?? 0;
   s.yoldas = no ? yoldasKur(no, o.transform) : null;
   if (s.yoldas) s.k.push(s.yoldas);
 };

@@ -143,6 +143,7 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["class_warrior", "Yeni zırhlar ve silahlar", "Altı sınıfın kadını da erkeği de işlemeli zırh, büyük omuzluk ve süslü silah kuşandı. Askerler ve köylüler de yenilendi."],
   ["map", "Yeni görünüm", "Taş kaleler, kiremit çatılar, gerçek çimen, ağaçlar ve karlı dağlar. Yerdeki taşlar artık net."],
   ["scroll", "Yitik Sancak", "Beş diyarda yirmi görevlik yeni hikâye. Kamptaki anlatıcıyla konuşarak başla."],
   ["arena", "Arena", "Yapay zekâ oyuncularla bire bir dövüş, Bronz'dan Efsane'ye yüksel."],
