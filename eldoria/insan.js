@@ -73,10 +73,20 @@ const F = (s) =>
 { float fr = pow( 1. - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 1.6 );
   totalEmissiveRadiance += diffuseColor.rgb * vMaske.y * 1.25 + diffuseColor.rgb * vec3( .10, .035, .02 ) * vMaske.w;
   totalEmissiveRadiance += uParla * vMaske.z * ( .16 + 1.15 * fr ); }`,
+    )
+    .replace(
+      "#include <opaque_fragment>",
+      `#ifdef USE_FOG
+if( uLambaN > 0 ){ vec3 dL = vec3( 0. ), pL = vec3( 0. ); lambaIsik( inverseTransformDirection( normal, viewMatrix ), .10 + 1.1 * metalnessFactor, dL, pL ); outgoingLight += diffuseColor.rgb * dL * ( 1. - .4 * metalnessFactor ) + pL * mix( vec3( .5 ), diffuseColor.rgb * 2.2, metalnessFactor ); }
+#endif
+#include <opaque_fragment>`,
     );
 
+/** Kanat parçaları gövdeyle aynı dokuyu kullanır. */
+const DOKU = (ad) => ad.replace(/_(ic|dis|kanat)$/, "");
 /** Bir modelin bir sancaktaki malzemesi; aynısı bütün askerlerde paylaşılır. */
 export function malzeme(ad, sancak, parla = null) {
+  ad = DOKU(ad);
   const k = ad + sancak;
   if (!parla && kap.has(k)) return kap.get(k);
   GOK ??= gok();
@@ -88,7 +98,7 @@ export function malzeme(ad, sancak, parla = null) {
   });
   R.patch(m, {
     rim: 0.28, extraV: V, extraF: F,
-    uniforms: { uNorm: globalThis.$doku.norm, uSancak: { value: new T.Color(...(SANCAK[sancak] ?? SANCAK.neutral)) }, uAgar: { value: OZEL[sancak]?.agar ?? { boar: 2.9, spider: 1.7 }[ad] ?? 1.2 }, uBoz: { value: OZEL[sancak]?.boz ?? 0 }, uOzel: { value: new T.Vector3(...(OZEL[sancak]?.renk ?? [1, 1, 1])) }, uParla: { value: parla ?? new T.Color(0, 0, 0) } },
+    uniforms: { ...globalThis.$doku.lamba, uNorm: globalThis.$doku.norm, uSancak: { value: new T.Color(...(SANCAK[sancak] ?? SANCAK.neutral)) }, uAgar: { value: OZEL[sancak]?.agar ?? { boar: 2.9, spider: 1.7 }[ad] ?? 1.2 }, uBoz: { value: OZEL[sancak]?.boz ?? 0 }, uOzel: { value: new T.Vector3(...(OZEL[sancak]?.renk ?? [1, 1, 1])) }, uParla: { value: parla ?? new T.Color(0, 0, 0) } },
   });
   m.name = "Gercek";
   if (!parla) kap.set(k, m);
@@ -175,7 +185,7 @@ export function dunyaPuruz() {
 const eskiSpawn = assets.spawn;
 assets.spawn = (ad, ...a) => {
   const n = eskiSpawn(ad, ...a);
-  if (!assets.urls["Insan/" + ad + "_r"]) return n;
+  if (!assets.urls["Insan/" + DOKU(ad) + "_r"]) return n;
   const agac = [];
   n.$o.traverse((h) => h.isMesh && agac.push(h));
   const o = n.GetComponentInChildren(U.Renderer);

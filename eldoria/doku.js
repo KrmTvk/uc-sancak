@@ -67,9 +67,28 @@ async function yukle(urls) {
   for (const t of [renk.value, norm.value]) t.onUpdate = () => (t.source.data.data = null); // kopyası bellekte kalmasın
 }
 
+/* 0 kuru, 1 sırılsıklam: yağmurda hava.js artırır */
+const islak = { value: 0 };
+/* Gece ışıkları: en yakın sekiz meşale, mangal, fener ya da kristal çevresini aydınlatır (yerlerini hava.js seçer) */
+const LN = 8;
+const lamba = { uLamba: { value: Array.from({ length: LN }, () => new T.Vector4()) }, uLambaR: { value: Array.from({ length: LN }, () => new T.Vector3()) }, uLambaN: { value: 0 } };
+T.ShaderChunk.fog_pars_fragment = T.ShaderChunk.fog_pars_fragment.replace(
+  /#endif\s*$/,
+  `uniform vec4 uLamba[ ${LN} ]; uniform vec3 uLambaR[ ${LN} ]; uniform int uLambaN;
+void lambaIsik( vec3 n, float g, inout vec3 dif, inout vec3 par ){
+  vec3 r = reflect( normalize( vWorldP - cameraPosition ), n );
+  for( int i = 0; i < ${LN}; i ++ ){ if( i >= uLambaN ) break; vec3 d = uLamba[ i ].xyz - vWorldP; float u = length( d ), w = uLamba[ i ].w;
+    if( u < w ){ d /= max( u, .01 ); float z = 1. - u / w; dif += uLambaR[ i ] * z * z * ( .28 + .72 * max( dot( n, d ), 0. ) ); par += uLambaR[ i ] * g * z * pow( max( dot( r, d ), 0. ), 28. ); } } }
+#endif`,
+);
+/** n: dünya eksenlerinde yüzey yönü, g: parlaklık */
+const LAMBA = (n, g, k = 1) => `#ifdef USE_FOG
+if( uLambaN > 0 ){ vec3 dL = vec3( 0. ), pL = vec3( 0. ); lambaIsik( ${n}, ${g}, dL, pL ); outgoingLight += diffuseColor.rgb * dL * ${k.toFixed(2)} / ( 1. + .35 * dL ) + pL; }
+#endif
+`;
 const ORTAK = `
-uniform highp sampler2DArray uRenk, uNorm;
-float dGl = 0.;
+uniform highp sampler2DArray uRenk, uNorm; uniform float uIslak;
+float dGl = 0., dSu = 0.;
 const float PARLA[ ${KAT.length} ] = float[ ${KAT.length} ]( ${PARLA.map((v) => v.toFixed(2)).join(", ")} );
 `;
 /* Güneş parıltısı ve eğik açıda gök yansıması; gölgede kalan yer parlamaz */
@@ -78,8 +97,10 @@ vec3 dYan = vec3( 0. );
 if( dGl > .01 ){ vec3 vd = normalize( vViewPosition ), sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz );
   float g = clamp( dot( reflectedLight.directDiffuse, vec3( 1. ) ) / max( dot( diffuseColor.rgb, vec3( 1. ) ), .01 ), 0., 1.3 );
   float nh = max( dot( normal, normalize( vd + sd ) ), 0. ), fr = pow( 1. - clamp( dot( vd, normal ), 0., 1. ), 4. );
-  dYan = uFogSun * pow( nh, mix( 14., 70., dGl ) ) * dGl * g * 1.1 + uFogTop * fr * dGl * .8; }`;
-const parilti = (s) => s.replace("#include <lights_fragment_end>", PARILTI).replace("#include <opaque_fragment>", "outgoingLight += dYan;\n#include <opaque_fragment>");
+  dYan = uFogSun * pow( nh, mix( 14., 70., dGl ) ) * dGl * g * 1.1 + uFogTop * fr * dGl * .8;
+  if( dSu > .01 ){ vec3 rv = reflect( - vd, normal ); float ry = dot( rv, normalize( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz ) );
+    dYan += mix( fogColor, uFogTop, smoothstep( .05, .75, ry ) ) * dSu * ( .16 + .84 * pow( 1. - clamp( dot( vd, normal ), 0., 1. ), 4. ) ); } }`;
+const parilti = (s) => s.replace("#include <lights_fragment_end>", PARILTI).replace("#include <opaque_fragment>", "outgoingLight += dYan;\n" + LAMBA("inverseTransformDirection( normal, viewMatrix )", "dGl * .55 + dSu * .7") + "#include <opaque_fragment>");
 
 /* ---------- Yapılar, kayalar, eşyalar ve palet boyalı yaratıklar ---------- */
 const dunyaPalet = (r) => R.texture((R.FAC.includes(r) ? "Textures/dunya_" : "Textures/palette_") + r, { flip: false, nearest: true });
@@ -88,7 +109,7 @@ function palet(r, o = {}) {
   R.patch(m, {
     ...o,
     rim: Math.min(o.rim ?? 0.9, 0.45) * 0.5,
-    uniforms: { uRenk: renk, uNorm: norm, uDunya: { value: dunyaPalet(r) }, uKar: { value: r === "ice" ? 1 : 0 } },
+    uniforms: { uRenk: renk, uNorm: norm, uIslak: islak, ...lamba, uDunya: { value: dunyaPalet(r) }, uKar: { value: r === "ice" ? 1 : 0 } },
     extraV: (s) =>
       s
         .replace("#include <common>", "#include <common>\nattribute vec2 uv1; attribute vec4 _mal; varying vec3 vWN; varying vec2 vU1; varying vec4 vMal; varying vec3 vDP, vDN;")
@@ -109,6 +130,7 @@ if( vMal.x > .5 ){
   float ky = 0.; if( uKar > .5 && k > 4.5 && k < 12.5 && k != 9. && k != 10. || uKar > .5 && k == 16. ) ky = clamp( ( vWN.y - .35 ) * 1.7, 0., 1. );
   ky = max( ky, vMal.z ); ky = smoothstep( .42, .60, ky + ( c.g - .22 ) * 1.1 ); dKar = ky;
   if( ky > .001 ){ vec3 kc = textureGrad( uRenk, vec3( vU1 * 1.3, 3. ), dU * 1.3, dV * 1.3 ).rgb / .214; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .74, .79, .86 ) * kc * mix( .55, 1., vMal.y ), ky ); dGl = mix( dGl, .16, ky ); dN.xy *= 1. - .7 * ky; }
+  if( uIslak > .01 ){ float su = uIslak * ( 1. - ky ) * ( .55 + .45 * clamp( vWN.y + .5, 0., 1. ) ); diffuseColor.rgb *= 1. - .30 * su; dGl = max( dGl, su * ( .16 + .34 * clamp( vWN.y, 0., 1. ) ) * ( .4 + c.g * 1.8 ) ); }
 } else {
   diffuseColor.rgb *= texture2D( map, vMapUv ).rgb;
   vec3 dW = pow( abs( normalize( vDN ) ), vec3( 3. ) ); dW /= dW.x + dW.y + dW.z; vec3 dP = vDP * 1.3;
@@ -142,7 +164,7 @@ function yaprak(r, ruz, ad) {
   R.patch(m, {
     wind: ruz?.[0] ?? 0.014,
     base: ruz?.[1] ?? 0.8,
-    uniforms: { uDunya: { value: dunyaPalet(r) } },
+    uniforms: { ...lamba, uDunya: { value: dunyaPalet(r) } },
     extraV: (s) => s.replace("#include <common>", "#include <common>\nattribute vec4 _mal; varying vec2 vPal; varying float vAo;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPal = uv; vAo = _mal.y;"),
     extraF: (s) =>
       s
@@ -156,7 +178,7 @@ diffuseColor *= vec4( k.rgb / .214 * texture2D( uDunya, vPal ).rgb * mix( .30, 1
         .replace(
           "#include <opaque_fragment>",
           `{ vec3 sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz ); outgoingLight += diffuseColor.rgb * vec3( 1., .95, .45 ) * uFogSun * pow( max( dot( - normalize( vViewPosition ), sd ), 0. ), 3. ) * vAo * .9; }
-#include <opaque_fragment>`,
+${LAMBA("vec3( 0., 1., 0. )", "0.", 1.1)}#include <opaque_fragment>`,
         ),
   });
   m.customProgramCacheKey = () => "eld-yaprak|" + (ruz ?? []).join();
@@ -266,7 +288,7 @@ function zemin(ad) {
   const m = new T.MeshLambertMaterial({ map: R.texture(ad) }), mask = R.texture(ad + "_mask", { srgb: false }), hazir = { value: 0 };
   R.patch(m, {
     uniforms: {
-      uRenk: renk, uNorm: norm,
+      uRenk: renk, uNorm: norm, uIslak: islak, ...lamba,
       uMask: { value: mask }, uHazir: hazir,
       uKat: { value: new T.Vector4(...z.kat.map((k) => no[k])) },
       uBoy: { value: new T.Vector4(...(z.boy ?? [2.6, 3.2, 3.6, 5])) },
@@ -326,7 +348,15 @@ void katman( vec2 q, float i, float m, vec2 dx, vec2 dy, float pz, out vec3 c, o
         vec2 eg2 = yon * smoothstep( .085, .02, der ) * dj * .75 * ( 1. - uz ) + ( vec2( k2, k3 ) - .5 ) * .09; dS = mix( dS, mix( dS * .8, ts + eg2, dj ), al ); dGl = mix( dGl, PARLA[ 5 ] * ( .5 + tn.z ) * dj * 1.5, al );
       } break; } }
   if( uLav > .5 ){ vec3 mr = diffuseColor.rgb; float lv = smoothstep( .10, .42, mr.r - mr.b ) * smoothstep( .75, .35, n.z + ( 1. - smoothstep( .3, .8, mr.r ) ) * .5 ); dLav = vec3( 1., .30, .055 ) * lv * ( 1.6 + .5 * sin( uTime * 1.1 + q.x * .4 + q.y * .3 ) ); dz *= 1. - lv * .8; }
-  diffuseColor.rgb = dz; }`,
+  diffuseColor.rgb = dz;
+  /* yağmurda yer koyulaşıp parlar, çukurlarda su birikir, damlalar halka yapar */
+  if( uIslak > .01 ){ float wy = normalize( ( vec4( normalize( vNormal ), 0. ) * viewMatrix ).xyz ).y;
+    diffuseColor.rgb *= mix( 1., .62, uIslak ); dGl = mix( dGl, max( dGl, .30 * ( .4 + n.z ) ), uIslak );
+    if( uKat[ a ] > .5 && uKat[ a ] != 3. && uLav < .5 ){
+      float gz = textureGrad( uNorm, vec3( q / 26., 1. ), dx / 26., dy / 26. ).z * .6 + textureGrad( uNorm, vec3( q.yx / 9.1 + .3, 1. ), dx.yx / 9.1, dy.yx / 9.1 ).z * .4;
+      dSu = smoothstep( .325, .235, gz + ( n.z - .42 ) * .10 ) * smoothstep( .975, .995, wy ) * smoothstep( .3, .95, uIslak ) * ( 1. - smoothstep( .25, .5, t ) * float( uKat[ b ] < .5 ) );
+      if( dSu > .02 ){ vec2 hl = vec2( 0. ); if( pz < 26. ) for( int i = 0; i < 2; i ++ ){ vec2 h = q * ( 1.7 + float( i ) * .8 ) + float( i ) * 3.7, hc = floor( h ); float r1 = fract( sin( dot( hc, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ), r2 = fract( r1 * 57.3 ), t1 = fract( uTime * 1.4 + r1 ); vec2 hd = h - hc - .3 - .4 * vec2( r1, r2 ); float hr = length( hd ), hx = hr - t1 * .30; hl += hd / max( hr, .01 ) * sin( hx * 90. ) * smoothstep( .075, .0, abs( hx ) ) * ( 1. - t1 ); }
+        diffuseColor.rgb *= mix( 1., .40, dSu ); dS = mix( dS, hl * .30, dSu ); dGl = mix( dGl, 1.5, dSu ); } } } }`,
         )
         .replace("#include <opaque_fragment>", "outgoingLight += dLav;\n#include <opaque_fragment>")
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize( normal + ( viewMatrix * vec4( dS.x * 1.15, 0., dS.y * 1.15, 0. ) ).xyz );"),
@@ -362,7 +392,7 @@ function tutamKur(c) {
   t.channel = 1;
   const m = new T.MeshLambertMaterial({ map: t, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage: true });
   R.patch(m, {
-    uniforms: { uOdak: { value: OD } },
+    uniforms: { ...lamba, uOdak: { value: OD } },
     extraV: (s) =>
       s.replace("#include <common>", "#include <common>\nuniform vec3 uOdak; attribute float aH; varying float vH;").replace(
         "#include <begin_vertex>",
@@ -382,7 +412,7 @@ diffuseColor *= vec4( k.rgb / .214 * mix( .34, .92, vH ), k.a ); }`,
         .replace(
           "#include <opaque_fragment>",
           `{ vec3 sd = normalize( ( viewMatrix * vec4( uSunDir, 0. ) ).xyz ); outgoingLight += diffuseColor.rgb * vec3( 1., .95, .45 ) * uFogSun * pow( max( dot( - normalize( vViewPosition ), sd ), 0. ), 3. ) * vH * .8; }
-#include <opaque_fragment>`,
+${LAMBA("vec3( 0., 1., 0. )", "0.", 1.1)}#include <opaque_fragment>`,
         ),
   });
   m.customProgramCacheKey = () => "eld-tutam";
@@ -397,4 +427,4 @@ R.hooks.unshift(() => {
   const c = R.cim();
   if (c && !c.$doku) tutamKur(c);
 });
-globalThis.$doku = { palet, isiyan, gun, yaprak, zemin, yukle, yer, renk, norm, cimsiz };
+globalThis.$doku = { islak, lamba, LAMBA, palet, isiyan, gun, yaprak, zemin, yukle, yer, renk, norm, cimsiz };

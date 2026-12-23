@@ -495,8 +495,8 @@ const yoldasKur = (no, ust, f) => {
   if (d.model === "baykus")
     for (const s of [1, -1]) {
       const g = assets.spawn("baykus_kanat", v);
-      g.transform.localPosition = new U.Vector3(s * 0.17, 0.5, 0);
-      g.transform.localScale = new U.Vector3(s, 1, 1);
+      g.transform.localPosition = new U.Vector3(s * 0.15, 0.5, 0);
+      g.transform.localScale = new U.Vector3(-s, 1, 1);
       k.kanat.push(g);
     }
   return k;
@@ -509,11 +509,46 @@ const yoldasOyna = (k, dt, kosar) => {
   if (d.bas && k.bas) k.bas.scale.setScalar(d.bas);
   const vur = Math.sin(n * (kosar ? 13 : 8));
   if (d.model === "dragon") k.kanat.forEach(([b, q], i) => (b.quaternion.copy(q), b.rotateZ((i % 2 ? -1 : 1) * Math.sin(n * (kosar ? 13 : 9) - (i >> 1) * 0.7) * (i >> 1 ? 0.4 : 0.8))));
-  else if (d.model === "baykus") k.kanat.forEach((g, i) => (g.transform.localRotation = U.Quaternion.Euler(0, 0, (i ? -1 : 1) * vur * 48)));
+  else if (d.model === "baykus") k.kanat.forEach((g, i) => (g.transform.localRotation = U.Quaternion.Euler(0, 0, (i ? -1 : 1) * (8 + vur * 44))));
 };
 const yoldasSil = (k) => k && U.Object.Destroy(k.v.gameObject);
+
+/* ---------- Görünüm: takla ---------- */
+/* Gövde toplanır (dizler göğse, çene içe), kalçanın çevresinde öne doğru bir tur döner, sonra açılır. */
+const T3 = window.eldoria.R.THREE;
+const TOPLU = Object.entries({ thighL: [0.95, 0, -0.12], thighR: [0.95, 0, 0.12], shinL: [2.2, 0, 0], shinR: [2.2, 0, 0], spine: [0.5, 0, 0], chest: [0.55, 0, 0], head: [0.6, 0, 0] }).map(([ad, e]) => [ad, new T3.Quaternion().setFromEuler(new T3.Euler(...e))]);
+const taklaGeri = (w) => {
+  for (const [k, q] of w.$taklaPoz ?? []) k.quaternion.copy(q);
+  w.$taklaPoz = null;
+};
+const taklaCiz = (w) => {
+  for (const [id, t] of w.$taklalar ?? []) {
+    const v = w.Find(id), g = v?.transform.childCount ? v.transform.GetChild(0) : null;
+    const a = (U.Time.time - t.bas) / t.sure;
+    if (!g || a >= 1 || v.$binekte) {
+      if (g) {
+        g.localRotation = U.Quaternion.identity;
+        g.localPosition = U.Vector3.zero;
+      }
+      w.$taklalar.delete(id);
+      continue;
+    }
+    const yum = (x) => (x = Math.max(0, Math.min(1, x))) * x * (3 - 2 * x), topla = yum(a / 0.24) * yum((1 - a) / 0.32);
+    for (const [ad, q] of TOPLU) {
+      const k = ((v.$tkKemik ??= {})[ad] ??= v.gameObject.$o.getObjectByName(ad));
+      if (!k) continue;
+      (w.$taklaPoz ??= []).push([k, k.quaternion.clone()]);
+      k.quaternion.slerp(q, topla);
+    }
+    const aci = (a * 0.35 + yum(a) * 0.65) * 360, r = (aci * Math.PI) / 180, h = 0.95;
+    g.localRotation = U.Quaternion.Euler(aci, 0, 0);
+    g.localPosition = new U.Vector3(0, h - h * Math.cos(r) - topla * 0.44, -h * Math.sin(r));
+  }
+};
 yontem(E.WorldRenderer, "Sync", function (eski, dt) {
+  taklaGeri(this);
   eski(dt);
+  taklaCiz(this);
   const s = this.session, no = s.Self?.Ek.y?.[1] ?? 0;
   if ((this.$yoldas?.no ?? 0) !== no) {
     yoldasSil(this.$yoldas);
@@ -540,25 +575,10 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
   if (k.sakli !== (ucan ? !k.d.ucar : false)) k.v.gameObject.SetActive(!(k.sakli = ucan ? !k.d.ucar : false));
   const y = (ucan ? ucan.y : s.Data.Zone.Height(k.poz.x, k.poz.z)) + (k.d.ucar ? k.d.ucar + Math.sin(U.Time.time * 2.6) * 0.12 : 0);
   k.v.transform.position = new U.Vector3(k.poz.x, y, k.poz.z);
-  k.v.transform.rotation = U.Quaternion.Euler(k.d.ucar && kosar ? 12 : 0, k.yaw, 0);
+  const egim = !k.d.ucar ? 0 : k.d.model === "baykus" ? (kosar ? 42 : 20) : kosar ? 12 : 0; // baykuş öne yatarak uçar
+  k.egim = (k.egim ?? egim) + (egim - (k.egim ?? egim)) * (1 - Math.exp(-6 * dt));
+  k.v.transform.rotation = U.Quaternion.Euler(k.egim, k.yaw, 0);
   yoldasOyna(k, dt, kosar);
-
-  // Takla: gövde kalçasının çevresinde döner
-  for (const [id, t] of this.$taklalar ?? []) {
-    const v = this.Find(id), g = v?.transform.childCount ? v.transform.GetChild(0) : null;
-    const a = (U.Time.time - t.bas) / t.sure;
-    if (!g || a >= 1) {
-      if (g) {
-        g.localRotation = U.Quaternion.identity;
-        g.localPosition = U.Vector3.zero;
-      }
-      this.$taklalar.delete(id);
-      continue;
-    }
-    const q = a * a * (3 - 2 * a) * 360, r = (q * Math.PI) / 180, h = 0.8, cok = Math.sin(a * Math.PI) * 0.34;
-    g.localRotation = U.Quaternion.Euler(q, 0, 0);
-    g.localPosition = new U.Vector3(0, h - h * Math.cos(r) - cok, -h * Math.sin(r));
-  }
 });
 yontem(E.WorldRenderer, "End", function (eski) {
   yoldasSil(this.$yoldas);
@@ -600,7 +620,7 @@ yontem(E.WorldRenderer, "Handle", function (eski, o) {
   const h = this.hud, yer = () => U.Vector3.op_Addition(this.fx.Ground(V(o.X, o.Z)), U.Vector3.up);
   switch (o.T) {
     case "tak": {
-      (this.$taklalar ??= new Map()).set(o.Src, { bas: U.Time.time, sure: 0.4 });
+      (this.$taklalar ??= new Map()).set(o.Src, { bas: U.Time.time, sure: 0.46 });
       const uzak = E.Vec2.Distance(V(o.X, o.Z), this.session.SelfPos);
       this.fx.Puff(this.fx.Ground(V(o.X, o.Z)), new U.Color(0.85, 0.78, 0.66, 0.5), 0.8, 1.9, 0.45, false);
       this.sound.Play("swing", 0.6, uzak, 0.75);

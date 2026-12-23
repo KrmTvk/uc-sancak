@@ -9,6 +9,13 @@
 // Dünya kuralları E.World içinde çalışır; böylece arkadaşının dünyasına katılan da aynı kurallarla oynar.
 const { U, E, assets } = window.eldoria;
 
+/* Motorun Transform sınıfında localRotation yoktu: kanatlar çırpmıyor, takla dönmüyordu. rotation zaten üst nesneye göredir. */
+if (!("localRotation" in U.Transform.prototype))
+  Object.defineProperty(U.Transform.prototype, "localRotation", {
+    get() { return this.rotation; },
+    set(q) { this.rotation = q; },
+  });
+
 /* ---------- Ayarlar ---------- */
 export const AYAR = {
   binekSeviye: 5,
@@ -1026,4 +1033,4 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "1.6.0";
+U.Application.version = "1.7.0";

@@ -27,7 +27,8 @@ window.eldoria.hazirla = (metin) => {
 export const yuz = (sinif, kadin) => (IK("yuz_" + sinif + (kadin ? "_k" : "")) ? "yuz_" + sinif + (kadin ? "_k" : "") : "class_" + sinif);
 window.eldoria.yuz = yuz;
 /* Canavarın kendi yüzü: defterde, rehberde ve hedef çerçevesinde */
-export const canavarYuz = (m) => (m && IK("c_" + m.Model) ? "c_" + m.Model : m?.Boss ? "patron" : "fang");
+const UCAR = { gok_kuzgun: "kuzgun", gok_boran: "ejder" }; // havada dövüşenler kurt iskeleti kullanır, yüzleri başkadır
+export const canavarYuz = (m) => UCAR[m?.Id] ?? (m ? ["c_", "yuz_"].map((o) => o + m.Model).find(IK) : null) ?? (m?.Boss ? "patron" : "fang");
 window.eldoria.canavarYuz = canavarYuz;
 sar(E.UiRoot, "SetIcon", (eski, el, ad) => {
   if (ad?.startsWith?.("class_") && el?.el?.classList.contains("avatar-icon")) {

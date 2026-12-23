@@ -143,6 +143,9 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["kartal", "Yeni binekler ve yoldaşlar", "Kuzgun, kartal, anka ve Sancak Ejderi tüy tüy, pul pul yeniden yapıldı; açılan kanatlarıyla gerçekten çırparak uçuyorlar. Tilki ile baykuş da yenilendi."],
+  ["ay", "Geceler ve yağmur", "Gece meşaleler, fenerler ve kristaller çevresini aydınlatıyor. Yağmurda taşlar ıslanıyor, su birikintileri göğü yansıtıyor."],
+  ["takla", "Gerçek takla", "Kaçış düğmesine basınca karakterin toplanıp yerde yuvarlanıyor."],
   ["izgara", "Yeni arayüz", "Yüzden fazla simge baştan çizildi. Sol üstte karakterinin yüzü, çantada kuşandıklarıyla kendisi duruyor; parmağınla çevir."],
   ["wolf", "Yeni canavarlar", "Kürklü kurtlar, dev örümcekler, yaylı iskeletler, tamgalı taş devler ve pullu Vorath. Hepsi baştan yapıldı."],
   ["class_warrior", "Yeni zırhlar ve silahlar", "Altı sınıfın kadını da erkeği de işlemeli zırh, büyük omuzluk ve süslü silah kuşandı. Askerler ve köylüler de yenilendi."],

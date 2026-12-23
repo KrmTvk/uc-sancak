@@ -257,9 +257,10 @@ export const ucanKur = (no, ust, f, olcek) => {
   for (const s of [1, -1]) {
     const a = assets.spawn(d.model + "_ic", g);
     a.transform.localPosition = new U.Vector3(s * d.omuz[0], d.omuz[1], d.omuz[2]);
-    a.transform.localScale = new U.Vector3(s, 1, 1);
+    // motorun x ekseni modelinkine göre aynalıdır: kanat gövdeden dışarı uzansın
+    a.transform.localScale = new U.Vector3(-s, 1, 1);
     const b = assets.spawn(d.model + "_dis", a);
-    b.transform.localPosition = new U.Vector3(...d.bilek);
+    b.transform.localPosition = new U.Vector3(-d.bilek[0], d.bilek[1], d.bilek[2]);
     k.ic.push([a, s]);
     k.dis.push(b);
   }
@@ -283,7 +284,7 @@ export const ucanOyna = (k, h, dt) => {
   k.vurdu = Math.floor((k.faz + 1.6) / 6.2832) !== once && k.guc > 0.4;
   const a = 9 + Math.sin(k.faz) * d.ic * k.guc, b = Math.sin(k.faz - 1.05) * d.dis * k.guc - 4 - 5 * (1 - k.guc);
   for (const [g, s] of k.ic) g.transform.localRotation = U.Quaternion.Euler(0, 0, s * a);
-  for (const g of k.dis) g.transform.localRotation = U.Quaternion.Euler(0, 0, b);
+  for (const g of k.dis) g.transform.localRotation = U.Quaternion.Euler(0, 0, -b);
   k.salla = -Math.sin(k.faz - 0.5) * 0.13 * k.guc;
   k.kok.transform.position = new U.Vector3(h.x, h.y + k.salla, h.z);
   k.kok.transform.rotation = k.don = U.Quaternion.Euler(k.egim, k.yaw, k.roll + (k.tk > 0 ? 360 * ((k.tk -= dt), Math.max(0, k.tk) / 0.5) : 0));
@@ -374,7 +375,7 @@ yontem(E.CameraRig, "Follow", function (eski, yer, zone, yon, dt) {
   this.$uc = (this.$uc ?? 0) + ((k ? 1 : 0) - (this.$uc ?? 0)) * s;
   if (this.$uc < 0.01) return eski(yer, zone, yon, dt);
   const [a, b, c] = [this.portraitDistance, this.landscapeDistance, this.pitch], u = this.$uc;
-  const uzak = k && gokte({ X: yer.x, Z: yer.z }) ? 0.85 : 0.5;
+  const uzak = k && gokte({ X: yer.x, Z: yer.z }) ? 0.95 : (this.$ucNo = k?.no ?? this.$ucNo) === 4 ? 0.8 : 0.68; // açılmış kanatlar ekrana sığsın
   this.portraitDistance = a * (1 + uzak * u);
   this.landscapeDistance = b * (1 + uzak * u);
   const egim = Math.min(62, c + 6 * u);
