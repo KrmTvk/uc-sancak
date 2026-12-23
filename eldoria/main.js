@@ -1,6 +1,7 @@
 // Sıra önemli: önce oyun, sonra ona eklenen yenilikler, en son başlangıç.
 import { start } from "./game.js";
 import "./doku.js";
+import "./detay.js";
 import "./yenilikler.js";
 import "./insan.js";
 import "./okcu.js";
@@ -23,6 +24,7 @@ import "./gokavi.js";
 import "./unvan.js";
 import "./efekt.js";
 import "./hareket.js";
+import "./ganimet.js";
 import "./giris.js";
 import "./klavye.js";
 import "./arayuz.js";

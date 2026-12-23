@@ -145,6 +145,8 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["loot", "Yerdeki ganimet", "Düşen eşya artık kendisi gibi yatıyor: kılıç, miğfer, iksir, altın. Adı üstünde yazıyor; destansı ve efsanevi olanın üstünden ışık yükseliyor."],
+  ["shop", "Yeni pazar ve eşyalar", "Tezgâhlarda gerçek meyve, cam iksir, balık, çelik ve kumaş var. Sandık, mezar taşı, kristal, mantar, saman, lav kayası ve ejder kafatası da baştan yapıldı."],
   ["sword", "Gerçek hareketler", "Duruş, koşu ve vuruşların hepsi baştan yapıldı. Her sınıfın kendi kombosu, her yeteneğin kendi hareketi var; pelerin savruluyor, düşman darbeyle sarsılıyor. Kurtlar ve domuzlar da artık gerçekten koşup saldırıyor."],
   ["ors", "Parlayan silahlar", "+7 silah mavi, +9 altın, +11 mor ışıldıyor. Güçlü yapay zekâ oyuncuların silahı da öyle."],
   ["power_fire", "Yeni dövüş efektleri", "33 yeteneğin hepsi yeniden çizildi: gerçek alev ve patlama, buz dikenleri, şimşek, kılıç izi ve Orhun yazılı büyü çemberleri. Büyüler çevresini aydınlatıyor."],
