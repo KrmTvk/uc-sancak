@@ -32,6 +32,8 @@ const kurSahne = (o) => {
   for (const [m, ulke, x, z] of siniflar) {
     const v = E.Art.Spawn(m, o.transform).GetComponent(E.EntityVisual);
     v.Setup(1, ulke, U.Color.white);
+    const arti = !x && kayit ? (kayit.Equip[0]?.Plus ?? 0) : 0;
+    if (arti >= 7) window.eldoria.isikVer?.(v, arti >= 11 ? 3 : arti >= 9 ? 2 : 1);
     v.GetComponentInChildren(U.Renderer).$vitrin?.();
     s.k.push({ v, x, z, faz: s.k.length * 1.3 });
   }
@@ -143,6 +145,8 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["sword", "Gerçek hareketler", "Duruş, koşu ve vuruşların hepsi baştan yapıldı. Her sınıfın kendi kombosu, her yeteneğin kendi hareketi var; pelerin savruluyor, düşman darbeyle sarsılıyor. Kurtlar ve domuzlar da artık gerçekten koşup saldırıyor."],
+  ["ors", "Parlayan silahlar", "+7 silah mavi, +9 altın, +11 mor ışıldıyor. Güçlü yapay zekâ oyuncuların silahı da öyle."],
   ["power_fire", "Yeni dövüş efektleri", "33 yeteneğin hepsi yeniden çizildi: gerçek alev ve patlama, buz dikenleri, şimşek, kılıç izi ve Orhun yazılı büyü çemberleri. Büyüler çevresini aydınlatıyor."],
   ["kartal", "Yeni binekler ve yoldaşlar", "Kuzgun, kartal, anka ve Sancak Ejderi tüy tüy, pul pul yeniden yapıldı; açılan kanatlarıyla gerçekten çırparak uçuyorlar. Tilki ile baykuş da yenilendi."],
   ["ay", "Geceler ve yağmur", "Gece meşaleler, fenerler ve kristaller çevresini aydınlatıyor. Yağmurda taşlar ıslanıyor, su birikintileri göğü yansıtıyor."],

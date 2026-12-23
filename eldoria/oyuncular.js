@@ -2,7 +2,7 @@
 // Hepsi yapay zekâdır ve sorulunca bunu söylerler; gerçek bir oyuncuyu taklit etmezler.
 import { yontem, sar, V, Box, Text, Btn, Icon, oyun, tam } from "./yenilikler.js";
 import { PENCERE, patronZaman, sureYaz, simdi } from "./yasam.js";
-import { baskinZaman } from "./nostalji.js";
+import { baskinZaman, isikVer } from "./nostalji.js";
 import { modelAdi } from "./kadin.js";
 import { diyar, HALKA_YOL } from "./diyar.js";
 import { yuru } from "./sehir.js";
@@ -29,6 +29,11 @@ export const hal = (o) => {
   const p = Math.min(56, o.bas + o.hiz * Math.pow(g, 0.8) + 0.12 * Math.sin(g * 9 + o.no));
   const sv = Math.max(2, Math.min(20, Math.floor(p)));
   return { sv, usta: p > 20 ? Math.min(40, Math.floor(p - 20)) : 0, av: Math.round(p * p * (14 + o.kalite * 16)) };
+};
+/** Silahının ışıltısı: gücüyle gelir (+7, +9, zirvedekilerde +11) */
+export const yzIsik = (o) => {
+  const h = hal(o), a = o.kalite * (2 + h.sv * 0.4);
+  return h.usta >= 24 ? 3 : a >= 8.5 ? 2 : a >= 6 ? 1 : 0;
 };
 export const gucPuani = (s) => Math.round(s.Atk * 6 + s.Hp * 0.55 + s.Def * 4 + s.Crit * 500);
 const gucKap = new Map();
@@ -99,7 +104,7 @@ window.eldoria.gezginler = (f, n) => {
   const bas = Math.floor(kar(t * 3 + f) * l.length);
   return Array.from({ length: n }, (_, i) => {
     const o = l[(bas + i * 5) % l.length];
-    return { ad: o.ad, f: o.f, sv: hal(o).sv, model: modelAdi(o.sinif, o.kadin) };
+    return { ad: o.ad, f: o.f, sv: hal(o).sv, model: modelAdi(o.sinif, o.kadin), isik: yzIsik(o) };
   });
 };
 
@@ -142,6 +147,7 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
           const o = uygun[(bas + i * 3) % uygun.length];
           const v = E.Art.Spawn(modelAdi(o.sinif, o.kadin), this.transform).GetComponent(E.EntityVisual);
           v.Setup(1, o.f, U.Color.white);
+          isikVer(v, yzIsik(o));
           yuru(v);
           const el = document.createElement("div");
           el.className = "gezgin-ad";

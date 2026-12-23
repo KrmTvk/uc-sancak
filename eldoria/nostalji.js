@@ -363,10 +363,16 @@ sar(E.World, "FlagsOf", (eski, a) => {
   n &= ~(ISIK[0] | ISIK[1] | KNT[0] | KNT[1]);
   return n | (k & 1 ? ISIK[0] : 0) | (k & 2 ? ISIK[1] : 0) | (w & 1 ? KNT[0] : 0) | (w & 2 ? KNT[1] : 0);
 });
-const RENK = [null, new T.Color(0.12, 0.38, 1.0), new T.Color(1.0, 0.3, 0.05), new T.Color(0.85, 0.2, 1.1)];
-const KOZ = [null, new U.Color(0.45, 0.7, 1), new U.Color(1, 0.55, 0.2), new U.Color(0.85, 0.45, 1)];
+const RENK = [null, new T.Color(0.24, 0.52, 1.0), new T.Color(1.0, 0.42, 0.09), new T.Color(0.7, 0.26, 1.05)];
 const SANCAK = ["fire", "ice", "shadow", "neutral"];
 
+/** Artı silah: metalin üstünde akan ışık, çevresinde hale (efekt.js) */
+export const isikVer = (v, no) => {
+  v.$isik = no;
+  v.GetComponentInChildren(U.Renderer).$isilti?.(RENK[no]);
+  window.eldoria.efekt?.haleTak?.(v, no);
+};
+window.eldoria.isikVer = isikVer;
 /** Kanat, karakterin göğüs kemiğine takılan ayrı bir modeldir. */
 function kanatTak(v, no, sancak) {
   if (v.$kanat) {
@@ -403,7 +409,7 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
     const isik = oku(g.Snap.Flags, ISIK);
     if (isik !== (v.$isik ?? 0)) {
       v.$isik = isik;
-      v.GetComponentInChildren(U.Renderer).$isilti?.(RENK[isik]);
+      isikVer(v, isik);
     }
     const no = oku(g.Snap.Flags, KNT);
     if (no !== (v.$knt ?? 0)) {
@@ -425,20 +431,11 @@ yontem(E.WorldRenderer, "Sync", function (eski, dt) {
 });
 yontem(E.WorldRenderer, "Park", function (eski, v) {
   if (!U.$dead(v)) {
-    if (v.$isik) v.GetComponentInChildren(U.Renderer).$isilti?.(null);
+    if (v.$isik) isikVer(v, 0);
     kanatTak(v, 0);
     v.$isik = v.$knt = 0;
   }
   eski(v);
-});
-yontem(E.WorldRenderer, "Aura", function (eski, v, f, dt) {
-  eski(v, f, dt);
-  const k = oku(f, ISIK);
-  if (k < 2 || Math.random() > dt * (k === 3 ? 26 : 16)) return;
-  const m = (v.$el2 ??= v.gameObject.$o.getObjectByName("propR"))?.matrixWorld.elements;
-  if (!m) return;
-  const s = (b) => (Math.random() - 0.5) * b;
-  this.fx.Rise(new U.Vector3(-m[12] + s(0.6), m[13] + s(0.5) + 0.2, m[14] + s(0.6)), KOZ[k], 0.26, 0.8, 0.6);
 });
 
 /* ---------- Olaylar ---------- */

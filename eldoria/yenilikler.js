@@ -776,16 +776,6 @@ yontem(E.WorldRenderer, "End", function (eski) {
   this.$kurtlar?.clear();
   eski();
 });
-/* +7 silah: elden yükselen köz. */
-yontem(E.WorldRenderer, "Aura", function (eski, v, f, dt) {
-  eski(v, f, dt);
-  if (!(f & PARILTI) || Math.random() > dt * 14) return;
-  const el = (v.$el ??= v.gameObject.$o.getObjectByName("propR"));
-  if (!el) return;
-  const m = el.matrixWorld.elements;
-  const s = () => (Math.random() - 0.5) * 0.35;
-  this.fx.Rise(new U.Vector3(-m[12] + s(), m[13] + Math.random() * 0.5, m[14] + s()), new U.Color(1, 0.76, 0.3), 0.3, 0.9, 0.55);
-});
 
 /* ---------- Olaylar ---------- */
 yontem(E.WorldRenderer, "Handle", function (eski, o) {
@@ -1033,4 +1023,4 @@ sar(E.Tips, "Ready", (eski, ad, s) => (ad === "binek" ? s.Self.Level >= AYAR.bin
 sar(E.Tips, "Text", (eski, ad) =>
   ad === "binek" ? "Kurt düğmesine dokun ve bineğine bin" : ad === "buyruk" ? "Sandık düğmesinde günün buyrukları seni bekliyor" : eski(ad),
 );
-U.Application.version = "1.8.0";
+U.Application.version = "1.9.0";

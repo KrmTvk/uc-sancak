@@ -304,6 +304,18 @@ const izBasla = (v, renk, { om = 0.6, guc = 1, kemik = "propR", bas = 0.13 } = {
   izler.push({ v, b, uc, dip: uc.clone().multiplyScalar(0.3), renk, om, guc, bas, t: 0, l: [], d: 0.17 });
   return true;
 };
+/* Hareketin kendi savurma aralığı: [açılış, kapanış] saniye; kol: izi süren el */
+const izAyar = (v, bas, son, kol) => {
+  for (let i = izler.length - 1; i >= 0; i--) {
+    const q = izler[i];
+    if (q.v !== v || q.t > 0.12) continue;
+    if (kol && !kol.includes(q.b.name.slice(-1))) izler.splice(i, 1);
+    else (q.bas = bas), (q.om = Math.max(son, bas + 0.1));
+  }
+};
+const izVur = (v, renk, bas, son, kol = "R") => {
+  for (const k of kol) izBasla(v, renk, { kemik: "prop" + k, bas, om: son, guc: 0.5 });
+};
 const izTik = (dt) => {
   if (!iMesh) return;
   const g = iMesh.geometry, P = g.attributes.position, C = g.attributes.aRenk, W = g.attributes.aU;
@@ -351,6 +363,56 @@ const izTik = (dt) => {
   iMesh.visible = n > 2;
   g.setDrawRange(0, Math.max(0, (n / 2 - 1) * 6));
   if (n) P.needsUpdate = C.needsUpdate = W.needsUpdate = true;
+};
+
+/* ---------- Artı silahın halesi: namluyu saran, hep kameraya dönük yumuşak ışık ---------- */
+const HALE = [null, { renk: [0.3, 0.62, 1.1], k: 0.55, sn: 2.5 }, { renk: [1.15, 0.5, 0.13], k: 0.8, sn: 5 }, { renk: [0.75, 0.32, 1.15], k: 1, sn: 8 }];
+const hAn = { value: 0 }, haleler = new Set();
+let hGeo;
+const haleTak = (v, no) => {
+  for (const h of v.$hale ?? []) h.m.parent?.remove(h.m), h.m.material.dispose(), haleler.delete(h);
+  v.$hale = null;
+  v.$haleNo = no;
+  const H = HALE[no];
+  if (!H) return;
+  const kok = v.gameObject.$o, ad0 = v.name.replace(/_k$/, "");
+  v.$hale = [];
+  for (const kemik of ad0 === "ninja" ? ["propR", "propL"] : ad0 === "archer" ? ["propL"] : ["propR"]) {
+    const b = kok.getObjectByName(kemik), an = v.name + kemik;
+    if (!b) continue;
+    if (!BOYLAR.has(an)) BOYLAR.set(an, silahBoyu(kok, kemik));
+    const uc = BOYLAR.get(an);
+    if (!uc) continue;
+    hGeo ??= new T.PlaneGeometry(1, 1);
+    const asa = ad0 === "mage" || ad0 === "shaman", dip = ad0 === "archer" ? uc.clone().setY(-uc.y) : asa ? uc.clone().multiplyScalar(0.62) : uc.clone().multiplyScalar(0.12);
+    const m = new T.Mesh(hGeo, new T.ShaderMaterial({
+      ...CARPIK, side: T.DoubleSide,
+      uniforms: { uDip: { value: dip }, uUc: { value: uc }, uEn: { value: asa ? 0.24 : 0.17 }, uRenk: { value: new T.Vector3(...H.renk).multiplyScalar(H.k) }, uAn: hAn },
+      vertexShader: `uniform vec3 uDip, uUc; uniform float uEn; varying vec2 vU; void main(){ vU = uv; vec3 a = ( modelViewMatrix * vec4( mix( uDip, uUc, uv.y * 1.2 - .1 ), 1. ) ).xyz, d = normalize( ( modelViewMatrix * vec4( uUc - uDip, 0. ) ).xyz ); a += normalize( cross( d, a ) ) * ( uv.x - .5 ) * 2. * uEn; gl_Position = projectionMatrix * vec4( a, 1. ); }`,
+      fragmentShader: `uniform vec3 uRenk; uniform float uAn; varying vec2 vU;
+void main(){ float x = ( vU.x - .5 ) * 2., y = vU.y, n = .5 + .5 * sin( y * 9. - uAn * 5. + sin( x * 4. + uAn * 2.3 ) * 1.4 ), n2 = .5 + .5 * sin( y * 21. - uAn * 7.5 - x * 3. ), kn = smoothstep( 0., .14, y ) * smoothstep( 1., .84, y ) * smoothstep( 1., .6, abs( x ) );
+  float e = kn * ( exp( - x * x * ( 7. + 5. * n ) ) * ( .22 + .34 * n * n2 ) + exp( - x * x * 38. ) * .22 );
+  gl_FragColor = vec4( uRenk * e, 0. ); ${SON} }`,
+    }));
+    m.frustumCulled = false;
+    m.renderOrder = 40;
+    m.castShadow = m.receiveShadow = false;
+    b.add(m);
+    const h = { v, m, b, uc, dip, H };
+    v.$hale.push(h);
+    haleler.add(h);
+  }
+};
+const haleTik = (dt) => {
+  hAn.value = (hAn.value + dt) % 628.3;
+  for (const h of haleler) {
+    if (U.$dead(h.v)) { haleler.delete(h); continue; }
+    if (h.v.gameObject.activeInHierarchy === false || Math.random() > dt * h.H.sn) continue;
+    const e = h.b.matrixWorld.elements, t = Math.random(), x = h.dip.x + (h.uc.x - h.dip.x) * t, y = h.dip.y + (h.uc.y - h.dip.y) * t, z = h.dip.z + (h.uc.z - h.dip.z) * t;
+    const X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14];
+    if (Math.random() < 0.6) yildiz(X, Y, Z, ara(0.12, 0.26), h.H.renk, ara(0.18, 0.34), 0.8);
+    else kozler(X, Y, Z, 0.03, 1.2, h.H.renk, { hiz: 0.5, om: 0.7, b: 0.05, y1: 0.02 });
+  }
 };
 
 /* ---------- Katı parçalar: buz dikeni, kaya, hançer ---------- */
@@ -1218,7 +1280,7 @@ yontem(E.Effects, "Tick", function (eski, dt) {
   eski(dt);
   guncelle(this, dt);
 });
-R.hooks.push((dt) => kuruldu && izTik(dt));
+R.hooks.push((dt) => kuruldu && (izTik(dt), haleTik(dt)));
 R.hooks.push(() => {
   const h = R.hemi, s = R.sun, f = 1 / Math.PI;
   uIsik.value.set(h.color.r * h.intensity * 0.75 + s.color.r * s.intensity * 0.55, h.color.g * h.intensity * 0.75 + s.color.g * s.intensity * 0.55, h.color.b * h.intensity * 0.75 + s.color.b * s.intensity * 0.55).multiplyScalar(f);
@@ -1230,6 +1292,6 @@ yontem(E.Effects, "Clear", function (eski) {
   for (const q of yerler) q.canli = q.o.visible = false;
   for (const m of [zMesh, yMesh, iMesh, ...Object.values(kMesh)]) if (m) m.visible = false;
 });
-window.eldoria.efekt = { S, RENK, zerre, yay, patlama, alevler, duman, halka, buzlar, kayalar, sutun, simsek, kure, yerIz, isik, kivilcim, kozler, sayi: () => canli.length };
+window.eldoria.efekt = { izAyar, izVur, haleTak, S, RENK, zerre, yay, patlama, alevler, duman, halka, buzlar, kayalar, sutun, simsek, kure, yerIz, isik, kivilcim, kozler, sayi: () => canli.length };
 void sar;
 void V;

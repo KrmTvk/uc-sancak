@@ -154,6 +154,7 @@ export function kur(f, kok, ust, adetler = adet()) {
     yuru(v);
     const g = o?.f ?? f;
     v.Setup(1, g, U.Color.white);
+    if (o?.isik) window.eldoria.isikVer?.(v, o.isik);
     const dugum = kok ? (i * 3 + f) % 12 : [3, 5, 7, 9][i % 4]; // giriş ekranında kimse kahramanların önünden geçmesin
     const k = { v, ad: o?.ad ?? ADLAR[(i + f * 5) % ADLAR.length], sv: o?.sv ?? 6 + ((i * 7 + f * 3) % 15), dugum, yon: i % 2 ? 1 : -1, bekle: 0.5 + i, yer: null, hiz: 1.55 + (i % 3) * 0.25 };
     k.yer = V(...yerlestir(f, Math.sin(dugum * 0.5236) * HALKA, Math.cos(dugum * 0.5236) * HALKA));

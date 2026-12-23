@@ -40,6 +40,8 @@ function gok() {
 }
 
 let GOK;
+const AN = { value: 0 };
+R.hooks.push((dt) => (AN.value = (AN.value + (dt || 0)) % 628.3));
 const kap = new Map();
 const ORTAM = 1.05;
 const V = (s) =>
@@ -48,7 +50,7 @@ const V = (s) =>
     .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMaske = color; vYer = position; vYon = normal;");
 const F = (s) =>
   s
-    .replace("#include <common>", "#include <common>\nvarying vec4 vMaske;\nvarying vec3 vYer, vYon;\nuniform highp sampler2DArray uNorm;\nuniform vec3 uSancak;\nuniform float uAgar, uBoz;\nuniform vec3 uOzel;\nuniform vec3 uParla;\nfloat dKat = 0.;")
+    .replace("#include <common>", "#include <common>\nvarying vec4 vMaske;\nvarying vec3 vYer, vYon;\nuniform highp sampler2DArray uNorm;\nuniform vec3 uSancak;\nuniform float uAgar, uBoz;\nuniform vec3 uOzel;\nuniform vec3 uParla;\nuniform float uAn;\nfloat dKat = 0.;")
     .replace(
       "#include <map_fragment>",
       `#include <map_fragment>
@@ -72,7 +74,9 @@ const F = (s) =>
       `#include <emissivemap_fragment>
 { float fr = pow( 1. - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ), 1.6 );
   totalEmissiveRadiance += diffuseColor.rgb * vMaske.y * 1.25 + diffuseColor.rgb * vec3( .10, .035, .02 ) * vMaske.w;
-  totalEmissiveRadiance += uParla * vMaske.z * ( .16 + 1.15 * fr ); }`,
+  /* artı silah: metal görünür kalır, kabzadan uca ışık dalgası akar, kenarlar ışır */
+  float bc = vYer.z * 1.4 + vYer.y * .8, b1 = pow( .5 + .5 * sin( bc * 5. - uAn * 3.4 ), 7. ), b2 = .5 + .5 * sin( bc * 23. + uAn * 2.1 + sin( bc * 7. ) * 2. );
+  totalEmissiveRadiance += uParla * vMaske.z * ( .06 + .42 * fr * fr + b1 * ( .3 + .5 * b2 ) ); }`,
     )
     .replace(
       "#include <opaque_fragment>",
@@ -98,7 +102,7 @@ export function malzeme(ad, sancak, parla = null) {
   });
   R.patch(m, {
     rim: 0.28, extraV: V, extraF: F,
-    uniforms: { ...globalThis.$doku.lamba, uNorm: globalThis.$doku.norm, uSancak: { value: new T.Color(...(SANCAK[sancak] ?? SANCAK.neutral)) }, uAgar: { value: OZEL[sancak]?.agar ?? { boar: 2.9, spider: 1.7 }[ad] ?? 1.2 }, uBoz: { value: OZEL[sancak]?.boz ?? 0 }, uOzel: { value: new T.Vector3(...(OZEL[sancak]?.renk ?? [1, 1, 1])) }, uParla: { value: parla ?? new T.Color(0, 0, 0) } },
+    uniforms: { ...globalThis.$doku.lamba, uNorm: globalThis.$doku.norm, uSancak: { value: new T.Color(...(SANCAK[sancak] ?? SANCAK.neutral)) }, uAgar: { value: OZEL[sancak]?.agar ?? { boar: 2.9, spider: 1.7 }[ad] ?? 1.2 }, uBoz: { value: OZEL[sancak]?.boz ?? 0 }, uOzel: { value: new T.Vector3(...(OZEL[sancak]?.renk ?? [1, 1, 1])) }, uParla: { value: parla ?? new T.Color(0, 0, 0) }, uAn: AN },
   });
   m.name = "Gercek";
   if (!parla) kap.set(k, m);
@@ -224,7 +228,7 @@ assets.spawn = (ad, ...a) => {
   };
   /* Karakter seçme ekranı: yüz ve zırh daha aydınlık dursun */
   o.$vitrin = () => {
-    const m = malzeme(ad, sancak, new T.Color(0, 0, 0));
+    const m = malzeme(ad, sancak, o.$parla ?? new T.Color(0, 0, 0));
     m.envMapIntensity = 1.35;
     kur(m);
     o.own = true;

@@ -22,6 +22,7 @@ import "./arena.js";
 import "./gokavi.js";
 import "./unvan.js";
 import "./efekt.js";
+import "./hareket.js";
 import "./giris.js";
 import "./klavye.js";
 import "./arayuz.js";
