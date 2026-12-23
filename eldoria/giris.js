@@ -143,6 +143,7 @@ yontem(E.GameRoot, "StartSession", function (eski, s) {
 
 /* ---------- Ekran ---------- */
 export const HABERLER = [
+  ["power_fire", "Yeni dövüş efektleri", "33 yeteneğin hepsi yeniden çizildi: gerçek alev ve patlama, buz dikenleri, şimşek, kılıç izi ve Orhun yazılı büyü çemberleri. Büyüler çevresini aydınlatıyor."],
   ["kartal", "Yeni binekler ve yoldaşlar", "Kuzgun, kartal, anka ve Sancak Ejderi tüy tüy, pul pul yeniden yapıldı; açılan kanatlarıyla gerçekten çırparak uçuyorlar. Tilki ile baykuş da yenilendi."],
   ["ay", "Geceler ve yağmur", "Gece meşaleler, fenerler ve kristaller çevresini aydınlatıyor. Yağmurda taşlar ıslanıyor, su birikintileri göğü yansıtıyor."],
   ["takla", "Gerçek takla", "Kaçış düğmesine basınca karakterin toplanıp yerde yuvarlanıyor."],

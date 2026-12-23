@@ -137,7 +137,13 @@ const lambalar = (odak, zone, g, dt) => {
   }
   const n = U.Time.time;
   let i = 0;
+  for (const q of globalThis.$doku.anlik ?? []) { // büyü ve patlama ışıkları
+    if (q.k < 0.02 || i >= N) continue;
+    u.uLamba.value[i].set(q.x, q.y, q.z, q.r);
+    u.uLambaR.value[i++].set(q.c[0] * q.k, q.c[1] * q.k, q.c[2] * q.k);
+  }
   for (const q of L.l) {
+    if (i >= N) break;
     const k = Math.max(g, q.az) * q.guc * Math.min(1, Math.max(0, (L.son - q.d) / 5)) * (q.c === MOR || q.c === GOKCE ? 0.9 + 0.1 * Math.sin(n * 1.7 + q.f) : 0.9 + 0.07 * Math.sin(n * 9.3 + q.f) + 0.05 * Math.sin(n * 23.7 + q.f * 3));
     if (k < 0.02) continue;
     u.uLamba.value[i].set(-q.x, q.y, q.z, q.r);
