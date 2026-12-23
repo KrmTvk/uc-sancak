@@ -165,6 +165,82 @@ diffuseColor *= vec4( k.rgb / .214 * texture2D( uDunya, vPal ).rgb * mix( .30, 1
   return m;
 }
 
+/* ---------- Işıyanlar: pencere, alev, fener camı, su, lav, kristal ---------- */
+// Tür modelden gelir (_mal.x): 1 pencere, 2 alev, 3 fener camı, 4 akan su, 5 su ya da lav yüzü, 0 kristal ve tamga
+const gun = { value: 1 }; // 1 gündüz, ~0.25 gece
+R.hooks.push(() => {
+  const c = R.hemi.color;
+  gun.value = Math.min(1, 0.12 + (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * R.hemi.intensity * 0.95);
+});
+const PAR_V = (s) =>
+  s
+    .replace("#include <common>", `#include <common>
+#ifndef USE_UV1
+attribute vec2 uv1;
+#endif
+attribute vec4 _mal; varying vec4 vTur; varying vec2 vPen; varying vec3 vIz, vYon; varying vec3 vYer;`)
+    .replace("#include <begin_vertex>", `#include <begin_vertex>
+vTur = vec4( floor( _mal.xyz * 255. + .5 ), _mal.w * 255. ); vPen = uv1; vec3 oz = vec3( modelMatrix[3].xz, 0. );
+#ifdef USE_INSTANCING
+oz.xy += instanceMatrix[3].xz;
+#endif
+oz.z = fract( ( oz.x * .173 + oz.y * .291 ) + vTur.y * .0137 );
+if( vTur.x > 1.5 && vTur.x < 2.5 ){ float t = uTime * ( 2.4 + oz.z ) + oz.z * 40., h = uv1.y * uv1.y * vTur.z * .02; transformed.x += ( sin( t * 1.9 + uv1.y * 4. ) * .10 + sin( t * 4.3 + uv1.y * 7. ) * .05 ) * h; transformed.z += ( cos( t * 1.6 + uv1.y * 3.6 ) * .10 + sin( t * 3.7 + 2. + uv1.y * 6. ) * .05 ) * h; }
+vIz = oz; { vec3 yn = normal;
+#ifdef USE_INSTANCING
+yn = mat3( instanceMatrix ) * yn;
+#endif
+vYon = normalize( mat3( modelMatrix ) * yn ); }`)
+    .replace("#include <project_vertex>", `#include <project_vertex>
+{ vec4 wq = vec4( transformed, 1. );
+#ifdef USE_INSTANCING
+wq = instanceMatrix * wq;
+#endif
+vYer = ( modelMatrix * wq ).xyz; }`);
+const PAR_F = (s) =>
+  s
+    .replace("#include <common>", `#include <common>
+uniform float uTime, uGun, uGuc; varying vec4 vTur; varying vec2 vPen; varying vec3 vIz, vYon, vYer;
+float pH( vec2 p ){ p = fract( p * vec2( .1031, .1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.y ); }
+float pG( vec2 p ){ vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( pH( i ), pH( i + vec2( 1, 0 ) ), f.x ), mix( pH( i + vec2( 0, 1 ) ), pH( i + vec2( 1, 1 ) ), f.x ), f.y ); }`)
+    .replace("#include <map_fragment>", `vec3 tx = texture2D( map, vMapUv ).rgb; float tr = vTur.x; diffuseColor.rgb = tx * uGuc;
+vec3 bak = normalize( cameraPosition - vYer ); vec3 yn = normalize( vYon ); if( dot( yn, bak ) < 0. ) yn = - yn; float nv = dot( yn, bak );
+if( tr > .5 && tr < 1.5 ){ /* kurşun çıtalı cam: içeride mum ışığı */
+  float hw = vTur.z * .005, H = vTur.w * .01, u = vPen.x, v = vPen.y; float px = fwidth( u ) + fwidth( v ) + 1e-4;
+  vec2 k = vec2( u + v, u - v ) / .30; vec2 kk = abs( fract( k ) - .5 ); float cz = max( kk.x, kk.y ); float w = .045 + px * 1.2; float lat = smoothstep( .5 - w, .5 - w * .35, cz ) * clamp( 1.6 - px * 14., .35, 1. );
+  float ust = 1. - smoothstep( .62, 1., v / max( H, .1 ) ); float dik = 1. - smoothstep( .016 + px * .6, .030 + px, abs( u ) ); float yat = 1. - smoothstep( .014 + px * .6, .028 + px, abs( v - H * .52 ) );
+  float ken = smoothstep( hw, hw - .07, abs( u ) ) * smoothstep( 0., .07, v ); vec2 cel = floor( k ); float cm = .72 + .56 * pH( cel + floor( vIz.z * 91. ) );
+  float mum = exp( - ( u * u * 6. + ( v - H * .30 ) * ( v - H * .30 ) * 1.9 ) ) * ( .94 + .06 * sin( uTime * 5. + vIz.z * 60. ) * sin( uTime * 3.1 + vIz.z * 21. ) );
+  float od = step( .22, fract( vIz.z * 7.31 + vTur.y * .21 ) ); vec3 sicak = tx * tx * vec3( 1.05, .82, .52 ); vec3 ic = sicak * ( .16 + 1.45 * mum * od ) * cm * mix( 1.55, .62, uGun ) * ( .55 + .45 * ust );
+  vec3 r = reflect( - bak, yn ); ic += mix( vec3( .10, .11, .12 ), vec3( .42, .50, .60 ), clamp( r.y * 1.4 + .3, 0., 1. ) ) * uGun * ( .16 + .55 * pow( 1. - nv, 3. ) ) * cm;
+  diffuseColor.rgb = mix( ic, vec3( .030, .027, .024 ) * ( .4 + uGun ), max( max( lat, dik ), yat ) ); diffuseColor.rgb *= .25 + .75 * ken; }
+else if( tr < 2.5 && tr > 1.5 ){ /* yalaz */
+  float h = vPen.y, t = uTime * 1.7 + vIz.z * 37.; float a = vPen.x * 6.2832; vec2 q = vec2( cos( a ), sin( a ) ) * 1.6; float n = pG( vec2( q.x + q.y * .7, h * 4.2 - t * 2.6 ) * 1.7 + vIz.z * 9. ) * .62 + pG( vec2( q.x * 2.3 - q.y, h * 8. - t * 4.3 ) * 2. ) * .38;
+  float ka = nv * 1.25 + ( n - .5 ) * 1.25 - h * .62 - smoothstep( .06, 0., h ) * .3; if( ka < .10 ) discard;
+  vec3 b = tx / max( max( tx.r, tx.g ), max( tx.b, .01 ) ); vec3 dis = b * b * b * vec3( 1., .55, .55 ), or_ = b * b; float c = clamp( ka * 1.25 + ( .45 - h ) * .55, 0., 1. );
+  diffuseColor.rgb = mix( mix( dis * 1.15, or_ * 1.9, smoothstep( .10, .46, c ) ), mix( b, vec3( 1. ), .55 ) * 2.5, smoothstep( .48, .98, c ) ); }
+else if( tr < 3.5 && tr > 2.5 ){ vec2 q = vPen - vec2( 0., .38 ); float m = exp( - dot( q * vec2( 1.5, 2.1 ), q * vec2( 1.5, 2.1 ) ) * 1.6 ); float k = smoothstep( 1., .86, abs( vPen.x ) ) * smoothstep( 0., .06, vPen.y ) * smoothstep( 1., .94, vPen.y ); diffuseColor.rgb = tx * tx * vec3( 1.1, .86, .55 ) * ( .25 + 2.1 * m ) * mix( 1.35, .75, uGun ) * ( .2 + .8 * k ); }
+else if( tr < 4.5 && tr > 3.5 ){ /* akan su */
+  float d = vPen.y, a = vPen.x * 6.2832; float v = d * 3. - uTime * 3.4 - vTur.y * .7; float n = pG( vec2( cos( a ) * 1.7 + vTur.y, v * 1.6 + sin( a ) ) ) * .6 + pG( vec2( sin( a ) * 3. + vTur.y, v * 3.7 ) ) * .4; if( n + ( 1. - smoothstep( .15, 1.3, d ) ) * .45 - ( 1. - nv ) * .28 < .36 ) discard;
+  float kp = smoothstep( .45, .85, n ); diffuseColor.rgb = mix( vec3( .13, .185, .205 ), vec3( .74, .82, .85 ), kp * .75 + .25 * pow( 1. - nv, 2. ) ) * ( .10 + .95 * uGun ); }
+else if( tr > 4.5 && tr < 5.5 ){ vec2 p = vYer.xz; float lav = step( tx.b + .12, tx.r );
+  if( lav > .5 ){ float t = uTime * .10; vec2 q = p * .9 + vec2( pG( p * .8 + t ), pG( p * .8 - t + 7. ) ) * 1.6; float n = pG( q * 1.3 + t ) * .6 + pG( q * 3.1 - t * 1.6 ) * .4; float c = 1. - smoothstep( .0, .16, abs( n - .5 ) ); float s2 = smoothstep( .52, .74, n ); diffuseColor.rgb = vec3( .035, .018, .014 ) + vec3( 1.9, .42, .05 ) * c * c + vec3( 1.5, .55, .10 ) * s2 * .8 + vec3( .22, .03, .01 ); }
+  else { float t = uTime * .55; vec2 g = vec2( pG( p * 2.3 + vec2( t, - t * .7 ) ) - pG( p * 2.3 + vec2( .12 + t, - t * .7 ) ), pG( p * 2.3 + vec2( t, - t * .7 ) ) - pG( p * 2.3 + vec2( t, .12 - t * .7 ) ) ) + .6 * vec2( pG( p * 5.7 - t * 1.4 ) - pG( p * 5.7 - t * 1.4 + vec2( .16, 0. ) ), pG( p * 5.7 - t * 1.4 ) - pG( p * 5.7 - t * 1.4 + vec2( 0., .16 ) ) );
+    vec3 n = normalize( vec3( g.x * 1.1, 1., g.y * 1.1 ) ), r = reflect( - bak, n ); float fr = .05 + .95 * pow( 1. - max( dot( n, bak ), 0. ), 4. ); vec3 gk = mix( vec3( .50, .53, .52 ), vec3( .17, .27, .42 ), clamp( r.y * 1.5, 0., 1. ) ); vec3 dip = tx * tx * vec3( .16, .26, .28 ) + vec3( .012, .026, .028 );
+    float par = pow( max( dot( r, normalize( uSunDir ) ), 0. ), 90. ); diffuseColor.rgb = mix( dip, gk, fr ) * ( .08 + .95 * uGun ) + vec3( 1.5, 1.25, .9 ) * par * uGun; } }
+else if( tr > 5.5 ){ /* geçit: içe akan sis girdabı */
+  float ra = length( vPen ), a = atan( vPen.y, vPen.x ), t = uTime * .55; float s = a * 1.5915 + 2.6 * log( ra + .08 ) + t * 1.4; float n = pG( vec2( s * 1.6, ra * 5. + t * 2. ) ) * .55 + pG( vec2( s * 4.1 + 9., ra * 11. + t * 3.4 ) ) * .45; float kol = smoothstep( .42, .86, n + .18 * sin( a * 3. + 6. * log( ra + .08 ) + t * 4. ) );
+  vec3 b = tx / max( max( tx.r, tx.g ), max( tx.b, .01 ) ); float dl = smoothstep( .0, .62, ra ), ke = smoothstep( .62, 1., ra ); diffuseColor.rgb = mix( vec3( .010, .008, .022 ), b * b * vec3( .32, .26, .62 ), dl ) + b * b * vec3( .75, .62, 1.25 ) * kol * ( .25 + .75 * dl ) * .85 + b * vec3( .9, .8, 1.2 ) * ke * ke * .95 + vec3( .8, .75, 1. ) * exp( - ra * ra * 60. ) * .35; if( vTur.z < 250. ) discard; }
+else { /* kristal, tamga: göbeği aydınlık, kenarı koyu */ diffuseColor.rgb *= mix( .55, 1.05, nv ) * mix( 1.05, .78, uGun ); }`);
+/** Işıyan malzeme; eskiden düz renkti */
+function isiyan(r, guc) {
+  const m = new T.MeshBasicMaterial({ map: R.texture("Textures/palette_" + r, { flip: false, nearest: true }) });
+  R.patch(m, { keep: 0.55, uniforms: { uGun: gun, uGuc: { value: guc } }, extraV: PAR_V, extraF: (s) => PAR_F(s).replace("uniform float uTime, uGun", "uniform float uGun").replace("#include <common>", "#include <common>\nuniform float uTime;\n#ifndef USE_FOG\nuniform vec3 uSunDir;\n#endif") });
+  m.customProgramCacheKey = () => "eld-parilti";
+  m.side = T.DoubleSide;
+  return m;
+}
+
 /* ---------- Zemin ---------- */
 // [katman no, karo boyu (m)] x4: maskenin çim, toprak, taş, kar kanalları
 const v3 = (a) => a.map((q) => new T.Vector3(...q));
@@ -321,4 +397,4 @@ R.hooks.unshift(() => {
   const c = R.cim();
   if (c && !c.$doku) tutamKur(c);
 });
-globalThis.$doku = { palet, yaprak, zemin, yukle, yer, renk, norm, cimsiz };
+globalThis.$doku = { palet, isiyan, gun, yaprak, zemin, yukle, yer, renk, norm, cimsiz };
