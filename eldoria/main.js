@@ -23,5 +23,6 @@ import "./gokavi.js";
 import "./unvan.js";
 import "./giris.js";
 import "./klavye.js";
+import "./arayuz.js";
 import "./web.js";
 start();

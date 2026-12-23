@@ -53,9 +53,9 @@ export const yzPuan = (veri, o) => guctenPuan(yzGuc(veri, o, hal(o))) + Math.rou
 export const siralama = (veri, ben) => {
   const l = kadro(veri).map((o) => {
     const h = hal(o);
-    return { ad: o.ad, sinif: o.sinif, f: o.f, lonca: o.lonca, ...h, guc: yzGuc(veri, o, h), arena: yzPuan(veri, o) };
+    return { ad: o.ad, kadin: o.kadin, sinif: o.sinif, f: o.f, lonca: o.lonca, ...h, guc: yzGuc(veri, o, h), arena: yzPuan(veri, o) };
   });
-  l.push({ ben: true, ad: ben.Name, sinif: ben.Class, f: ben.Faction.Index, lonca: ben.Ek.l?.a ?? "", sv: ben.Level, usta: ben.Ek.m, av: ben.Kills, guc: gucPuani(ben.ComputeStats()), arena: ben.Ek.a?.[0] || guctenPuan(gucPuani(ben.ComputeStats())) });
+  l.push({ ben: true, kadin: !!ben.Ek.c, ad: ben.Name, sinif: ben.Class, f: ben.Faction.Index, lonca: ben.Ek.l?.a ?? "", sv: ben.Level, usta: ben.Ek.m, av: ben.Kills, guc: gucPuani(ben.ComputeStats()), arena: ben.Ek.a?.[0] || guctenPuan(gucPuani(ben.ComputeStats())) });
   return l;
 };
 const OLCU = [["guc", "Güç"], ["sv", "Seviye"], ["av", "Av"], ["arena", "Arena"]];
@@ -76,7 +76,7 @@ PENCERE.siralama = function () {
     b.append(Object.assign(document.createElement("b"), { textContent: x.ad }), Object.assign(document.createElement("span"), { textContent: `Sv ${x.sv}${x.usta ? "+" + x.usta : ""} ${x.sinif.Name}${x.lonca ? " · " + x.lonca : ""}` }));
     const n = Object.assign(document.createElement("em"), { textContent: i + 1 });
     const p = Object.assign(document.createElement("strong"), { textContent: k === "sv" ? "Sv " + x.sv + (x.usta ? "+" + x.usta : "") : this.Num(x[k]) });
-    d.append(n, Icon("class_" + x.sinif.Id, "sira-ikon f" + x.f).el, b, p);
+    d.append(n, Icon(window.eldoria.yuz(x.sinif.Id, x.kadin), "sira-ikon f" + x.f).el, b, p);
     this.body.el.append(d);
   };
   const ust = Math.min(20, l.length);

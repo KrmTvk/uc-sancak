@@ -1,0 +1,151 @@
+/* ELDORIA 1.6.0 arayüzü: dövme tunç çerçeve, demir ve deri zemin, boyalı simgeler. Çerçeve resimleri gorsel/cerceve6.py ile üretilir. */
+:root{--tunc:#8a5f36;--altin:#d8a648;--acik:#ffe3a6;--kara:#0a0709;--metin:#f1e6cf}
+
+/* ---- Oyuncu çerçevesi ---- */
+.hud{isolation:isolate}
+.frame{left:9px;height:64px}
+.avatar{width:64px;height:64px;border:0;border-radius:50%;background:radial-gradient(circle at 50% 35%,#4a3326,#0c090b 78%);box-shadow:0 3px 9px #000a}
+.avatar-icon{position:absolute;inset:7px;width:auto;height:auto;border-radius:50%;background-size:112%!important;background-position:50% 42%!important}
+.avatar::after,.map-box::before{content:"";position:absolute;pointer-events:none;background:url('assets/ui/halka.webp') center/100% 100% no-repeat}
+.avatar::after{inset:-3px}
+.level{z-index:1;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;color:#fff1cc;font-size:13px;background:radial-gradient(circle at 40% 28%,#a5311f,#5a0f0b 72%);box-shadow:0 0 0 1.5px var(--altin),0 0 0 3px var(--kara);text-shadow:0 1px 1px #000}
+.frame-body{margin-left:8px}
+.frame-name{font-size:14.5px;color:#fff2d2;text-shadow:0 0 5px #000,0 1px 2px #000}
+.bar{height:14px;border:0;border-radius:2px;background:linear-gradient(#050304,#1d1517);box-shadow:0 0 0 1px var(--kara),0 0 0 2px var(--tunc),0 0 0 3px #0a0709cc;margin:0 0 5px}
+.bar.mp{height:11px;margin-bottom:4px}.bar.xp{height:4px;margin-bottom:0}
+.bar-fill{border-radius:1px;border-top-width:0}
+.hp-fill{background:linear-gradient(#ff9a7c 0,#dd2d1f 22%,#b01410 55%,#5e0808 100%)}
+.mp-fill{background:linear-gradient(#a9d2ff 0,#3f86de 24%,#1f55a8 58%,#0d2654 100%)}
+.xp-fill{background:linear-gradient(#ffe9a6,#c98a28)}
+.enemy-fill{background:linear-gradient(#ffa184 0,#d93a22 26%,#9c1710 62%,#4d0706 100%)}
+.bar.enemy{height:9px;margin:5px 0 5px}
+.bar-text{top:0;line-height:14px;font-family:'AlegreyaSans-ExtraBold';text-shadow:0 0 3px #000,0 1px 1px #000}
+.bar.mp .bar-text{line-height:11px}
+.target{padding:6px 11px 5px;border:0;border-radius:2px;background:linear-gradient(100deg,#3a120ee8,#120b0de0);box-shadow:0 0 0 1px var(--kara),0 0 0 2px #9a4a30,0 0 0 3px var(--kara)}
+.target.boss{box-shadow:0 0 0 1px var(--kara),0 0 0 2.5px var(--altin),0 0 0 3.5px var(--kara),0 0 16px #ff8a2a66}
+
+.target{top:77px;padding:5px 11px 3px 58px;min-height:46px}
+.portrait .tracker{margin-top:8px}
+.slot+.slot,.wrap>.slot{flex:none}
+.hedef-yuz{position:absolute;left:5px;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:50% 42%/110% no-repeat;box-shadow:0 0 0 1.5px #c98a4a,0 0 0 3px #0a0709}
+.target.boss .hedef-yuz{box-shadow:0 0 0 2px #ffd277,0 0 0 3.5px #0a0709}
+/* ---- Küçük harita ve sağ düğmeler ---- */
+.map-box{top:8px}
+.map{border:0;box-shadow:inset 0 0 14px #000c}
+.map-box::before{left:50%;top:-8px;width:108px;height:108px;margin-left:-54px;z-index:1}
+.map-box .region{margin-top:11px}
+.menu-btn{border:0;background:radial-gradient(circle at 50% 30%,#4b382d,#120d10 72%);box-shadow:0 3px 7px #0009}
+.menu-btn::after,.act::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none;background:url('assets/ui/halka_k.webp') center/100% 100% no-repeat}
+.menu-btn.alert{border:0;box-shadow:0 0 0 1px #ffd277,0 0 15px #ffaa3cf0}
+.menu-btn:active{background:radial-gradient(circle at 50% 40%,#a8743a,#38200f 78%)}
+.menu-icon{width:31px;height:31px}
+
+/* ---- Dövüş düğmeleri ---- */
+.act{border:0;background:radial-gradient(circle at 50% 30%,#3c2c26,#0d090c 74%);box-shadow:0 4px 10px #000a}
+.act.locked{box-shadow:0 3px 7px #0008}.act.locked::after{filter:grayscale(.7) brightness(.62)}
+.act.no-mana{box-shadow:0 0 0 1.5px #5a8fe0,0 0 12px #4a8cff88}
+.skill .act-icon,.takla .act-icon,.auto .act-icon{width:90%;height:90%;margin:0;border-radius:50%}
+.act.locked .act-icon{opacity:.16;filter:grayscale(1)}
+.act-cd{z-index:1;border-radius:0;background:#06040ac4}
+.act-text{z-index:2;text-shadow:0 0 4px #000,0 1px 2px #000}
+.act-count{z-index:2;bottom:4px;font-size:13px;text-shadow:0 0 3px #000,0 1px 2px #000}
+.attack{background:radial-gradient(circle at 50% 30%,#b9301c,#6a0f0b 54%,#1e0506 88%);box-shadow:0 5px 14px #000c,0 0 20px #ff4a1a44}
+.attack::after{inset:-2px;background-image:url('assets/ui/halka.webp')}
+.attack.pressed{background:radial-gradient(circle at 50% 40%,#ff7a3a,#9a1a10 60%,#380707 90%)}
+.attack .act-icon{width:64%;height:64%;filter:drop-shadow(0 2px 3px #000a)}
+.potion .act-icon{width:70%;height:70%;margin-bottom:3px;filter:drop-shadow(0 1px 2px #000a)}
+.binek .act-icon{width:90%;height:90%;border-radius:50%}
+.skill-4{box-shadow:0 0 0 1px #ffcf72,0 0 16px #ffaa3c99}
+.auto .act-text,.auto .Label:not(.act-count){z-index:2;text-shadow:0 0 4px #000,0 0 4px #000,0 1px 2px #000}
+.auto.on,.binek.on{background:radial-gradient(circle at 50% 30%,#3f9a6c,#0e3a26 80%);box-shadow:0 0 0 1.5px #a6f0c4,0 0 14px #64f0aa99}
+.stick-ring{border:0;background:url('assets/ui/halka_k.webp') center/100% 100% no-repeat,radial-gradient(circle,#0a070a26 40%,#0a070a80);box-shadow:none;opacity:.62}
+.stick-knob{border:0;background:radial-gradient(circle at 38% 28%,#f4d598,#b07c3c 42%,#5c3816 78%,#3a210c);box-shadow:0 0 0 1.5px #2a180a,0 0 0 3px #c99a4c,0 0 0 4px #0a0709,0 5px 12px #000a;opacity:.92}
+.interact{background:none}
+.interact-icon{width:30px;height:30px}
+
+/* ---- Pencereler ---- */
+.card{padding:9px;border:1px solid transparent;border-radius:0;background:url('assets/ui/zemin.webp') #1a1416;background-clip:padding-box;border-image:url('assets/ui/cerceve.webp') 58/27px stretch;box-shadow:0 14px 44px #000c,inset 0 0 60px #000a}
+.card-head{height:48px;padding-left:16px;border-bottom:0;background:linear-gradient(180deg,#5a2f1a94,#2a14104d);box-shadow:0 1px 0 #000,0 2px 0 #9a6b34aa}
+.card-title{font-size:19px;color:#ffe6b2;text-shadow:0 0 14px #ff963c66,0 1px 2px #000}
+.card-note{color:#ffd277}
+.close-icon{width:24px;height:24px}
+.section{color:#ffdf9e}
+.btn,.interact{border:1px solid transparent;border-image:url('assets/ui/plaka_demir.webp') 34 fill/16px stretch;color:#f3e2bd}
+.btn.primary{border-image-source:url('assets/ui/plaka_altin.webp');color:#2a1403;text-shadow:0 1px 0 #ffeebb99}
+.btn.danger{border-image-source:url('assets/ui/plaka_kan.webp');color:#ffeadd}
+.btn.small{border-image-width:13px}
+.slot{border-radius:2px;border-width:2px;background:radial-gradient(circle at 50% 38%,#2c2226,#0c090b 78%);box-shadow:0 0 0 1px #000,0 0 0 2px #6d4a2a,inset 0 0 9px #000}
+.slot-icon{width:46px;height:46px}
+.slot.selected{background:radial-gradient(circle at 50% 38%,#8a5a26,#2a170b 82%);box-shadow:0 0 0 1px #000,0 0 0 2px #ffd277,0 0 12px #ffaa3c77}
+.slot-count{font-size:13px;text-shadow:0 0 3px #000,0 1px 2px #000}
+.item-row .slot-icon{width:44px;height:44px}
+.item-row{border:0;border-radius:2px;background:linear-gradient(100deg,#4e301f75,#0e0b0fb8 62%);box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 2px #7a532c66}
+.detail{border-radius:2px;border:0;background:linear-gradient(180deg,#46281a75,#0a080bc4);box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 2px #8a5f3666}
+.seg-btn{border-radius:2px;border:0;background:linear-gradient(#2a2124,#120d10);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #7a532c88}
+.seg-btn.on{background:linear-gradient(#e0ab52,#8e5a1e);color:#2a1403;text-shadow:0 1px 0 #ffeebb77;box-shadow:inset 0 0 0 1px #3a200a,inset 0 0 0 2px #ffe0a0}
+.input>.unity-base-text-field__input,.rehber-ara,.kayit-kodu{border-radius:2px;border:0;background:#0b080ad9;box-shadow:0 0 0 1px #000,0 0 0 2px #7a532c}
+.tip{border:0;border-radius:2px;background:linear-gradient(180deg,#3c2414f2,#0f0a0bf2);box-shadow:0 0 0 1px #000,0 0 0 2px var(--altin),0 0 0 3px #000}
+.tracker{background:linear-gradient(90deg,#120c0ee8,#120c0e4d)}
+.world-map{border-radius:2px;border:0;box-shadow:0 0 0 1px #000,0 0 0 3px var(--tunc),0 0 0 4px #000}
+
+/* Çanta: karakter ortada, kuşandıkları iki yanda */
+.kusam{display:flex;flex-direction:row;align-items:stretch;gap:8px;margin:0 0 4px}
+.kusam-yan{display:flex;flex-direction:column;justify-content:center;gap:16px;flex:none}
+.kusam-yan .slot{width:64px;height:64px;margin:0}
+.kusam-yan .slot-icon{width:54px;height:54px}
+.kusam-orta{position:relative;flex:1;min-width:0;height:252px;overflow:hidden;background:radial-gradient(70% 12% at 50% 91%,#000c,#0000 100%),radial-gradient(60% 62% at 50% 46%,var(--isik,#7a3416) 0,#1a0f10 74%,#0c0809 100%);box-shadow:0 0 0 1px #000,0 0 0 2px var(--tunc),0 0 0 3px #000,inset 0 0 26px #000c}
+.kusam-orta.ice{--isik:#234a7c}.kusam-orta.shadow{--isik:#44246e}
+.kusam-tuval{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .25s;touch-action:none;cursor:grab}
+.kusam-tuval.hazir{opacity:1}
+.kusam-guc{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-evenly;padding:12px 4px 6px;background:linear-gradient(#0000,#0a0709e6 62%);font:400 12px/1 'AlegreyaSans-Medium',sans-serif;color:#d9c8a2;pointer-events:none}
+.kusam-guc b{font:400 14px/1 'AlegreyaSans-ExtraBold',sans-serif;color:#ffe3a6}
+.landscape .kusam-orta{height:210px}
+.section.kusam-alti{margin-top:8px}
+
+/* ---- Giriş, karakter yaratma ---- */
+.create{border-image:url('assets/ui/cerceve.webp') 58/24px stretch;background:linear-gradient(#1a1214f0,#0f0a0cf0);background-clip:padding-box;padding:15px 15px 13px}
+.class-btn{height:70px;border:0;border-radius:2px;background:linear-gradient(#2b2125,#0e0a0d);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #7a532c99}
+.class-btn.on{background:linear-gradient(#a5682a,#38200f);box-shadow:inset 0 0 0 1px #3a200a,inset 0 0 0 2px #ffe0a0,0 0 14px #ffaa3c66}
+.class-icon{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 1.5px var(--tunc),0 0 0 2.5px #000}
+.class-btn.on .class-icon{box-shadow:0 0 0 1.5px #ffe0a0,0 0 0 2.5px #000}
+.landscape .class-btn{height:60px}.landscape .class-icon{width:36px;height:36px}
+.create-power .slot-icon{width:34px;height:34px}
+.flag{border-radius:2px;border:0;box-shadow:inset 0 0 0 1px #000a,inset 0 0 0 2px #ffdca044}
+.flag.on{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #ffe0a0,0 0 16px #ffbe5a66}
+.flag-ikon{width:38px;height:38px}
+.cins-dugme{border-radius:2px;background:linear-gradient(#2b2125,#0e0a0d);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #7a532c99}
+.pick{border:0;border-radius:2px;background:linear-gradient(100deg,#4e301f75,#0e0b0fd0 62%);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #7a532c88}
+.pick.on{background:linear-gradient(100deg,#8a5a26,#2a170b 82%);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #ffe0a0}
+.pick-icon{width:52px;height:52px}
+.front-body.giris>.btn.giris-ana{height:66px;border:1px solid transparent;border-radius:0;background:none;border-image:url('assets/ui/plaka_altin.webp') 34 fill/21px stretch;box-shadow:0 8px 20px #000a;font-family:'Cinzel-Bold';font-size:22px;letter-spacing:.6px;color:#2f1603;text-shadow:0 1px 0 #ffedb4cc}
+.front-body.giris>.btn.giris-ana::after{inset:9px auto 9px 0;background:linear-gradient(90deg,#fff0,#ffffff70,#fff0)}
+.giris-kutu{height:82px;border:1px solid transparent;border-radius:0;background:none;border-image:url('assets/ui/plaka_demir.webp') 34 fill/15px stretch;box-shadow:0 6px 14px #0009}
+.giris-kutu-ikon{width:44px;height:44px;filter:drop-shadow(0 2px 3px #000a)}
+.landscape .giris-kutu{height:66px}
+.giris-kahraman{padding:6px 20px 6px 8px;border-radius:2px;background:linear-gradient(90deg,#241719f0,#120c0ee0);box-shadow:0 0 0 1px #000,0 0 0 2px var(--altin),0 0 0 3px #000,0 6px 16px #0009}
+.giris-sinif{width:54px;height:54px;background-size:112%!important;background-position:50% 42%!important;background-color:transparent!important;box-shadow:0 0 0 2px var(--altin),0 0 0 3px #000}
+.haber-mode .front-body{border-radius:0;background:url('assets/ui/zemin.webp') #1a1416;box-shadow:0 0 0 1px #000,0 0 0 3px var(--tunc),0 0 0 4px #000,0 12px 34px #000a}
+.haber-ikon{width:46px;height:46px}
+
+/* ---- Listeler, menü, harita ---- */
+.menu-kare,.fiyat{border-radius:2px;background:linear-gradient(#33272b,#120d10);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #8a5f36aa}
+.menu-kare{height:94px}
+.menu-kare-ikon{width:54px;height:54px;filter:drop-shadow(0 2px 3px #000a)}
+.menu-kare.uyari{box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #ffd277,0 0 14px #ffaa3c99}
+.fiyat{background:linear-gradient(#6e4a22,#2c190b);box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #e0b258}
+.diyar{border-radius:2px;box-shadow:0 0 0 1px #000,0 0 0 2px var(--tunc),0 0 0 3px #000}
+.diyar.burada{box-shadow:0 0 0 1px #000,0 0 0 2.5px #ffd98a,0 0 0 3.5px #000,0 0 14px #ffaa3c66}
+.diyar i,.unvan,.lig,.sira,.balik-kutu,.gokavi-cik{border-radius:2px}
+.diyar i{box-shadow:inset 0 0 0 1px #0007,0 1px 0 #fff3}
+.diyar-harita,.balik-su{border-radius:2px;box-shadow:0 0 0 1px #000,0 0 0 3px var(--tunc),0 0 0 4px #000}
+.sira{height:50px}
+.sira-ikon{width:40px;height:40px;background-size:112%!important;background-position:50% 42%!important;background-color:transparent!important;box-shadow:0 0 0 1.5px var(--tunc),0 0 0 2.5px #000}
+.sira.ben .sira-ikon,.sira.ilk0 .sira-ikon{box-shadow:0 0 0 1.5px #ffd24a,0 0 0 2.5px #000}
+.bas-ikon{width:50px;height:50px}
+.levha{border-radius:2px;background:linear-gradient(#5e3a20,#2e190c);box-shadow:0 0 0 1px #120a06,0 0 0 2px #c99a4c,0 0 0 3px #120a06,0 5px 12px #000a}
+.levha-ikon{width:30px;height:30px}
+.levha{grid-template-columns:30px auto}
+.war,.sinama{border:0;border-radius:2px;box-shadow:0 0 0 1px #000,0 0 0 2px var(--tunc),0 0 0 3px #000a}
+.sinama-ikon{width:24px;height:24px}
+.kat{border-radius:2px}
+.btn .Label{text-shadow:inherit}

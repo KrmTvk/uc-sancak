@@ -200,7 +200,7 @@ PENCERE.arena = function () {
   this.body.Add(Text("Rakibini seç", "section"));
   adaylar(this.s.Data, c).forEach((r, i) => {
     const h = hal(r.o);
-    this.body.Add(Box("item-row yoldas-satir", [Icon("class_" + r.o.sinif.Id, "bas-ikon"), Box("item-row-body", [Text(r.o.ad, "item-row-title"), Text(`Sv ${h.sv} ${r.o.sinif.Name} · ${r.p} puan`, "item-row-sub"), Text(`Kazanırsan +${r.artar}, kaybedersen −${r.duser}`, "item-row-sub")]), Btn("Dövüş", "btn small primary", () => (this.Close(), this.s.Request("arn", 0, i, "")))]));
+    this.body.Add(Box("item-row yoldas-satir", [Icon(window.eldoria.yuz(r.o.sinif.Id, r.o.kadin), "bas-ikon"), Box("item-row-body", [Text(r.o.ad, "item-row-title"), Text(`Sv ${h.sv} ${r.o.sinif.Name} · ${r.p} puan`, "item-row-sub"), Text(`Kazanırsan +${r.artar}, kaybedersen −${r.duser}`, "item-row-sub")]), Btn("Dövüş", "btn small primary", () => (this.Close(), this.s.Request("arn", 0, i, "")))]));
   });
   const kalan = Math.max(0, TAM - (a[3] === gunNo() ? a[4] : 0)), acik = a[5] !== haftaNo() && a[1] + a[2] > 0;
   this.body.Add(Text(kalan ? `Bugün tam ödüllü ${kalan} maçın kaldı.` : "Bugünün tam ödülleri bitti. Puan için dövüşmeye devam edebilirsin.", "text muted"));

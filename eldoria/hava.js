@@ -149,8 +149,8 @@ const yagisKur = (d) => {
 void main(){ vec3 B = vec3( 21., 13., 21. ); float r = fract( position.x * 91.7 + position.z * 37.1 );
 vec3 y = uHiz * uT * ( .8 + .4 * r ); vec3 p = position * B + y; p.x += sin( uT * 1.3 + r * 40. ) * uSal; p.z += cos( uT * 1.1 + r * 57. ) * uSal;
 p = mod( p - uOrta, B ) - .5 * B; float e = length( p.xz ); p += uOrta - cameraPosition;
-vA = uG * smoothstep( 10.4, 6.5, e ) * smoothstep( .9, 2.2, length( p ) ) * ( .55 + .45 * r );
-p += normalize( uHiz ) * uc * uBoy; p += normalize( cross( uHiz, p + vec3( .001 ) ) ) * yan * uEn * ( .6 + .1 * length( p ) );
+vA = uG * smoothstep( 10.4, 6.5, e ) * smoothstep( 2.2, 5.6, length( p ) ) * ( .55 + .45 * r );
+p += normalize( uHiz ) * uc * uBoy; p += normalize( cross( uHiz, p + vec3( .001 ) ) ) * yan * uEn * ( .30 + .085 * length( p ) );
 vec4 mv = viewMatrix * vec4( p + cameraPosition, 1. ); gl_Position = projectionMatrix * mv; gl_PointSize = uBoy * ( .6 + .8 * r ) * uPx / max( .5, -mv.z ); vA *= 1. - uc * .75; }`,
     fragmentShader: `uniform vec3 uRenk; uniform float uA; varying float vA; void main(){ float a = vA;${d.cizgi ? "" : " vec2 q = gl_PointCoord - .5; a *= smoothstep( .5, .12, length( q ) );"} gl_FragColor = vec4( uRenk, a * ${d.a.toFixed(2)} ); }`.replace("uniform float uA; ", ""),
   });

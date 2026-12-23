@@ -850,7 +850,7 @@ export const PENCERE = {
     this.body.Add(Text("Her türün üç kademesi var. Her kademe kalıcı küçük bir güç bırakır.", "text muted"));
     DEFTER.forEach((id, i) => {
       const m = this.s.Data.Monster(id), n = c.Ek.d?.[i] ?? 0, k = kademe(i, n), e = esikler(i)[k];
-      this.Satir(m.Boss ? "patron" : "fang", `${m.Name}  ${"★".repeat(k)}${"☆".repeat(3 - k)}`, e ? `${n}/${e} · sıradaki: ${GUC_AD[i % 3]} +%${defterGuc(i).toLocaleString("tr-TR")}` : `Tamamlandı · ${GUC_AD[i % 3]} +%${(3 * defterGuc(i)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`, Text("Sv " + m.Level, "text muted"));
+      this.Satir(window.eldoria.canavarYuz?.(m) ?? (m.Boss ? "patron" : "fang"), `${m.Name}  ${"★".repeat(k)}${"☆".repeat(3 - k)}`, e ? `${n}/${e} · sıradaki: ${GUC_AD[i % 3]} +%${defterGuc(i).toLocaleString("tr-TR")}` : `Tamamlandı · ${GUC_AD[i % 3]} +%${(3 * defterGuc(i)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`, Text("Sv " + m.Level, "text muted"));
     });
     this.foot.Add(Btn("Menü", "btn", () => this.Go("menu")));
   },
@@ -923,7 +923,7 @@ export const PENCERE = {
       if (!e || u < e.u) yerler.set(m.Id, { m, g, u });
     }
     for (const { m, g, u } of [...yerler.values()].sort((a, b) => Math.abs(a.m.Level - L) - Math.abs(b.m.Level - L) || a.u - b.u).slice(0, 4))
-      this.Satir("fang", `${m.Name} · Sv ${m.Level}`, window.eldoria.diyarAdi?.(g.Center) ?? `${Math.round(u)} adım ötede`, Btn("Git", "btn small", () => (this.Close(), o.WalkTo(g.Center, null))));
+      this.Satir(window.eldoria.canavarYuz?.(m) ?? "fang", `${m.Name} · Sv ${m.Level}`, window.eldoria.diyarAdi?.(g.Center) ?? `${Math.round(u)} adım ötede`, Btn("Git", "btn small", () => (this.Close(), o.WalkTo(g.Center, null))));
 
     this.body.Add(Text("Hangi eşya nereden düşer?", "section"));
     const ara = document.createElement("input");
