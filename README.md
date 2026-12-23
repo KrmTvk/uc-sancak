@@ -4,7 +4,7 @@ Godot 4.7 ile yapılmış, tarayıcıda ve telefonda oynanan 2D açık dünya ak
 
 **Oyna:** https://krmtvk.github.io/uc-sancak/ (depo herkese açık yapılıp GitHub Pages açılınca çalışır)
 
-- `eldoria/` klasörü ayrı bir oyundur: ELDORIA, https://krmtvk.github.io/uc-sancak/eldoria/
+- ELDORIA ayrı bir oyundur ve kendi deposuna taşındı: https://krmtvk.github.io/eldoria/ (`eldoria/` klasörü eski adresi çalışır tutar)
 - Kök klasördeki dosyalar oyunun web sürümüdür (GitHub Pages buradan yayınlar).
 - `proje/` klasörü Godot projesinin kaynak kodudur. Godot 4.7'de `proje/project.godot` dosyasını içe aktararak açılır.
 - Çok oyunculu sunucu `proje/server` klasöründe; kurulumu `proje/server/README.md` dosyasında.
