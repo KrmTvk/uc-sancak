@@ -23,7 +23,7 @@ self.addEventListener("message", (o) => {
       if (eksik) return;
       // eski sürümden kalan, artık hiç istenmeyen dosyalar yer tutmasın
       const l = new Set(o.data.l);
-      for (const k of await on.keys()) if (k.url.includes("/assets/") && !l.has(k.url)) await on.delete(k);
+      for (const k of await on.keys()) if ((k.url.includes("/assets/") || /\.(js|css)$/.test(k.url)) && !l.has(k.url)) await on.delete(k);
       o.source?.postMessage({ t: "tamam" });
     })(),
   );
@@ -38,7 +38,13 @@ self.addEventListener("fetch", (o) => {
       const eski = await on.match(o.request);
       if (kalici && eski) return eski;
       try {
-        const y = await (o.request.mode === "navigate" || kalici ? fetch(o.request) : fetch(o.request, { cache: "no-cache" }));
+        const ag = o.request.mode === "navigate" || kalici ? fetch(o.request) : fetch(o.request, { cache: "no-cache" });
+        /* Zayıf bağlantı: sayfa 4 saniyede gelmezse eldeki sürüm açılır, yenisi arkada inip bir dahaki açılışa kalır */
+        const y = eski && !kalici ? await Promise.race([ag, new Promise((ok) => setTimeout(ok, 4000))]) : await ag;
+        if (!y) {
+          o.waitUntil(ag.then((z) => (z.ok && z.status === 200 ? on.put(o.request, z) : 0)).catch(() => {}));
+          return eski;
+        }
         if (y.ok && y.status === 200) {
           const kopya = y.clone();
           o.waitUntil(
